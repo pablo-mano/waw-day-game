@@ -5,7 +5,7 @@
 <title>Waw-Day</title>
 <meta name="claude:search" content="A browser game set in a 3D Warsaw built from open map data. The player walks and rides a scooter from Warszawa Centralna to a closed milk bar in Powiśle, then chases the pages of a recipe book through the Old Town. Scooters stand around the city to ride and leave anywhere, the metro runs between real stations, and a phone orders a car. There are objectives, a minimap and conversations. Late afternoon light, blue street-sign interface, English and Polish.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Bober. Free, in your browser.">
+<meta name="description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Böber. Free, in your browser.">
 <meta name="theme-color" content="#0a2b5e">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/icon-32.png" sizes="32x32" type="image/png">
@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://waw-day.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Waw-Day: a story game in a 3D Warsaw">
-<meta property="og:description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Bober. Free, in your browser.">
+<meta property="og:description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Böber. Free, in your browser.">
 <meta property="og:url" content="https://waw-day.vercel.app/">
 <meta property="og:image" content="https://waw-day.vercel.app/icons/preview.jpg">
 <meta property="og:image:width" content="1200">
@@ -74,7 +74,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 .chap{display:block;width:100%;text-align:left;padding:12px 16px 14px;border-radius:7px;background:#ffffff14}.chap+.chap{margin-top:8px}.chap b{display:block;font-size:21px;line-height:1.2}.chap:hover{background:#fff;color:var(--deep)}
 #zP{font-size:20px;line-height:1.5;padding:16px 20px;margin:10px 0 0;min-height:128px;background:#fff;box-shadow:0 1px 5px #0003}#zP.half0{background-image:linear-gradient(#0f3f8614 1px,#0000 1px),linear-gradient(90deg,#0f3f8614 1px,#0000 1px);background-size:20px 20px}#zP.half1{background-image:linear-gradient(90deg,#c8451f 6px,#e07b1a 6px 10px,#2f6b3c 10px 14px,#0000 14px);padding-left:32px}
 #zB2{display:flex;gap:10px;flex-wrap:wrap}#zM{min-height:26px;margin:12px 0 0;color:#a3241b;font-weight:600}
-#tel{position:absolute;left:276px;bottom:22px;background:#071d42db;border-radius:8px;padding:7px 12px;font-weight:600}#skip{right:22px;bottom:22px;font-weight:600}
+#tel{position:absolute;left:276px;bottom:22px;background:#071d42db;border-radius:8px;padding:7px 12px;font-weight:600}#skip,#fast{right:22px;bottom:22px;font-weight:600}#fast{bottom:70px}#fast.go{background:#0c6f60}
 #mB{background:#fff;color:#1b2126;border-radius:12px;padding:26px 32px;width:min(680px,100%)}#mB h2{margin:0 0 14px;font-size:28px;line-height:1.1}#mL{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}#mL>div{position:relative}#mL>div>b{display:inline-block;background:var(--c);color:#fff;padding:3px 14px;border-radius:5px;font-size:20px;margin-bottom:6px}
 #mL button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:4px 8px 4px 34px;font-weight:600;position:relative;border-radius:6px;line-height:1.15}#mL button::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:6px;background:var(--c)}#mL button::after{content:"";position:absolute;left:7px;top:calc(50% - 8px);width:10px;height:10px;border:3px solid var(--c);background:#fff;border-radius:50%}#mL button:hover:enabled{background:#eef1f4}#mL button:disabled{color:#6b737a;cursor:default}#mL small{color:var(--red);font-weight:600}
 #phone{pointer-events:none}#dev{pointer-events:auto;position:absolute;right:34px;bottom:24px;width:310px;height:min(610px,calc(100vh - 48px));background:#14171a;border-radius:38px;padding:12px 12px 8px;box-shadow:0 24px 70px #000a;display:flex;flex-direction:column}#hC{color:#c9d0d6;min-height:38px;font-size:15px;font-weight:600}
@@ -95,6 +95,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
   <div id="map"><canvas id="mini" width="480" height="330"></canvas><div id="mapT"><span id="street"></span><span id="dist"></span></div></div>
   <div id="key" class="pill"><kbd id="kK">E</kbd> <span id="kT"></span></div>
   <div id="tel"><kbd>T</kbd> <span data-t="phone"></span></div>
+  <div id="fast" class="pill"><kbd>Shift</kbd> <span id="faT"></span></div>
   <div id="skip" class="pill"><kbd>Space</kbd> <span id="skT"></span></div>
   <div id="sub" class="pill"><span id="sW"></span><span id="sL"></span></div>
 </section>

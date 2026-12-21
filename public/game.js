@@ -202,9 +202,9 @@ function depart(st, id) {
   fade(() => { stage('train'); show('map', false); show('key', false); show('skip'); train.start(st.id, plan, { name: n => metro.at[n].name, say(i, l, n) { const c = plan[i + 1]; $('sW').textContent = T('nextSt'); $('sL').textContent = metro.at[n].name + (c && c[0] !== l ? `. ${T('change')} ${c[0].id}.` : ''); show('sub'); } }); });
 }
 function surface() { if (G.mode !== 'metro' || G.busy) return; const s = metro.at[G.metroTo]; fade(() => { show('sub', false); show('skip', false); leave(s.p); G.yaw = G.face = s.yaw; play(); }); }
-function board2() { G.car = true; ride.state = 'riding'; ride.go(ride.trip); ride.v = 0; me.root.visible = false; G.can = null; show('key', false); show('skip'); G.pitch = .2; }
+function board2() { G.car = true; ride.state = 'riding'; ride.go(ride.trip); ride.v = 0; me.root.visible = false; G.can = null; show('key', false); show('skip'); show('fast'); ride.boost = 1; G.pitch = .2; }
 function arrive() { // out on the pavement, on the right-hand side
-  const p = V(ride.x - Math.cos(ride.a) * 4, 0, ride.z + Math.sin(ride.a) * 4); G.car = false; show('skip', false); if (world.inside(p.x, p.z)) { const n = world.node(ride.x, ride.z); p.set(world.nx[n], 0, world.nz[n]); } world.collide(Object.assign(p, { y: ride.y }), .5); const y = ride.y; leave(p); G.pos.y = world.height(p.x, p.z, y); G.face = G.yaw = ride.a; ride.leave();
+  const p = V(ride.x - Math.cos(ride.a) * 4, 0, ride.z + Math.sin(ride.a) * 4); G.car = false; show('skip', false); show('fast', false); if (world.inside(p.x, p.z)) { const n = world.node(ride.x, ride.z); p.set(world.nx[n], 0, world.nz[n]); } world.collide(Object.assign(p, { y: ride.y }), .5); const y = ride.y; leave(p); G.pos.y = world.height(p.x, p.z, y); G.face = G.yaw = ride.a; ride.leave();
 }
 function skipCar() { if (G.busy) return; fade(() => { if (!G.car) return; ride.d = Math.max(0, ride.l.len - 1); ride.i = 1; ride.a = ride.y = undefined; ride.place(); arrive(); }); }
 
@@ -277,7 +277,7 @@ function movePlayer(dt) {
   me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : '');
 }
 function camera(dt) {
-  const far = G.in ? 2 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2) G.yaw += d * dt * .9; }
+  const far = G.in ? 2 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
   const cp = Math.cos(G.pitch), dx = -Math.sin(G.yaw) * cp, dy = Math.sin(G.pitch), dz = -Math.cos(G.yaw) * cp, sx = -Math.cos(G.yaw) * .42, sz = Math.sin(G.yaw) * .42; look.set(G.pos.x + sx, G.pos.y + 1.55, G.pos.z + sz);
   let d = far; for (let q = .4; q <= far; q += .2) { const x = look.x + dx * (q + .25), y = look.y + dy * q, z = look.z + dz * (q + .25); if (G.in ? Math.abs(x) > 4.85 || z > 3.8 || z < -3.85 : (world.inside(x, z)?.h ?? -1) + G.pos.y > y || world.land(x, z) > y - .25) { d = Math.max(.35, q - .2); break; } }
   G.dist = d < (G.dist ?? far) ? d : (G.dist ?? far) + (d - (G.dist ?? far)) * Math.min(1, dt * 4); cam.position.set(look.x + dx * G.dist, look.y + dy * G.dist, look.z + dz * G.dist); cam.lookAt(look); me.root.visible = !G.car && G.dist > .7;
@@ -285,7 +285,7 @@ function camera(dt) {
 const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 1; i < n; i++) if (world.inside(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; }; // no house on the straight line
 const called = () => !G.in && !G.car && ride.state === 'waiting' && Math.hypot(ride.x - G.pos.x, ride.z - G.pos.z) > 4;
 function tasks() {
-  $('skT').textContent = T('skipRide');
+  $('skT').textContent = T('skipRide'); $('faT').textContent = T('faster');
   if (G.car) { pin.visible = false; return; }
   const s = step(); let p = s.any ? null : s.pages ? pages.nearest(G.pos) : s.room ? place[s.room] : place[s.to]; let can = null;
   if (s.any) can = s.any; else if (p && s.does && Math.hypot(G.pos.x - p.x, G.pos.z - p.z) < s.r && !!s.room === G.in) can = s.does; else if (s.id === 'power' && Math.hypot(G.pos.x - place.note.x, G.pos.z - place.note.z) < 1.9) can = 'note';
@@ -332,7 +332,10 @@ export function frame(dt) {
     if (G.talk) { G.talk.t += dt; if (G.talk.t > 6.5) say(); const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; }
   }
   if (!G.in && !['title', 'pause'].includes(G.mode) && !G.film && ride?.state) {
-    const was = ride.state, r = ride.tick(dt, G.pos);
+    const was = ride.state; let r = '', n = 1;
+    // Shift makes the trip four times as fast: the car takes several normal steps in one frame, so it still slows down for corners
+    if (G.car) { const on = keys.has('ShiftLeft') || keys.has('ShiftRight'); ride.boost += ((on ? 4 : 1) - ride.boost) * Math.min(1, dt * 3); n = Math.ceil(ride.boost - .05); $('fast').classList.toggle('go', on); }
+    for (let i = 0; i < n && !r; i++) r = ride.tick(G.car ? dt * ride.boost / n : dt, G.pos);
     if (r && was === 'coming') { ride.state = 'waiting'; ride.t = 0; if (G.mode === 'phone') phone('trip'); else hint('waiting'); } else if (r && was === 'riding' && !G.busy) arrive(); else if (r && was === 'leaving') ride.gone(); else if (was === 'waiting' && ride.t > 150) ride.leave();
   }
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
