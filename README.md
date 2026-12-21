@@ -8,7 +8,7 @@ It is a static site with no build step. Serve the `public` folder and open it on
 
     python3 -m http.server -d public 8000
 
-On Vercel, import the repository and choose the "Other" framework preset. Vercel serves `public` by itself.
+The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and deploys every push to `main` in `pablo-mano/waw-day-game`.
 
 ## What is where
 
