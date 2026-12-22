@@ -2,7 +2,7 @@
 
 A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centralna to a closed milk bar in Powiśle. Chapter 2 is a chase after a scattered recipe book in the Old Town. You can walk, ride the scooters parked around the city, take the metro (14 stations, each with stairs and escalators down to its platforms), or order a car with the Böber app (key T). A side quest leads to the 4th floor of the Snowflake office at Kasprzaka 4, for a coffee with Paweł Manowiecki.
 
-Fourteen challenges can be played in any order from the menu or by walking up to whoever hands them out: a pierogi delivery by scooter before the bag goes cold, a photo hunt with riddles, the basilisk of the Old Town, the Golden Duck’s hundred ducats, Grandma’s shopping list by phone, a lost trip from Radom, the case of the last doughnut, a scooter race, a bench that forgot its tunes, kompot on a tray, an aria among pigeons, lost things that whistle, riddles about metro stations, and the catfish they call the President. Each gives up to three stars, kept in the browser.
+Fourteen challenges can be played in any order from the menu or by walking up to whoever hands them out: a pierogi delivery by scooter before the bag goes cold, a photo hunt with riddles, the basilisk of the Old Town, the Golden Duck’s hundred ducats, Grandma’s shopping list by phone, a lost trip from Radom, the case of the last doughnut, a scooter race, a bench that forgot its tunes, kompot on a tray, an aria among pigeons, lost things that whistle, riddles about metro stations, and the catfish they call the President. Each gives up to three stars, kept in the browser and, for players who sign in, on their account.
 
 ## Run it
 
@@ -31,6 +31,9 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
+- `public/save.js`: the saved game: keeps this browser and the player's account in step, and draws the menu panel
+- `api/session.js`, `api/save.js`: signing in with Google, and the saves on the server. `server` has what the functions share
+- `public/privacy.html`: what is stored about players. Update it when that changes
 - `public/data`: the city, made by the scripts in `tools`
 
 The icon, link preview and analytics addresses in `public/index.html` point to waw-day.vercel.app. Change them if the game gets its own domain.
@@ -46,6 +49,14 @@ To read them, open the database in Vercel and use its Query page:
 Nothing public can read them. Reports from preview deployments go to the same database with `env = 'preview'`. One address can send 5 an hour, and all players together 500 a day. The text comes from strangers, so treat it as plain text wherever you show it.
 
 Each new report is also emailed through Resend. That needs three environment variables in Vercel: `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`, which the Resend integration sets, and `REPORT_EMAIL_TO`, the address that gets the reports. Without them reports are only saved. The free Resend plan sends 100 emails a day; reports above that are still in the database.
+
+## Saved games
+
+The game saves itself in the browser (`waw.*` in localStorage): the step of the story, the place on the map, pages, scooters and challenge results. A player who signs in with Google also gets the save on an account, in the same database: `players` (only the number Google gives the account), `player_sessions` and `player_saves`. The functions make the tables on the first sign-in.
+
+Signing in needs `GOOGLE_CLIENT_ID` in Vercel: a client of the type "Web application" from the Google Cloud console, with the address of the site under "Authorized JavaScript origins". It is public, and no client secret is used. Without it the menu says that signing in is not available, and the rest works.
+
+Each save has a revision number, so a device that is behind cannot overwrite a newer save. When both have something new, the better result of each challenge is kept, and the player is asked only if the two are at different places in the story. To save something new, add it to `pack` and `unpack` in `public/save.js` and to `clean` in `server/players.js`.
 
 With the plain Python server above the form shows an error, because there is no function behind it. Test the function against an empty Postgres:
 
