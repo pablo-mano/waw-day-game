@@ -74,24 +74,35 @@ export class Ride { // one car: coming, waiting, driving, leaving
     const at = [0]; for (let i = 1; i < p.length; i++) at.push(len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, at, len };
   }
   go(l) { this.l = l; this.d = 0; this.i = 1; this.v = this.v || 0; }
-  point(d) { const { p, at } = this.l; let i = this.i; while (i < at.length - 1 && at[i] < d) i++; const k = Math.max(0, Math.min(1, (d - at[i - 1]) / (at[i] - at[i - 1] || 1))); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; }
+  point(d, i = this.i) { const { p, at } = this.l; while (i < at.length - 1 && at[i] < d) i++; const k = Math.max(0, Math.min(1, (d - at[i - 1]) / (at[i] - at[i - 1] || 1))); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; }
   order(q, dest) {
     const pick = this.stop(q.x, q.z), to = this.stop(dest.x, dest.z); if (!pick || !to || pick.n === to.n) return false; const R = this.w.road;
-    for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, m = 130 + k * 5 + Math.random() * 90, n = this.w.node(pick.x + Math.cos(a) * m, pick.z + Math.sin(a) * m, R, i => R.cls[i] <= 7); if (n < 0) continue; const l = this.lane(R.nx[n], R.nz[n], pick.x, pick.z); if (!l || l.len > 900 || l.len < 70) continue; const trip = this.lane(pick.x, pick.z, to.x, to.z); if (!trip) return false; this.go(l); Object.assign(this, { state: 'coming', pick, to, trip, dest, y: undefined, a: undefined, v: 8, t: 0 }); this.place(); this.g.visible = true; return true; }
+    for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, m = 130 + k * 5 + Math.random() * 90, n = this.w.node(pick.x + Math.cos(a) * m, pick.z + Math.sin(a) * m, R, i => R.cls[i] <= 7); if (n < 0) continue; const l = this.lane(R.nx[n], R.nz[n], pick.x, pick.z); if (!l || l.len > 900 || l.len < 70) continue; const trip = this.lane(pick.x, pick.z, to.x, to.z); if (!trip) return false; this.go(l); Object.assign(this, { state: 'coming', due: this.timing(8), pick, to, trip, dest, y: undefined, a: undefined, v: 8, t: 0 }); this.place(); this.g.visible = true; return true; }
     return false;
   }
   place() {
     const [x, z] = this.point(this.d), [u, v] = this.point(Math.min(this.l.len, this.d + 3)); this.x = x; this.z = z; this.y = this.w.height(x, z, this.y ?? 60); if (Math.hypot(u - x, v - z) > .3) { const a = Math.atan2(u - x, v - z); this.a = this.a === undefined ? a : this.a + Math.atan2(Math.sin(a - this.a), Math.cos(a - this.a)) * .35; }
     const f = this.w.height(x + Math.sin(this.a || 0) * 2, z + Math.cos(this.a || 0) * 2, this.y); this.g.position.set(x, this.y, z); this.pitch = (this.pitch || 0) + (Math.atan2(f - this.y, 2) * .8 - (this.pitch || 0)) * .12; this.g.rotation.set(-this.pitch, this.a || 0, 0, 'YXZ');
   }
+  // how fast the car may go at d on an empty street: slowly round corners and at the end of its lane
+  pace(d, top, i) {
+    const left = this.l.len - d, [a, b, c] = [this.point(d, i), this.point(d + 7, i), this.point(d + 15, i)], turn = Math.abs(Math.atan2(Math.sin(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1])), Math.cos(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]))));
+    const max = Math.min(top, 3 + left * .55); return left > 16 ? Math.min(max, 17 - Math.min(12, turn * 13)) : max;
+  }
+  gain(v, max, dt) { return v + (max - v) * Math.min(1, dt * (max < v ? 3 : .9)); }
+  // drives the lane once in advance: how far the car is after every tenth of a second
+  timing(v) { const o = [0], { at, len } = this.l; for (let d = 0, i = 1, k = 1; len - d >= 1.2 && k < 9000; k++) { v = this.gain(v, this.pace(d, 12, i), 1 / 30); d += v / 30; while (i < at.length - 1 && at[i] < d) i++; if (k % 3 === 0) o.push(d); } return o; }
+  // seconds until the ordered car is here; people and other cars in its way can only make it longer
+  eta() { if (this.state !== 'coming') return 0; let k = 0; while (k < this.due.length && this.due[k] < this.d) k++; return (this.due.length - k) / 10; }
+  // what is left of its lane, from the car on
+  ahead() { return [[this.x, this.z], ...this.l.p.slice(this.i)]; }
   // moves the car; returns 'there' when it has reached the end of its lane
   // folk: passers-by, whom it lets cross; honk: as for the other cars
   tick(dt, player, folk = [], honk = null) {
     if (!this.state) return ''; this.t += dt; if (this.state === 'waiting') return '';
-    const left = this.l.len - this.d, [a, b, c] = [this.point(this.d), this.point(this.d + 7), this.point(this.d + 15)], turn = Math.abs(Math.atan2(Math.sin(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1])), Math.cos(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]))));
-    let max = Math.min(this.state === 'riding' ? 17 : 12, 3 + left * .55); if (left > 16) max = Math.min(max, 17 - Math.min(12, turn * 13)); if (this.state !== 'riding') { const dx = player.x - this.x, dz = player.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0); if (dx * s + dz * k > 0 && dx * s + dz * k < 8 && Math.abs(dx * k - dz * s) < 1.6) { max = 0; if (this.state === 'coming' && left < 14) this.hk = 1; this.hk = (this.hk || 0) - dt; if (honk && this.hk <= 0 && this.w.streets.onRoad(player.x, player.z)) { honk(this.x, this.z, .5); this.hk = 2.5; } } }
+    const left = this.l.len - this.d; let max = this.pace(this.d, this.state === 'riding' ? 17 : 12); if (this.state !== 'riding') { const dx = player.x - this.x, dz = player.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0); if (dx * s + dz * k > 0 && dx * s + dz * k < 8 && Math.abs(dx * k - dz * s) < 1.6) { max = 0; if (this.state === 'coming' && left < 14) this.hk = 1; this.hk = (this.hk || 0) - dt; if (honk && this.hk <= 0 && this.w.streets.onRoad(player.x, player.z)) { honk(this.x, this.z, .5); this.hk = 2.5; } } }
     for (const q of folk) { if (!q.root.visible || !(q.cross || q.asks)) continue; const dx = q.root.position.x - this.x, dz = q.root.position.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0), ah = dx * s + dz * k; if (ah > (q.asks ? 3 + this.v * .4 : 0) && ah < 8 + this.v * .6 && Math.abs(dx * k - dz * s) < (q.asks ? 4.5 : 3.2)) max = 0; }
-    this.v += (max - this.v) * Math.min(1, dt * (max < this.v ? 3 : .9)); this.d = Math.min(this.l.len, this.d + this.v * dt); while (this.i < this.l.at.length - 1 && this.l.at[this.i] < this.d) this.i++; this.place();
+    this.v = this.gain(this.v, max, dt); this.d = Math.min(this.l.len, this.d + this.v * dt); while (this.i < this.l.at.length - 1 && this.l.at[this.i] < this.d) this.i++; this.place();
     for (const f of this.tr.cars) { if (f.x === undefined) continue; const dx = f.x - this.x, dz = f.z - this.z, s = Math.sin(this.a), k = Math.cos(this.a), ah = dx * s + dz * k; if (ah > 0 && ah < 34 && Math.abs(dx * k - dz * s) < 2.4) f.x = undefined; }
     return left < 1.2 ? 'there' : '';
   }
