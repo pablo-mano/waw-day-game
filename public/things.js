@@ -66,6 +66,10 @@ export class Organ { // a little waltz of our own, louder as you come closer
   wake() { try { this.c ??= new (window.AudioContext || window.webkitAudioContext)(); this.c.resume?.(); if (!this.g) { this.g = this.c.createGain(); this.g.gain.value = 0; const f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(this.g); this.g.connect(this.c.destination); this.f = f; this.i = 0; this.t = 0; } } catch { this.c = null; } }
   hz(n) { return 440 * 2 ** (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[n[0]] / 12 + (+n[1] - 4) - 9 / 12); }
   note(f, t, d, v, type) { const o = this.c.createOscillator(), g = this.c.createGain(); o.type = type; o.frequency.value = f * (1 + Math.sin(t * 9) * .003); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v, t + d * .8); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(this.f); o.start(t); o.stop(t + d + .02); }
+  hiss(sec) { // the coffee machine
+    if (!this.c || !this.on) return; const c = this.c, n = c.sampleRate * sec, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (.6 + .4 * Math.sin(i / c.sampleRate * 310));
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = b; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .25); g.gain.setValueAtTime(.07, t + sec - .5); g.gain.linearRampToValueAtTime(0, t + sec); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  }
   tick(dist) {
     if (!this.c || !this.g) return; const v = this.on && dist < 60 ? .16 * (1 - dist / 60) ** 2 : 0, now = this.c.currentTime; this.g.gain.setTargetAtTime(v, now, .25); if (!v) { this.t = 0; return; }
     if (this.t < now) this.t = now + .05; const q = .27;

@@ -3,6 +3,7 @@ import { World, merge, X0, Z0, W, D } from './world.js';
 import { loadPerson, Person, Traffic, Crowd, makeScooter } from './actors.js';
 import { Scooters, Pages, Organ, Horn } from './things.js';
 import { Metro, Train, Ride } from './transport.js';
+import { Office, COFFEES } from './office.js';
 import * as S from './story.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } } };
@@ -46,8 +47,8 @@ addEventListener('resize', resize);
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, train, ride, traffic, crowd, horn, pin, neonOut, src, sound = store.get('sound', 1);
-const keys = new Set(), step = () => S.STEPS[G.step];
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, train, ride, office, traffic, crowd, horn, pin, neonOut, src, sound = store.get('sound', 1);
+const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : step(); // quest: the side quest while the player is on it, else the story
 
 const canvasTex = (w, h, draw) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); draw(c.getContext('2d'), w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const box = (w, h, d, x, y, z, mat, parent, shadow = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
@@ -136,8 +137,8 @@ function menu(p) {
   $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(inGame ? [['resume', resume]] : [...(G.started && G.step > 0 ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(inGame ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f]) => { const b = document.createElement('button'); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
-  if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(step().say)); return; }
-  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
+  if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
+  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
@@ -146,12 +147,12 @@ function menu(p) {
   if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
   if (p === 'credits') { const d = el('dl', 'cr'); d.innerHTML = S.CREDITS.map(([k, v]) => `<dt>${t(k)}</dt><dd>${Array.isArray(v) ? t(v) : v}</dd>`).join(''); }
 }
-function objective() { const s = step(); if (!s) return; $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
+function objective() { const s = quest(); if (!s) return; $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
 let hintT; function hint(k, ms = 7000) { $('hint').textContent = typeof k === 'string' ? T(k) : t(k); show('hint'); clearTimeout(hintT); hintT = setTimeout(() => show('hint', false), ms); }
 function paper(p, then) { G.mode = 'read'; document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
 function lock() { try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 function play() { G.mode = 'play'; lock(); }
-function resume() { show('title', false); show('hud'); play(); }
+function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mode = 'talk'; }
 function pause() { if (G.mode !== 'play' && G.mode !== 'talk') return; G.back = G.mode; G.mode = 'pause'; document.exitPointerLock?.(); show('title'); show('hud', false); $('title').classList.add('pause'); menu('main'); $('nav').firstChild.focus(); }
 function next() { G.step = Math.min(S.STEPS.length - 1, G.step + 1); store.set('step', G.step); G.route = []; G.routeAt = 0; G.can = null; objective(); $('obj').animate?.([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 350, easing: 'ease-out' }); }
 
@@ -169,10 +170,15 @@ function begin(cont, from = 0) {
   if (cont || from) { show('hud'); play(); if (id === 'square') { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } return; }
   G.film = { t: 0, i: 0, shots: SHOTS() }; G.mode = 'film'; show('hud', false); show('film'); lock();
 }
+function beginSide() { // straight to the door on Kasprzaka; the story stays where it is
+  show('title', false); G.started = true; G.side = true; store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); const a = place.officeYaw; leave(V(place.office.x + Math.sin(a) * 11, 0, place.office.z + Math.cos(a) * 11)); G.yaw = G.face = a + Math.PI; G.pitch = 0; show('hud'); objective(); play();
+}
 function endFilm() { G.film = null; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
 function stage(on) { // the city, the bar or the metro carriage: only one is shown
-  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; scene.fog.density = on ? 0 : .00034; scene.environmentIntensity = on ? .12 : .2; G.in = !!on;
+  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; scene.environmentIntensity = on ? .12 : .2; G.in = !!on;
 }
+function goUp() { dismount(); stage(''); G.up = true; G.side = false; office.reset(); office.g.visible = true; scene.environmentIntensity = .42; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
+function goOut() { leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
 function enter() { dismount(); stage('room'); G.pos.set(.4, 0, 3); G.yaw = Math.PI; G.face = Math.PI; }
 function leave(p) { stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
 function dismount() { // the scooter stays where the player gets off
@@ -180,7 +186,7 @@ function dismount() { // the scooter stays where the player gets off
 }
 
 const minutes = m => Math.max(1, Math.round(m / 9 / 60)), price = m => { const v = (8 + m * .0032).toFixed(2); return (lang ? v.replace('.', ',') : v) + ' zł'; };
-function goal() { const s = step(); return s.pages ? pages.nearest(G.pos) : s.to ? place[s.to] : null; }
+function goal() { const s = quest(); return s.pages ? pages.nearest(G.pos) : s.to ? place[s.to] : null; }
 function openPhone() { dismount(); G.mode = 'phone'; document.exitPointerLock?.(); phone(ride.state ? 'trip' : 'home'); show('phone'); }
 function closePhone() { show('phone', false); play(); }
 const BEAVER = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#7a4a28"><circle cx="15" cy="17" r="8"/><circle cx="49" cy="17" r="8"/><path d="M32 9c15 0 23 10 23 23 0 14-10 23-23 23S9 46 9 32C9 19 17 9 32 9z"/></g><circle cx="15" cy="17" r="4" fill="#d9a06b"/><circle cx="49" cy="17" r="4" fill="#d9a06b"/><path d="M27 42h10v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M32 43v14" stroke="#b9b2a6" stroke-width="1.4"/><ellipse cx="24" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="40" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="32" cy="31" rx="6.5" ry="4.6" fill="#2a1a12"/><circle cx="21" cy="25" r="3" fill="#1c120c"/><circle cx="43" cy="25" r="3" fill="#1c120c"/></svg>';
@@ -189,8 +195,8 @@ function phone(view, msg) {
   if (view === 'home') { el('div', 'clk', '16:' + String(20 + Math.floor(G.time / 60) % 40).padStart(2, '0')); el('div', 'city', 'Warszawa'); const b = el('button', 'app'); el('i', '', '', b).innerHTML = BEAVER; el('span', '', S.RIDE, b); b.onclick = () => phone('list'); b.focus({ preventScroll: true }); return; }
   const top = el('header'); el('i', '', '', top).innerHTML = BEAVER; el('b', '', S.RIDE, top); el('span', '', view === 'list' ? T('whereTo') : '', top);
   if (view === 'list') {
-    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(step().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3]])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
-    list.forEach(({ r, d }, i) => { const b = el('button', 'dst' + (i === 0 && g0 && r[3] ? ' goal' : '')); const l = el('div', '', '', b); el('b', '', r[0], l); el('small', '', r[3] || `${minutes(d)} ${T('min')}`, l); el('em', '', price(d), b); b.onclick = () => { const w = S.DRIVERS[Math.floor(Math.random() * S.DRIVERS.length)]; if (!ride.order(G.pos, { x: r[1], z: r[2] })) return phone('list', T('noCar')); ride.who = w; ride.name = r[0]; ride.cost = price(ride.trip.len); phone('trip'); }; }); el('footer', '', T('pay')); return;
+    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !store.get('coffee', 0) ? t(r[4]) : ''])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
+    list.forEach(({ r, d }, i) => { const b = el('button', 'dst' + (i === 0 && g0 && r[3] === t(quest().say) ? ' goal' : '')); const l = el('div', '', '', b); el('b', '', r[0], l); el('small', '', r[3] || `${minutes(d)} ${T('min')}`, l); el('em', '', price(d), b); b.onclick = () => { const w = S.DRIVERS[Math.floor(Math.random() * S.DRIVERS.length)]; if (!ride.order(G.pos, { x: r[1], z: r[2] })) return phone('list', T('noCar')); ride.who = w; ride.name = r[0]; ride.cost = price(ride.trip.len); phone('trip'); }; }); el('footer', '', T('pay')); return;
   }
   const w = el('div', 'drv'); el('i', '', ride.who[0][0], w); el('b', '', `${ride.who[0]} ${ride.state === 'waiting' ? '' : T('coming')}`, w); el('span', 'plate', ride.who[1], w); el('p', '', ride.state === 'waiting' ? T('waiting') : T('comingD')); const q = el('div', 'dst'), l = el('div', '', '', q); el('b', '', ride.name, l); el('small', '', `${(ride.trip.len / 1000).toFixed(1).replace('.', lang ? ',' : '.')} km`, l); el('em', '', ride.cost, q); el('footer', '', T('pay')); const c = el('button', 'cancel', T('cancel')); c.onclick = () => { ride.leave(); phone('list'); };
 }
@@ -217,8 +223,15 @@ const ACT = {
   sort() { talk('kazimierz2', 'kazimierz', () => { G.mode = 'sort'; document.exitPointerLock?.(); G.sorted = 0; sorting(); show('sort'); }); },
   enter() { fade(() => { enter(); next(); }); },
   note() { paper(S.NOTE, () => { if (step().id === 'note') next(); }); },
+  lift() { fade(goUp); },
+  down() { fade(goOut); },
+  pawel() { talk('pawel', 'pawel', () => { office.state = 'brew'; objective(); }); },
+  again() { talk('again', 'pawel', () => { }); },
+  machine() { G.mode = 'cafe'; document.exitPointerLock?.(); $('cL').replaceChildren(...S.COFFEE.map((c, i) => { const b = document.createElement('button'), k = document.createElement('i'); k.style.background = COFFEES[i][0]; b.append(k, t(c)); b.onclick = () => { show('cafe', false); play(); office.pour(i); organ.hiss(3); objective(); }; return b; })); show('cafe'); $('cL').firstChild.focus({ preventScroll: true }); },
+  sit() { fade(() => { office.sit(); G.v = G.vy = 0; objective(); S.TALK.sit = [S.FIRST[office.kind], ...S.TALK.coffee]; talk('sit', '', () => { G.mode = 'talk'; fade(stand); }); }); },
   board() { G.mode = 'board'; document.exitPointerLock?.(); G.order = []; board(); show('board'); },
 };
+function stand() { office.finish(); store.set('coffee', 1); G.pos.copy(office.world(office.sitAt)); G.yaw = G.face = office.yaw(.5); G.pitch = .1; objective(); play(); hint('hSideEnd', 10000); }
 function talk(id, who, then) { dismount(); G.mode = 'talk'; G.talk = { id, who, then, i: -1, t: 0 }; say(); }
 function say() { const k = G.talk; k.i++; k.t = 0; const l = S.TALK[k.id][k.i]; if (!l) { G.talk = null; show('sub', false); G.mode = 'play'; k.then(); return; } $('sW').textContent = l[0]; $('sL').textContent = t(l[1]); show('sub'); }
 function board(msg) {
@@ -236,7 +249,8 @@ function fade(f) { G.busy = true; show('black'); setTimeout(() => { f(); setTime
 addEventListener('keydown', e => {
   if (e.repeat && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return; keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.mode === 'play') e.preventDefault();
   if (G.mode === 'film' && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); return endFilm(); }
-  if (G.mode === 'talk' && ['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); return say(); }
+  if (G.mode === 'talk' && ['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); if (G.talk && !G.busy) say(); return; }
+  if (G.mode === 'cafe' && e.code === 'Escape') { show('cafe', false); return play(); }
   if (G.mode === 'read' && ['KeyE', 'Escape'].includes(e.code)) return $('pC').click();
   if (G.mode === 'board' && e.code === 'Escape') { show('board', false); return play(); }
   if (G.mode === 'phone' && ['Escape', 'KeyT'].includes(e.code)) return closePhone();
@@ -246,9 +260,9 @@ addEventListener('keydown', e => {
   if (G.mode === 'pause' && e.code === 'Escape') return resume();
   if (e.code === 'Escape' || e.code === 'KeyP') return pause();
   if (G.mode !== 'play' || G.busy) return;
-  if (e.code === 'KeyT' && !G.in) return openPhone();
+  if (e.code === 'KeyT' && !G.in && !G.up) return openPhone();
   if (e.code === 'KeyE' && G.can) ACT[G.can]();
-  if (e.code === 'KeyF' && !G.in) { if (G.ride) dismount(); else if (G.near >= 0) { scooters.take(G.near); G.ride = true; G.v = 0; } }
+  if (e.code === 'KeyF' && !G.in && !G.up) { if (G.ride) dismount(); else if (G.near >= 0) { scooters.take(G.near); G.ride = true; G.v = 0; } }
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = false; $('view').addEventListener('mousedown', () => { drag = true; if (G.mode === 'play' && !document.pointerLockElement) lock(); }); addEventListener('mouseup', () => drag = false);
@@ -257,6 +271,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 $('eB').onclick = () => { show('end', false); if (G.in) fade(() => { leave(place.bar); G.yaw = place.barYaw; }); play(); if (G.ended === 1) { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } };
 $('mC').onclick = () => { show('metro', false); play(); };
 $('hC').onclick = closePhone;
+$('cC').onclick = () => { show('cafe', false); play(); };
 $('bC').onclick = () => { show('board', false); play(); };
 
 // ---------- every frame ----------
@@ -264,34 +279,46 @@ const honk = (x, z, tone) => { const dx = x - G.pos.x, dz = z - G.pos.z, d = Mat
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
   const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), go = G.mode === 'play' && (f || r);
-  const top = G.ride ? 8.2 : keys.has('ShiftLeft') || keys.has('ShiftRight') ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
+  const top = G.ride ? 8.2 : (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !(G.up && office.state === 'carry') ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
   if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
   const n = Math.max(1, Math.ceil(G.v * dt / .25)), ox = G.pos.x, oz = G.pos.z;
   for (let i = 0; i < n; i++) {
     G.pos.x += Math.sin(G.face) * G.v * dt / n; G.pos.z += Math.cos(G.face) * G.v * dt / n;
     if (G.in) { G.pos.x = Math.max(-4.7, Math.min(4.6, G.pos.x)); G.pos.z = Math.max(-3.1, Math.min(3.6, G.pos.z)); for (const [a, b, c, d] of place.solidRoom) if (G.pos.x > a - .28 && G.pos.x < c + .28 && G.pos.z > b - .28 && G.pos.z < d + .28) { const q = [G.pos.x - a + .28, c + .28 - G.pos.x, G.pos.z - b + .28, d + .28 - G.pos.z], m = q.indexOf(Math.min(...q)); if (m === 0) G.pos.x = a - .28; if (m === 1) G.pos.x = c + .28; if (m === 2) G.pos.z = b - .28; if (m === 3) G.pos.z = d + .28; } }
+    else if (G.up) office.keep(G.pos);
     else { world.collide(G.pos, .38); for (const [c, q] of place.solid) { const dx = G.pos.x - c.x, dz = G.pos.z - c.z, l = Math.hypot(dx, dz); if (l < q && l > 0) { G.pos.x = c.x + dx / l * q; G.pos.z = c.z + dz / l * q; } } if (world.land(G.pos.x, G.pos.z) < -.6 && world.height(G.pos.x, G.pos.z, G.pos.y) < -.6) { G.pos.x = ox; G.pos.z = oz; G.v = 0; } G.pos.x = Math.max(X0 + 30, Math.min(X0 + W - 30, G.pos.x)); G.pos.z = Math.max(Z0 + 30, Math.min(Z0 + D - 30, G.pos.z)); }
   }
   const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) G.v = Math.max(real, G.v * .8);
-  const gy = G.in ? 0 : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; }
+  const gy = G.in ? 0 : G.up ? office.y : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; }
   me.root.position.copy(G.pos); me.root.rotation.y = G.face; if (G.ride) { me.root.position.y += .17; scooter.visible = true; scooter.position.copy(G.pos); G.lean = (G.lean || 0) + (-(G.turn || 0) * .25 * Math.min(1, G.v / 5) - (G.lean || 0)) * Math.min(1, dt * 5); scooter.rotation.set(0, G.face, G.lean, 'YXZ'); me.root.rotation.set(0, G.face, G.lean, 'YXZ'); } else me.root.rotation.set(0, G.face, 0);
-  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : '');
+  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.up && office.state === 'carry' ? 'carry' : '');
 }
 function camera(dt) {
-  const far = G.in ? 2 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
+  if (G.up && office.state === 'sit') return office.view(cam);
+  const far = G.in ? 2 : G.up ? 2.6 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
   const cp = Math.cos(G.pitch), dx = -Math.sin(G.yaw) * cp, dy = Math.sin(G.pitch), dz = -Math.cos(G.yaw) * cp, sx = -Math.cos(G.yaw) * .42, sz = Math.sin(G.yaw) * .42; look.set(G.pos.x + sx, G.pos.y + 1.55, G.pos.z + sz);
-  let d = far; for (let q = .4; q <= far; q += .2) { const x = look.x + dx * (q + .25), y = look.y + dy * q, z = look.z + dz * (q + .25); if (G.in ? Math.abs(x) > 4.85 || z > 3.8 || z < -3.85 : (world.inside(x, z)?.h ?? -1) + G.pos.y > y || world.land(x, z) > y - .25) { d = Math.max(.35, q - .2); break; } }
+  let d = far; for (let q = .4; q <= far; q += .2) { const x = look.x + dx * (q + .25), y = look.y + dy * q, z = look.z + dz * (q + .25); if (G.in ? Math.abs(x) > 4.85 || z > 3.8 || z < -3.85 : G.up ? office.outside(x, y, z) : (world.inside(x, z)?.h ?? -1) + G.pos.y > y || world.land(x, z) > y - .25) { d = Math.max(.35, q - .2); break; } }
   G.dist = d < (G.dist ?? far) ? d : (G.dist ?? far) + (d - (G.dist ?? far)) * Math.min(1, dt * 4); cam.position.set(look.x + dx * G.dist, look.y + dy * G.dist, look.z + dz * G.dist); cam.lookAt(look); me.root.visible = !G.car && G.dist > .7;
 }
 const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 1; i < n; i++) if (world.inside(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; }; // no house on the straight line
 const called = () => !G.in && !G.car && ride.state === 'waiting' && Math.hypot(ride.x - G.pos.x, ride.z - G.pos.z) > 4;
+function upstairs() { // what the player can do on the 4th floor
+  const s = quest(), q = office.stop(), l = office.local(G.pos); let can = null, label = '';
+  if (q && Math.hypot(l.x - q[0].x, l.z - q[0].z) < q[1]) { can = q[2]; label = t(s.key); } else if (!['pour', 'carry', 'sit'].includes(office.state) && Math.hypot(l.x - office.lift.x, l.z - office.lift.z) < 1.2) { can = 'down'; label = T('goOut'); }
+  G.can = can; $('kK').textContent = 'E'; $('kT').textContent = label; show('key', !!can && G.mode === 'play' && !G.busy); G.route = [];
+  pin.visible = !!q && office.state !== 'done' && G.mode === 'play'; if (pin.visible) { pin.position.copy(office.world(q[0])); pin.position.y += 2.15 + Math.sin(G.time * 2.4) * .06; const k = Math.max(.3, cam.position.distanceTo(pin.position) * .045); pin.scale.set(k, k, 1); }
+}
 function tasks() {
   $('skT').textContent = T('skipRide'); $('faT').textContent = T('faster');
   if (G.car) { pin.visible = false; return; }
-  const s = step(); let p = s.any ? null : s.pages ? pages.nearest(G.pos) : s.room ? place[s.room] : place[s.to]; let can = null;
+  if (G.up) return upstairs();
+  const door = place.office && !G.in ? Math.hypot(G.pos.x - place.office.x, G.pos.z - place.office.z) : 1e9; if (G.side && door > 320) { G.side = false; G.route = []; objective(); } // walked away from it
+  if (door < 75 && !G.side && !G.toldSide && !store.get('coffee', 0) && G.mode === 'play') { G.toldSide = true; hint('hSide', 11000); }
+  const s = quest(); let p = s.any ? null : s.pages ? pages.nearest(G.pos) : s.room ? place[s.room] : place[s.to]; let can = null;
   if (s.any) can = s.any; else if (p && s.does && Math.hypot(G.pos.x - p.x, G.pos.z - p.z) < s.r && !!s.room === G.in) can = s.does; else if (s.id === 'power' && Math.hypot(G.pos.x - place.note.x, G.pos.z - place.note.z) < 1.9) can = 'note';
   let label = can && (can === 'letter' ? s.say : can === 'note' ? S.STEPS[3].key : s.key);
   if (!G.in && ride.state === 'waiting' && Math.hypot(ride.x - G.pos.x, ride.z - G.pos.z) < 5) { can = 'car'; label = S.T.getIn; }
+  if (door < 2.6 && !G.ride && can !== 'car') { can = 'lift'; label = S.T.goUp; }
   if (called()) p = ride; // the ordered car has come: the pin and the route lead to it
   if (!can && !G.in && metro.near(G.pos)) { can = 'metro'; label = S.T.goDown; }
   if (can !== G.can) { G.can = can; $('kT').textContent = can ? t(label) : ''; } show('key', !!can && G.mode === 'play');
@@ -307,13 +334,13 @@ function tasks() {
 }
 const mm = $('mini').getContext('2d');
 function minimap() {
-  const c = mm, w = c.canvas.width, h = c.canvas.height, k = world.mapK, z = 1.5; show('map', !G.in); if (G.in) return;
+  const c = mm, w = c.canvas.width, h = c.canvas.height, k = world.mapK, z = 1.5; show('map', !G.in && !G.up); if (G.in || G.up) return;
   c.save(); c.fillStyle = '#e9e4d8'; c.fillRect(0, 0, w, h); c.translate(w / 2, h * .62); c.rotate(G.yaw + Math.PI); c.scale(z, z); c.drawImage(world.map, -(G.pos.x - X0) * k * (1 / k), -(G.pos.z - Z0) * (1), world.map.width / k, world.map.height / k);
   const M = (x, y) => [x - G.pos.x, y - G.pos.z]; if (G.route.length > 1) { c.lineJoin = c.lineCap = 'round'; for (const [q, l] of [['#fff', 8], ['#1b62c4', 5]]) { c.strokeStyle = q; c.lineWidth = l; c.beginPath(); c.moveTo(0, 0); trimmed().forEach(p => c.lineTo(...M(...p))); c.stroke(); } }
-  c.restore(); c.font = '700 15px Barlow, sans-serif'; const s = step(), p = called() ? ride : s.pages ? pages.nearest(G.pos) : place[s.to]; if (p) { let dx = (p.x - G.pos.x) * z, dy = (p.z - G.pos.z) * z; const a = G.yaw + Math.PI; let x = dx * Math.cos(a) - dy * Math.sin(a) + w / 2, y = dx * Math.sin(a) + dy * Math.cos(a) + h * .62; x = Math.max(14, Math.min(w - 14, x)); y = Math.max(14, Math.min(h - 14, y)); c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.stroke(); }
+  c.restore(); c.font = '700 15px Barlow, sans-serif'; const s = quest(), p = called() ? ride : s.pages ? pages.nearest(G.pos) : place[s.to]; if (p) { let dx = (p.x - G.pos.x) * z, dy = (p.z - G.pos.z) * z; const a = G.yaw + Math.PI; let x = dx * Math.cos(a) - dy * Math.sin(a) + w / 2, y = dx * Math.sin(a) + dy * Math.cos(a) + h * .62; x = Math.max(14, Math.min(w - 14, x)); y = Math.max(14, Math.min(h - 14, y)); c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.stroke(); }
   c.save(); c.translate(w / 2, h * .62); c.rotate(G.yaw - G.face); c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 15); c.lineTo(0, 7); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke(); c.restore();
   if (G.route.length > 1) { const r = trimmed(); let d = Math.hypot(r[0][0] - G.pos.x, r[0][1] - G.pos.z); for (let i = 1; i < r.length; i++) d += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); $('dist').textContent = d > 950 ? (d / 1000).toFixed(1).replace('.', lang ? ',' : '.') + ' km' : Math.round(d / 10) * 10 + ' m'; } else $('dist').textContent = '';
-  for (const [q, r, col] of [[scooters.at, 5, '#1b62c4'], [Object.values(metro.at).map(m => m.p), 9, '#7a1f8a'], ...(ride.state && ride.state !== 'leaving' && !G.car ? [[[ride], 10, '#12a08a']] : []), ...(s.pages ? [[pages.left(), 8, '#e8a200']] : [])]) for (const o of q) { const dx = (o.x - G.pos.x) * z, dy = (o.z - G.pos.z) * z, a = G.yaw + Math.PI; if (o.gone || dx * dx + dy * dy > 120000) continue; c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(dx * Math.cos(a) - dy * Math.sin(a) + w / 2, dx * Math.sin(a) + dy * Math.cos(a) + h * .62, r, 0, 7); c.fill(); c.stroke(); }
+  for (const [q, r, col] of [[scooters.at, 5, '#1b62c4'], [Object.values(metro.at).map(m => m.p), 9, '#7a1f8a'], ...(place.office ? [[[place.office], 9, '#29b5e8']] : []), ...(ride.state && ride.state !== 'leaving' && !G.car ? [[[ride], 10, '#12a08a']] : []), ...(s.pages ? [[pages.left(), 8, '#e8a200']] : [])]) for (const o of q) { const dx = (o.x - G.pos.x) * z, dy = (o.z - G.pos.z) * z, a = G.yaw + Math.PI; if (o.gone || dx * dx + dy * dy > 120000) continue; c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(dx * Math.cos(a) - dy * Math.sin(a) + w / 2, dx * Math.sin(a) + dy * Math.cos(a) + h * .62, r, 0, 7); c.fill(); c.stroke(); }
   const near = world.nearRoad(G.pos.x, G.pos.z, o => !!o.n && o.c !== 20); if (near && G.time > (G.nameAt || 0)) { G.nameAt = G.time + .6; $('street').textContent = near.s[4].n; }
 }
 function trimmed() { // drops the part already walked
@@ -329,8 +356,8 @@ export function frame(dt) {
     const f = G.film, s = f.shots[f.i]; f.t += dt; const e = THREE.MathUtils.smootherstep(f.t / s.d, 0, 1) * .5 + f.t / s.d * .5; cam.position.lerpVectors(s.a, s.b, e); cam.lookAt(look.lerpVectors(s.la, s.lb, e)); me.root.visible = true; me.tick(dt, 0);
     $('black').classList.toggle('on', f.t > s.d - .4); show('fT', f.i === 0 && f.t > 1.2); if (f.t > s.d) { f.t = 0; f.i++; if (f.i >= f.shots.length) { show('black', false); endFilm(); } } world.tick(G.time, cam.position.x, cam.position.z, RANGE);
   } else {
-    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else movePlayer(dt); camera(dt); tasks(); minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
-    if (G.talk) { G.talk.t += dt; if (G.talk.t > 6.5) say(); const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; }
+    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else if (!(G.up && office.state === 'sit')) movePlayer(dt); if (G.up && office.tick(dt, me, G.pos, !!G.talk) === 'poured') objective(); camera(dt); tasks(); minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
+    if (G.talk) { G.talk.t += dt; if (G.talk.t > 6.5 && !G.busy) say(); if (G.talk?.who) { const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; } }
   }
   if (!G.in && !['title', 'pause'].includes(G.mode) && !G.film && ride?.state) {
     const was = ride.state; let r = '', n = 1;
@@ -342,7 +369,7 @@ export function frame(dt) {
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
   if (G.in || G.mode === 'pause') organ?.tick(1e3);
   if (!G.in && G.mode !== 'pause') {
-    const p = G.mode === 'title' || G.film ? cam.position : G.pos; if (traffic) traffic.tick(dt, G.mode === 'title' ? { x: cam.position.x, z: cam.position.z } : p, G.mode === 'title' || G.film ? {} : { player: G.car ? null : G.pos, folk: crowd.p, ride, honk }); if (G.mode !== 'title') crowd?.tick(dt, G.pos, place.solid, (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(G.pos.x - place.halinaAt?.x, G.pos.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
+    const p = G.mode === 'title' || G.film ? cam.position : G.pos; if (traffic) traffic.tick(dt, G.mode === 'title' ? { x: cam.position.x, z: cam.position.z } : p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up ? null : G.pos, folk: crowd.p, ride, honk }); if (G.mode !== 'title') crowd?.tick(dt, G.pos, place.solid, (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(G.pos.x - place.halinaAt?.x, G.pos.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
     const kd = Math.hypot(G.pos.x - place.kazimierzAt.x, G.pos.z - place.kazimierzAt.z); if (kd < 90) { const chat = G.talk?.who === 'kazimierz'; kazimierz.tick(dt, 0, chat ? 'talk' : ''); if (!chat) { const q = G.time * 5; place.crank.rotation.x = q; kazimierz.set('RUpperArm', -.55 + Math.sin(q) * .12, kazimierz.drop * .9); kazimierz.set('RForearm', -.95 + Math.cos(q) * .16); } }
     organ.tick(G.mode === 'title' || G.film || G.talk ? 1e3 : kd);
     pages.show(step().pages && G.mode !== 'title' && !G.film); if (step().pages && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
@@ -350,7 +377,7 @@ export function frame(dt) {
     sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time;
   }
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
-  $('tel').hidden = G.mode !== 'play' || G.in || !!G.car;
+  $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!G.car;
   renderer.render(scene, cam);
 }
 function loop() { const dt = Math.min(.06, clock.getDelta()); frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop); }
@@ -366,11 +393,12 @@ async function boot() {
     pin = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, fog: false, toneMapped: false, map: canvasTex(128, 160, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 62, 54, .7, Math.PI - .7, true); g.lineTo(64, 154); g.closePath(); g.fill(); g.fillStyle = '#d42027'; g.beginPath(); g.arc(64, 62, 45, .72, Math.PI - .72, true); g.lineTo(64, 140); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 60, 17, 0, 7); g.fill(); }) })); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
     oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ);
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
-    traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); leave(place.start); bar(1);
+    traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
+    leave(place.start); bar(1);
     G.mode = 'title'; show('load', false); show('title'); menu('main'); $('nav').firstChild.focus({ preventScroll: true }); loop();
   } catch (e) { console.error(e); $('lT').textContent = T('error'); }
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get train() { return train; }, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get train() { return train; }, get office() { return office; }, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }
