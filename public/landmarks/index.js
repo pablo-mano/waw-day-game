@@ -1,10 +1,12 @@
 // Hand-made landmarks. They replace the plain blocks from the map data, which stay in place, unseen, for collisions and the minimap.
 import { centralna, palace, tarasy, varso, lim, zlota } from './centre.js';
 import { lixa } from './wola.js';
-import { snowflakeLogo } from './logo.js';
+import { unit, mennica } from './rondo.js';
+import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
 
 const OFFICE_LOGO = snowflakeLogo; // signs for the office at Kasprzaka 4, or null for none
+const WARTA_LOGO = wartaLogo, MBANK_LOGO = mbankLogo; // signs for Warsaw Unit and Mennica Legacy Tower, or null for none
 
 const mid = o => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < o.r.length; i += 2) { a = Math.min(a, o.r[i]); c = Math.max(c, o.r[i]); b = Math.min(b, o.r[i + 1]); d = Math.max(d, o.r[i + 1]); } return [(a + c) / 20, (b + d) / 20]; };
 const near = (o, x, z, r) => { const [a, b] = mid(o); return Math.hypot(a - x, b - z) < r; };
@@ -12,6 +14,7 @@ const near = (o, x, z, r) => { const [a, b] = mid(o); return Math.hypot(a - x, b
 // The blocks of one building share a number in the data. It changes when the data is rebuilt, so it is looked up here by place.
 const REPLACED = {
   centralna: [-808, 967, 15, 90], palace: [-601, 638, 139, 170], varso: [-1008, 966, 205, 60, o => o.h > 13], lim: [-694, 1091, 140, 90], zlota: [-868, 705, 180, 40], castle: [-22.8, -1140.6, 12, 110], tarasy: [-770, 814, 105, 130], lixa: [-2637, 824, 20.8, 10],
+  unit: [-1988, 814, 202, 60], mennica: [-1498, 514, 140, 12],
 };
 
 // small things are not drawn from further away than this
@@ -39,10 +42,11 @@ function faces(o, all) {
   const close = all.filter(p => p !== o && near(p, ...MARKET, 110)), clear = (X, Z) => { for (let t = 0; t < 1; t += .04) { const q = [x + (X - x) * t, z + (Z - z) * t]; if (close.some(p => inRing(p.r, q[0], q[1]))) return false; } return true; };
   return D > 30 && [[0, 0], [22, 4], [-22, -4], [4, -22], [-4, 22]].some(([a, b]) => clear(MARKET[0] + a, MARKET[1] + b));
 }
+const hidden = (world, name) => world.buildings.filter(o => o.hide === name);
 export function buildLandmarks(world) {
   const find = (name, x, z, h) => { let b = null, bd = 12; for (const o of world.buildings) if (o.hide === name && Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; b = o; } } if (!b) throw new Error(`${name} has no block at ${x}, ${z}`); return b; };
   const out = {}; world.props = [];
-  for (const [name, make] of Object.entries({ centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
+  for (const [name, make] of Object.entries({ centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
     if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
     const k = make(world, find); out[name] = k.tris; if (SMALL[name]) world.props.push([k.group, SMALL[name], ...MARKET]);
   }
