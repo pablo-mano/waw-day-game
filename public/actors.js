@@ -22,6 +22,17 @@ export async function loadPerson(id) {
   return f;
 }
 
+// One stride of a run at 5.6 m/s, in degrees, from the moment the foot lands until the same foot lands again. While the foot is
+// on the ground (the first quarter) the angles are worked out so that it stays in one spot. Then the heel comes up and the knee swings through.
+const RUN = {
+  thigh: [28, 30, 21, 8, -7, -19, -28, -27, -20, -11, -3, 6, 15, 24, 34, 42, 48, 53, 55, 55, 54, 49, 41, 31], // forward of straight down
+  knee: [23, 47, 51, 46, 35, 24, 12, 23, 46, 70, 85, 96, 103, 107, 108, 104, 97, 87, 75, 62, 50, 36, 22, 14],
+  foot: [-3, 0, 0, 3, 13, 35, 67, 86, 96, 102, 107, 108, 103, 94, 81, 66, 50, 34, 18, 3, -10, -19, -19, -11], // toes down
+};
+const curve = (c, f) => { const n = c.length, x = (f - Math.floor(f)) * n, i = Math.floor(x), u = x - i, [a, b, d, e] = [c[(i + n - 1) % n], c[i % n], c[(i + 1) % n], c[(i + 2) % n]]; return (b + u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))) / 2) * Math.PI / 180; };
+const FINGERS = ['Finger1', 'Finger2', 'Finger3', 'Finger4'], LOOSE = ['Spine2', ...['L', 'R'].flatMap(n => ['Toe0', ...FINGERS].map(k => n + k))]; // bones that only the run moves
+const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0), AHEAD = new THREE.Vector3(0, 0, 1), LEFT = new THREE.Vector3(1, 0, 0);
+const about = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
 const v = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), box = new THREE.Box3();
 export class Person {
   constructor(src) {
@@ -34,6 +45,17 @@ export class Person {
     const side = l.clone().sub(r).setY(0).normalize(), fwd = toe.sub(foot).setY(0).normalize();
     this.body.rotation.y = -Math.atan2(fwd.x, fwd.z); // face +z
     for (const k in this.bones) { const e = this.bones[k], w = e.b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); e.lat = side.clone().applyQuaternion(w); e.fwd = fwd.clone().applyQuaternion(w); e.up = new THREE.Vector3(0, 1, 0).applyQuaternion(w); }
+    // For the run: the rest pose turned to face +z (the models stand at a slight angle to their own feet), and the turn that makes each limb hang straight down
+    const yaw = Math.atan2(side.z, side.x), face = about(UP, yaw); this.face = this.body.rotation.y; this.turn = Math.atan2(Math.sin(yaw - this.face), Math.cos(yaw - this.face));
+    // (this.body is already turned by this.face, so only this.turn is missing)
+    for (const k in this.bones) { const e = this.bones[k]; e.par = about(UP, this.turn).multiply(e.b.parent.getWorldQuaternion(new THREE.Quaternion())); e.inv = e.par.clone().invert(); }
+    const hang = (n, to) => { this.bones[n].hang = new THREE.Quaternion().setFromUnitVectors(y(to).sub(y(n)).applyQuaternion(face).normalize(), DOWN); };
+    for (const n of ['L', 'R']) {
+      hang(n + 'Thigh', n + 'Calf'); hang(n + 'Calf', n + 'Foot'); hang(n + 'UpperArm', n + 'Forearm'); hang(n + 'Forearm', n + 'Hand');
+      const t = y(n + 'Toe0').sub(y(n + 'Foot')).applyQuaternion(face); this.bones[n + 'Foot'].hang = this.bones[n + 'Toe0'].hang = about(UP, -Math.atan2(t.x, t.z));
+      for (const k of FINGERS) { const e = this.bones[n + k]; if (e) e.curl = y(n + 'Finger1').sub(y(n + 'Finger4')).normalize().applyQuaternion(e.b.parent.getWorldQuaternion(new THREE.Quaternion()).invert()); }
+    }
+    this.leg = (y('LThigh').y - y('LFoot').y) / .842; // against the leg the run was worked out for
     // how far the arms have to come down from the pose they were modelled in
     const down = n => { const a = y(n + 'UpperArm'), h = y(n + 'Forearm'); return Math.atan2(a.y - h.y, Math.hypot(h.x - a.x, h.z - a.z)); };
     this.drop = Math.PI / 2 - .13 - down('L'); this.ph = Math.random() * 6; this.sp = 0;
@@ -42,9 +64,28 @@ export class Person {
     const e = this.bones[n]; if (!e) return;
     qb.copy(e.rest); if (fwd) qb.premultiply(qa.setFromAxisAngle(e.fwd, fwd)); if (up) qb.premultiply(qa.setFromAxisAngle(e.up, up)); if (lat) qb.premultiply(qa.setFromAxisAngle(e.lat, lat)); e.b.quaternion.copy(qb);
   }
+  // turns a bone so that, seen from the front of the body, it ends up turned by q; from: what its parent is turned by; w: how much of it, from 0 to 1
+  aim(n, w, from, q) { const e = this.bones[n]; if (!e) return; qb.copy(e.inv).multiply(qa.copy(from).invert()).multiply(q).multiply(e.par).multiply(e.rest); e.b.quaternion.slerp(qb, w); }
+  rested() { if (this.ran) { this.ran = false; for (const n of LOOSE) this.set(n); } }
+  // lays a run over the pose that is already there
+  stride(w, arms) {
+    const f = (this.ph - Math.PI / 2) / (2 * Math.PI), c = a => Math.cos((f - a) * 2 * Math.PI), none = new THREE.Quaternion(), turn = (n, k, a) => about(LEFT, a).multiply(this.bones[n].hang).premultiply(k);
+    for (const n of LOOSE) this.set(n);
+    const hips = about(UP, -.12 * c(0)).multiply(about(AHEAD, .05 * c(.13))), waist = about(UP, .05 * c(0)).multiply(about(LEFT, .1)), chest = about(UP, .17 * c(0)).multiply(about(LEFT, .19));
+    this.aim('Pelvis', w, none, hips); this.aim('Spine1', w, hips, waist); this.aim('Spine2', w, waist, chest); this.aim('Head', w, chest, about(LEFT, .05));
+    for (const [n, d, g] of [['L', 1, f], ['R', -1, f + .5]]) {
+      const th = curve(RUN.thigh, g), kn = curve(RUN.knee, g), ft = curve(RUN.foot, g), k = about(AHEAD, -d * .07), a = turn(n + 'Thigh', k, -th), b = turn(n + 'Calf', k, kn - th), e = turn(n + 'Foot', none, ft), u = (g - Math.floor(g));
+      this.aim(n + 'Thigh', w, hips, a); this.aim(n + 'Calf', w, a, b); this.aim(n + 'Foot', w, b, e); this.aim(n + 'Toe0', w, e, turn(n + 'Toe0', none, ft - .7 * Math.max(0, 1 - ((u - .235) / .12) ** 2) ** 2));
+      if (!arms) continue;
+      // each arm goes with the other leg, the elbow stays bent
+      const s = d * c(.31), up = -.22 + .62 * s, bend = 1.62 + .22 * s, o = about(AHEAD, d * .16).premultiply(chest), i = about(UP, -d * (.3 + .12 * s)).premultiply(chest), p = turn(n + 'UpperArm', o, -up), q = turn(n + 'Forearm', i, -up - bend);
+      this.aim(n + 'UpperArm', w, chest, p); this.aim(n + 'Forearm', w, p, q); for (const m of FINGERS) { const e = this.bones[n + m]; if (e) e.b.quaternion.premultiply(qa.setFromAxisAngle(e.curl, -d * 1.1 * w)); }
+    }
+    const P = this.body.position; P.y += ((-.06 - .026 * Math.cos((f - .125) * 4 * Math.PI)) * this.leg - P.y) * w;
+  }
   // sitting on a chair, .47 m high. this.sip from 0 to 1 lifts the right hand to the mouth
   seated(mode) {
-    const t = performance.now() / 1000, u = this.sip || 0, chat = /talk/.test(mode), type = mode === 'type';
+    this.rested(); const t = performance.now() / 1000, u = this.sip || 0, chat = /talk/.test(mode), type = mode === 'type';
     for (const [n, d] of [['L', 1], ['R', -1]]) {
       this.set(n + 'Thigh', -1.5, d * .07); this.set(n + 'Calf', 1.45); this.set(n + 'Foot', .04); const g = chat && d > 0 ? Math.sin(t * 2.1) * .16 - .12 : 0, k = d < 0 ? u : 0;
       const w = type ? Math.sin(t * 9 + d * 2) * .03 : 0; // the hands lie on the table, or type
@@ -53,13 +94,13 @@ export class Person {
       else { this.set('RUpperArm', -1 - k * .25, this.drop + .25 - k * .05); this.set('RForearm', -.8 + k * .05 + w, 0, .1 + k * 1.7); }
     }
     this.set('Spine1', .05 + Math.sin(t * 1.6) * .01); this.set('Pelvis'); this.set('Head', u * -.1 + (chat ? Math.sin(t * 2.7) * .05 : 0) + (type ? .1 : 0), 0, chat ? Math.sin(t * .9) * .1 : Math.sin(t * .35 + this.drop) * .07);
-    this.body.position.set(0, -.41, 0); this.sp = 0; this.low = true;
+    this.body.position.set(0, -.41, 0); this.body.rotation.y = this.face; this.sp = 0; this.low = true;
   }
   // positive about the left axis swings a hanging limb backwards
   tick(dt, speed, mode) {
     if (/sit|type/.test(mode)) return this.seated(mode); if (this.low) { this.low = false; this.set('LFoot'); this.set('RFoot'); }
     this.sp += (speed - this.sp) * Math.min(1, dt * 9); const s = this.sp, run = THREE.MathUtils.smoothstep(s, 2.2, 5), k = Math.min(1, s / 1.3), t = performance.now() / 1000;
-    this.ph += dt * (s < .05 ? 0 : (4.2 + s * 1.55)); const p = this.ph, sw = Math.sin(p), A = k * (.44 + run * .42);
+    this.ph += dt * (s < .05 ? 0 : (4.2 + s * 1.55) * (1 - run) + (6.44 + s * .6) * run); const p = this.ph, sw = Math.sin(p), A = k * (.44 + run * .42);
     const ride = mode === 'ride', talk = mode === 'talk';
     for (const [n, d] of [['L', 1], ['R', -1]]) {
       const a = sw * d, lift = Math.max(0, Math.cos(p) * d);
@@ -73,6 +114,8 @@ export class Person {
     }
     this.set('Spine1', run * .13 + (ride ? .06 : 0) + Math.sin(t * 1.6) * .01, 0, sw * A * .12); this.set('Pelvis', 0, 0, -sw * A * .1); this.set('Head', -run * .08 + (talk ? Math.sin(t * 2.7) * .05 : 0), 0, talk ? Math.sin(t * .9) * .12 : Math.sin(t * .35 + this.drop) * .1 * (1 - k));
     this.body.position.y = Math.abs(Math.cos(p)) * k * (.025 + run * .045) - k * .025 - run * .03;
+    this.body.rotation.y = this.face + (ride ? 0 : run * this.turn);
+    if (run && !ride) { this.stride(run, !mode); this.ran = true; } else this.rested();
   }
 }
 
