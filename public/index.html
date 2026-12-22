@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Waw-Day</title>
-<meta name="claude:search" content="A browser game set in a 3D Warsaw built from open map data. The player walks and rides a scooter from Warszawa Centralna to a closed milk bar in Powiśle, then chases the pages of a recipe book through the Old Town. Scooters stand around the city to ride and leave anywhere, the metro runs between real stations, and a phone orders a car. There are objectives, a minimap and conversations. Late afternoon light, blue street-sign interface, English and Polish.">
+<meta name="claude:search" content="A browser game set in a 3D Warsaw built from open map data. The player walks and rides a scooter from Warszawa Centralna to a closed milk bar in Powiśle, then chases the pages of a recipe book through the Old Town. Scooters stand around the city to ride and leave anywhere, the metro runs between real stations, and a phone orders a car. A side quest leads to the 4th floor of the Snowflake office for a coffee. There are objectives, a minimap and conversations. Late afternoon light, blue street-sign interface, English and Polish.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Böber. Free, in your browser.">
 <meta name="theme-color" content="#0a2b5e">
@@ -74,6 +74,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 #sw button{background:#e9e4d6;color:#222;border-radius:6px;padding:14px 4px 10px;font-weight:600}#sw i{display:block;width:34px;height:66px;margin:0 auto 10px;border-radius:5px;background:linear-gradient(#15181a 50%,#3b4348 50%);box-shadow:inset 0 0 0 3px #888}#sw .up i{background:linear-gradient(#d42027 50%,#15181a 50%)}#bM{min-height:26px;margin:14px 0 0;color:#ffe08a}
 .chap{display:block;width:100%;text-align:left;padding:12px 16px 14px;border-radius:7px;background:#ffffff14}.chap+.chap{margin-top:8px}.chap b{display:block;font-size:21px;line-height:1.2}.chap:hover{background:#fff;color:var(--deep)}
 #zP{font-size:20px;line-height:1.5;padding:16px 20px;margin:10px 0 0;min-height:128px;background:#fff;box-shadow:0 1px 5px #0003}#zP.half0{background-image:linear-gradient(#0f3f8614 1px,#0000 1px),linear-gradient(90deg,#0f3f8614 1px,#0000 1px);background-size:20px 20px}#zP.half1{background-image:linear-gradient(90deg,#c8451f 6px,#e07b1a 6px 10px,#2f6b3c 10px 14px,#0000 14px);padding-left:32px}
+#cL{display:grid;gap:8px;margin-top:16px}#cL button{display:flex;align-items:center;gap:14px;text-align:left;padding:8px 14px;border-radius:7px;background:#fff;font-size:19px;font-weight:600;box-shadow:0 1px 5px #0003}#cL button:hover{background:#e3f3fa}#cL i{width:30px;height:30px;border-radius:50%;border:4px solid #e4e0d6;flex:none}
 #zB2{display:flex;gap:10px;flex-wrap:wrap}#zM{min-height:26px;margin:12px 0 0;color:#a3241b;font-weight:600}
 #tel{position:absolute;left:276px;bottom:22px;background:#071d42db;border-radius:8px;padding:7px 12px;font-weight:600}#skip,#fast{right:22px;bottom:22px;font-weight:600}#fast{bottom:70px}#fast.go{background:#0c6f60}
 #mB{background:#fff;color:#1b2126;border-radius:12px;padding:26px 32px;width:min(680px,100%)}#mB h2{margin:0 0 14px;font-size:28px;line-height:1.1}#mL{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}#mL>div{position:relative}#mL>div>b{display:inline-block;background:var(--c);color:#fff;padding:3px 14px;border-radius:5px;font-size:20px;margin-bottom:6px}
@@ -104,6 +105,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 <section id="board" class="lay mid"><div id="box"><div id="sw"></div><p id="bM" role="status"></p><button id="bC" class="go" data-t="close"></button></div></section>
 <section id="end" class="lay mid"><div class="sheet"><h2 id="eT"></h2><p id="eD"></p><button id="eB" class="go"></button></div></section>
 <section id="sort" class="lay mid"><div class="sheet"><h2 id="zT"></h2><div id="zN"></div><p id="zP"></p><div id="zB2"><button id="zA" class="go"></button><button id="zB" class="go"></button></div><p id="zM" role="status"></p></div></section>
+<section id="cafe" class="lay mid"><div class="sheet"><h2 data-t="which"></h2><p data-t="whichD"></p><div id="cL"></div><button id="cC" class="go" data-t="close"></button></div></section>
 <section id="metro" class="lay mid"><div id="mB"><h2 id="mT"></h2><div id="mL"></div><button id="mC" class="go" data-t="close"></button></div></section>
 <section id="phone" class="lay"><div id="dev"><div id="scr"></div><button id="hC" data-t="close"></button></div></section>
 <section id="black" class="lay"></section>

@@ -1,6 +1,6 @@
 # Waw-Day
 
-A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centralna to a closed milk bar in Powiśle. Chapter 2 is a chase after a scattered recipe book in the Old Town. You can walk, ride the scooters parked around the city, take the metro (14 stations), or order a car with the Böber app (key T).
+A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centralna to a closed milk bar in Powiśle. Chapter 2 is a chase after a scattered recipe book in the Old Town. You can walk, ride the scooters parked around the city, take the metro (14 stations), or order a car with the Böber app (key T). A side quest leads to the 4th floor of the Snowflake office at Kasprzaka 4, for a coffee with Paweł Manowiecki.
 
 ## Run it
 
@@ -14,10 +14,11 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 
 - `public/game.js`: player, camera, story flow, menus, minimap
 - `public/world.js`: ground, buildings, river, bridges, trees, route finding
-- `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js` and `wola.js` the landmarks, `index.js` says which map blocks each one replaces
+- `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js`, `wola.js` and `rondo.js` the landmarks, `index.js` says which map blocks each one replaces
 - `public/actors.js`: people, cars, trams, scooter
 - `public/things.js`: parked scooters, recipe pages, barrel organ
 - `public/transport.js`: metro stations and rides, the Böber car
+- `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
@@ -59,4 +60,4 @@ The map covers 7.7 by 5 km, from the west end of Kasprzaka to Praga. To change t
 - Terrain: Terrain Tiles (Mapzen, Tilezen), produced using Copernicus data and information funded by the European Union, EU-DEM layers.
 - People: Microsoft Rocketbox, MIT.
 - three.js, MIT. fflate, MIT. Barlow font, SIL OFL 1.1 (in `public/fonts`).
-- Landmark models: made for this project in code, by eye from photographs; no photographs or third-party models are included. The Snowflake logo outline is from Simple Icons, CC0; the logo is a trademark of Snowflake Inc.
+- Landmark models: made for this project in code, by eye from photographs; no photographs or third-party models are included. The Snowflake logo outline is from Simple Icons, CC0; the logo is a trademark of Snowflake Inc. The Warta and mBank signs are drawn by hand from photographs of the towers; the logos are trademarks of TUiR Warta S.A. and mBank S.A.

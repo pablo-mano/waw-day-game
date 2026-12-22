@@ -16,6 +16,9 @@ export const T = {
   ch2D: ['The recipe book is somewhere in the Old Town, and it is not in one piece.', 'Zeszyt z przepisami jest gdzieś na Starym Mieście, i to nie w jednym kawałku.'],
   end1: ['Chapter 1 complete', 'Koniec rozdziału 1'], end1D: ['The lights are on, but the recipe book is gone, both the Radom half and the Opoczno half. Mrs Halina says to ask Mr Kazimierz, who plays the barrel organ on Castle Square.', 'Światło już się pali, ale zniknął zeszyt z przepisami, i radomska połowa, i opoczyńska. Pani Halina radzi zapytać pana Kazimierza, który gra na katarynce na placu Zamkowym.'], end1B: ['Start Chapter 2', 'Zacznij rozdział 2'],
   end2: ['Chapter 2 complete', 'Koniec rozdziału 2'], end2D: ['The book has two halves again, but both soups end with the same words: “serve in the striped bowls”. Nobody has seen those bowls since the river flooded the cellar. Chapter 3 will lead to the Vistula. Until then, the city is yours to explore.', 'Zeszyt znów ma dwie połowy, ale oba przepisy na zupę kończą się tak samo: „podawać w miskach w paski”. Nikt nie widział tych misek, odkąd Wisła zalała piwnicę. Rozdział 3 zaprowadzi cię nad rzekę. Do tego czasu możesz zwiedzać miasto.'],
+  side1: ['Side quest: Coffee on the 4th floor', 'Zadanie poboczne: Kawa na 4. piętrze'], side1D: ['Take the lift at the Snowflake office on Kasprzaka and have a coffee with Paweł Manowiecki, Solution Engineer. Your place in the story is kept.', 'Wjedź windą w biurze Snowflake na Kasprzaka i wypij kawę z Pawłem Manowieckim, Solution Engineerem. Twoje miejsce w fabule zostaje zapisane.'],
+  hSide: ['Side quest: somebody on the 4th floor of the Snowflake office would like a coffee with you. Go in through the main door.', 'Zadanie poboczne: na 4. piętrze biura Snowflake ktoś chętnie napije się z tobą kawy. Wejdź głównym wejściem.'], hSideEnd: ['Side quest complete: Coffee on the 4th floor. Stay as long as you like. The lift takes you back down.', 'Zadanie poboczne ukończone: Kawa na 4. piętrze. Zostań, ile chcesz. Winda zwiezie cię na dół.'],
+  goUp: ['Take the lift to the 4th floor', 'Wjedź windą na 4. piętro'], goOut: ['Take the lift down', 'Zjedź windą na dół'], which: ['What will you have?', 'Jaka kawa?'], whichD: ['The machine makes two at a time: one for you, one for Paweł.', 'Ekspres robi dwie naraz: jedną dla ciebie, drugą dla Pawła.'],
   roam: ['Explore the city', 'Zwiedzaj miasto'], tripped: ['The fuse blows. Read the note and start again.', 'Wybiło korki. Przeczytaj kartkę i zacznij od nowa.'], pc: ['This version needs a keyboard and a mouse.', 'Ta wersja wymaga klawiatury i myszy.'], phoneT: ['Waw-Day needs a computer with a keyboard and a mouse. Open this page there to play. The download is about 9 MB.', 'Waw-Day wymaga komputera z klawiaturą i myszą. Otwórz tę stronę na komputerze, żeby zagrać. Gra pobiera około 9 MB.'], anyway: ['Load it anyway', 'Wczytaj mimo to'],
   report: ['Feedback', 'Zgłoszenia'], repBug: ['Report a bug', 'Zgłoś błąd'], repMission: ['Suggest a mission', 'Zaproponuj misję'], repWhat: ['What went wrong, and where?', 'Co poszło nie tak i gdzie?'], repTitle: ['Name of the mission', 'Nazwa misji'], repIdea: ['What happens in it?', 'Co się w niej dzieje?'],
   repNote: ['Sent with it: your browser and window size, graphics setting, objective and place on the map. Please leave out personal data.', 'Razem ze zgłoszeniem wysyłamy: przeglądarkę i rozmiar okna, ustawienie grafiki, zadanie i miejsce na mapie. Nie wpisuj danych osobowych.'],
@@ -35,7 +38,7 @@ export const STATIONS = [
 export const RIDES = [ // where the app can take you, besides the current objective
   ['Warszawa Centralna', 'Warszawa Centralna', -705, 905], ['Milk bar, Powiśle', 'Bar mleczny, Powiśle', 806, -22], ['Castle Square', 'Plac Zamkowy', -40, -1080], ['Palace of Culture', 'Pałac Kultury i Nauki', -500, 640],
   ['University Library', 'Biblioteka Uniwersytecka', 685, -574], ['Dworzec Wileński', 'Dworzec Wileński', 1418, -1811], ['National Stadium', 'Stadion Narodowy', 1800, -500], ['Kasprzaka, Wola', 'Kasprzaka, Wola', -2900, 1010],
-  ['Snowflake office, Kasprzaka 4', 'Biuro Snowflake, Kasprzaka 4', -2616, 884],
+  ['Snowflake office, Kasprzaka 4', 'Biuro Snowflake, Kasprzaka 4', -2616, 884, ['Side quest: coffee on the 4th floor', 'Zadanie poboczne: kawa na 4. piętrze']],
 ];
 export const DRIVERS = [['Marek', 'WA 4471K'], ['Ola', 'WX 8820C'], ['Tomek', 'WE 3096P'], ['Beata', 'WI 5512R']];
 export const PLACES = { start: [-705, 905], halina: [392, 520], bar: [654, -45], square: [-88, -1118], market: [-192, -1367], column: [-112, -1085] };
@@ -67,6 +70,41 @@ export const TALK = {
  kazimierz2: [
   ['Mr Kazimierz', ['All eight! Now, which half is which? You will know them by the way they talk. He asked her for the time with a watch on his wrist, and she told him to look at it.', 'Wszystkie osiem! A teraz: która do której połowy? Poznasz ich po tym, jak mówią. On zapytał ją o godzinę z zegarkiem na ręku, a ona kazała mu na niego spojrzeć.']],
  ],
+};
+
+// The side quest at Kasprzaka 4. The lines of `coffee` begin with one of `first`, by the coffee the player has made.
+const PM = 'Paweł Manowiecki';
+export const COFFEE = [['Espresso', 'Espresso'], ['Flat white', 'Flat white'], ['Filter coffee', 'Kawa przelewowa']];
+Object.assign(TALK, {
+ pawel: [
+  [PM, ['Hello, welcome to the 4th floor! I’m Paweł, Solution Engineer at Snowflake.', 'Cześć, witaj na 4. piętrze! Jestem Paweł, Solution Engineer w Snowflake.']],
+  [PM, ['So you are the one with the milk bar in Powiśle. That calls for a proper coffee.', 'Czyli to ty przejmujesz bar mleczny na Powiślu. To wymaga porządnej kawy.']],
+  [PM, ['The machine is in the kitchen, near the lift. You choose, and I’ll have the same.', 'Ekspres stoi w kuchni, niedaleko windy. Ty wybierasz, a ja wezmę to samo.']],
+ ],
+ again: [
+  [PM, ['The coffee is always on and the view is free. Greetings to your grandparents, both versions of the soup included.', 'Kawa jest zawsze, a widok za darmo. Pozdrów dziadków i obie wersje zupy.']],
+ ],
+ coffee: [
+  [PM, ['People ask what a Solution Engineer does. Somebody brings me a problem and ten spreadsheets, and we work out how it could be one thing that works.', 'Ludzie pytają, co robi Solution Engineer. Ktoś przynosi problem i dziesięć arkuszy, a my szukamy sposobu, żeby była z tego jedna działająca rzecz.']],
+  [PM, ['Take your grandparents. One from Radom, one from Opoczno, one soup, and each is sure theirs is the right version. In my work that is a normal Tuesday.', 'Weź swoich dziadków. Radom, Opoczno, jedna zupa i każde ma jedyną słuszną wersję. W mojej pracy to zwykły wtorek.']],
+  [PM, ['My advice: don’t delete either one. Keep both, write down who said what, and let the guests taste.', 'Moja rada: niczego nie kasuj. Zachowaj obie, zapisz, kto co powiedział, i daj gościom spróbować.']],
+  [PM, ['And look out of the window sometimes. The sun over Wola at this hour is better than any dashboard.', 'I czasem wyjrzyj przez okno. Słońce nad Wolą o tej porze jest lepsze niż każdy dashboard.']],
+  [PM, ['Thanks for the coffee. Come back whenever you like, the lift knows the way.', 'Dzięki za kawę. Wpadaj, kiedy chcesz, winda zna drogę.']],
+ ],
+});
+export const FIRST = [
+  [PM, ['Espresso. Short and to the point. If only every meeting were like that.', 'Espresso. Krótko i na temat. Gdyby każde spotkanie takie było.']],
+  [PM, ['Flat white. Coffee and milk in one cup and nobody argues. Your grandparents should see this.', 'Flat white. Kawa i mleko w jednej filiżance i nikt się nie kłóci. Dziadkowie powinni to zobaczyć.']],
+  [PM, ['Filter. The patient choice. Good things need a moment to run through.', 'Przelew. Wybór dla cierpliwych. Dobre rzeczy muszą chwilę pociec.']],
+];
+export const SIDE = { // what the panel says, by how far the side quest is
+  go: { say: ['Side quest: go up to the 4th floor', 'Zadanie poboczne: wjedź na 4. piętro'], more: ['Snowflake office, Kasprzaka 4, main door', 'Biuro Snowflake, Kasprzaka 4, główne wejście'], to: 'office' },
+  meet: { say: ['Meet Paweł Manowiecki', 'Poznaj Pawła Manowieckiego'], more: ['Solution Engineer at Snowflake, by the windows', 'Solution Engineer w Snowflake, przy oknach'], key: ['Talk to Paweł', 'Porozmawiaj z Pawłem'] },
+  brew: { say: ['Make two coffees', 'Zrób dwie kawy'], more: ['The machine is in the kitchen', 'Ekspres stoi w kuchni'], key: ['Use the coffee machine', 'Użyj ekspresu'] },
+  pour: { say: ['Make two coffees', 'Zrób dwie kawy'], more: ['Nearly ready', 'Już prawie'] },
+  carry: { say: ['Take the coffees to the table by the window', 'Zanieś kawy do stolika przy oknie'], more: ['Paweł is waiting', 'Paweł już czeka'], key: ['Sit down for coffee', 'Usiądź na kawę'] },
+  sit: { say: ['Have a coffee with Paweł', 'Wypij kawę z Pawłem'], more: ['Press E for the next line', 'Naciśnij E, żeby słuchać dalej'] },
+  done: { say: ['Enjoy the view', 'Naciesz się widokiem'], more: ['The lift takes you back down', 'Winda zwiezie cię na dół'], key: ['Talk to Paweł', 'Porozmawiaj z Pawłem'] },
 };
 
 // The eight pages. half 0 is Radom, half 1 is Opoczno.
