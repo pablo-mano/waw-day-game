@@ -17,7 +17,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/game.js`: player, camera, story flow, menus, minimap
 - `public/world.js`: ground, buildings, river, bridges, trees, route finding
 - `public/streets.js`: where the roadway is, the pavements and zebra crossings people use, and the lanes cars drive in
-- `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js`, `route.js`, `walls.js`, `wola.js` and `rondo.js` the landmarks, `wallmap.js` the outline of the old town walls, `index.js` says which map blocks each one replaces
+- `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js`, `route.js`, `squares.js`, `modern.js`, `walls.js`, `wola.js` and `rondo.js` the landmarks, `wallmap.js` the outline of the old town walls, `index.js` says which map blocks each one replaces
 - `public/actors.js`: people, cars, trams, scooter
 - `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
 - `public/sound.js`: the sounds of the city: steps, birds, wind, the river, cars, trams, the scooter, the metro, doors and paper. All are made in code, there are no recordings. `LOUD` at the top sets how loud they are together
