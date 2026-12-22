@@ -178,7 +178,7 @@ function stage(on) { // the city, the bar or the metro carriage: only one is sho
   world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; scene.environmentIntensity = on ? .12 : .2; G.in = !!on;
 }
 function goUp() { dismount(); stage(''); G.up = true; G.side = false; office.reset(); office.g.visible = true; scene.environmentIntensity = .42; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
-function goOut() { leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
+function goOut() { show('sub', false); leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
 function enter() { dismount(); stage('room'); G.pos.set(.4, 0, 3); G.yaw = Math.PI; G.face = Math.PI; }
 function leave(p) { stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
 function dismount() { // the scooter stays where the player gets off
@@ -225,9 +225,9 @@ const ACT = {
   note() { paper(S.NOTE, () => { if (step().id === 'note') next(); }); },
   lift() { fade(goUp); },
   down() { fade(goOut); },
-  pawel() { talk('pawel', 'pawel', () => { office.state = 'brew'; objective(); }); },
+  pawel() { talk('pawel', 'pawel', () => { office.state = 'brew'; objective(); ACT.order(); }); },
   again() { talk('again', 'pawel', () => { }); },
-  machine() { G.mode = 'cafe'; document.exitPointerLock?.(); $('cL').replaceChildren(...S.COFFEE.map((c, i) => { const b = document.createElement('button'), k = document.createElement('i'); k.style.background = COFFEES[i][0]; b.append(k, t(c)); b.onclick = () => { show('cafe', false); play(); office.pour(i); organ.hiss(3); objective(); }; return b; })); show('cafe'); $('cL').firstChild.focus({ preventScroll: true }); },
+  order() { G.mode = 'cafe'; document.exitPointerLock?.(); $('cL').replaceChildren(...S.COFFEE.map((c, i) => { const b = document.createElement('button'), k = document.createElement('i'); k.style.background = COFFEES[i][0]; b.append(k, t(c)); b.onclick = () => { show('cafe', false); play(); office.order(i); objective(); }; return b; })); show('cafe'); $('cL').firstChild.focus({ preventScroll: true }); },
   sit() { fade(() => { office.sit(); G.v = G.vy = 0; objective(); S.TALK.sit = [S.FIRST[office.kind], ...S.TALK.coffee]; talk('sit', '', () => { G.mode = 'talk'; fade(stand); }); }); },
   board() { G.mode = 'board'; document.exitPointerLock?.(); G.order = []; board(); show('board'); },
 };
@@ -279,7 +279,7 @@ const honk = (x, z, tone) => { const dx = x - G.pos.x, dz = z - G.pos.z, d = Mat
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
   const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), go = G.mode === 'play' && (f || r);
-  const top = G.ride ? 8.2 : (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !(G.up && office.state === 'carry') ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
+  const top = G.ride ? 8.2 : (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
   if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
   const n = Math.max(1, Math.ceil(G.v * dt / .25)), ox = G.pos.x, oz = G.pos.z;
   for (let i = 0; i < n; i++) {
@@ -291,7 +291,7 @@ function movePlayer(dt) {
   const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) G.v = Math.max(real, G.v * .8);
   const gy = G.in ? 0 : G.up ? office.y : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; }
   me.root.position.copy(G.pos); me.root.rotation.y = G.face; if (G.ride) { me.root.position.y += .17; scooter.visible = true; scooter.position.copy(G.pos); G.lean = (G.lean || 0) + (-(G.turn || 0) * .25 * Math.min(1, G.v / 5) - (G.lean || 0)) * Math.min(1, dt * 5); scooter.rotation.set(0, G.face, G.lean, 'YXZ'); me.root.rotation.set(0, G.face, G.lean, 'YXZ'); } else me.root.rotation.set(0, G.face, 0);
-  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.up && office.state === 'carry' ? 'carry' : '');
+  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : '');
 }
 function camera(dt) {
   if (G.up && office.state === 'sit') return office.view(cam);
@@ -302,9 +302,12 @@ function camera(dt) {
 }
 const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 1; i < n; i++) if (world.inside(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; }; // no house on the straight line
 const called = () => !G.in && !G.car && ride.state === 'waiting' && Math.hypot(ride.x - G.pos.x, ride.z - G.pos.z) > 4;
+function served(what) { // Paweł has got one step further with the coffee
+  if (!what) return; objective(); if (what === 'pour') { organ.hiss(3); $('sW').textContent = S.HOST[0]; $('sL').textContent = t(S.HOST[1]); show('sub'); } else show('sub', false);
+}
 function upstairs() { // what the player can do on the 4th floor
   const s = quest(), q = office.stop(), l = office.local(G.pos); let can = null, label = '';
-  if (q && Math.hypot(l.x - q[0].x, l.z - q[0].z) < q[1]) { can = q[2]; label = t(s.key); } else if (!['pour', 'carry', 'sit'].includes(office.state) && Math.hypot(l.x - office.lift.x, l.z - office.lift.z) < 1.2) { can = 'down'; label = T('goOut'); }
+  if (q && Math.hypot(l.x - q[0].x, l.z - q[0].z) < q[1]) { can = q[2]; label = t(s.key); } else if (office.state !== 'sit' && Math.hypot(l.x - office.lift.x, l.z - office.lift.z) < 1.2) { can = 'down'; label = T('goOut'); }
   G.can = can; $('kK').textContent = 'E'; $('kT').textContent = label; show('key', !!can && G.mode === 'play' && !G.busy); G.route = [];
   pin.visible = !!q && office.state !== 'done' && G.mode === 'play'; if (pin.visible) { pin.position.copy(office.world(q[0])); pin.position.y += 2.15 + Math.sin(G.time * 2.4) * .06; const k = Math.max(.3, cam.position.distanceTo(pin.position) * .045); pin.scale.set(k, k, 1); }
 }
@@ -356,8 +359,8 @@ export function frame(dt) {
     const f = G.film, s = f.shots[f.i]; f.t += dt; const e = THREE.MathUtils.smootherstep(f.t / s.d, 0, 1) * .5 + f.t / s.d * .5; cam.position.lerpVectors(s.a, s.b, e); cam.lookAt(look.lerpVectors(s.la, s.lb, e)); me.root.visible = true; me.tick(dt, 0);
     $('black').classList.toggle('on', f.t > s.d - .4); show('fT', f.i === 0 && f.t > 1.2); if (f.t > s.d) { f.t = 0; f.i++; if (f.i >= f.shots.length) { show('black', false); endFilm(); } } world.tick(G.time, cam.position.x, cam.position.z, RANGE);
   } else {
-    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else if (!(G.up && office.state === 'sit')) movePlayer(dt); if (G.up && office.tick(dt, me, G.pos, !!G.talk) === 'poured') objective(); camera(dt); tasks(); minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
-    if (G.talk) { G.talk.t += dt; if (G.talk.t > 6.5 && !G.busy) say(); if (G.talk?.who) { const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; } }
+    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else if (!(G.up && office.state === 'sit')) movePlayer(dt); if (G.up) served(office.tick(dt, me, G.pos, !!G.talk)); camera(dt); tasks(); minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
+    if (G.talk) { G.talk.t += dt; if (G.talk.t > Math.max(6.5, 1.5 + $('sL').textContent.length * .068) && !G.busy) say(); if (G.talk?.who) { const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; } }
   }
   if (!G.in && !['title', 'pause'].includes(G.mode) && !G.film && ride?.state) {
     const was = ride.state; let r = '', n = 1;
