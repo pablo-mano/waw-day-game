@@ -1,6 +1,7 @@
 // The game in a headset (WebXR). The game itself runs as always. This adds the eyes, the controllers and boards that show the page's menus.
 import * as THREE from '../lib/three.module.min.js';
 import { paint } from './paint.js';
+import { Cab, SEAT } from './cab.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const HEADSET = /OculusBrowser|Quest|PicoBrowser|Wolvic/i.test(navigator.userAgent);
@@ -54,12 +55,12 @@ export class VR {
   }
   start() {
     const { world, renderer, scene, S, G } = this.g; document.documentElement.classList.add('vr'); this.words = [S.T.hWalk, S.T.hRun]; S.T.hWalk = TEXT.vrWalk; S.T.hRun = TEXT.vrRun;
-    this.rig.position.copy(G.pos); this.turn = null; this.yaw = null; this.head = null; this.lift = null; this.slow = 0; this.count = 0; this.key = null; this.sig = {}; this.jump = null; renderer.shadowMap.autoUpdate = false; world.group.add(this.flat); this.flatSig = ''; scene.add(this.rig);
+    this.rig.position.copy(G.pos); this.turn = null; this.yaw = null; this.sat = null; this.car = undefined; renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { if (this.sat) this.sat = 'new'; }); this.head = null; this.lift = null; this.slow = 0; this.count = 0; this.key = null; this.sig = {}; this.jump = null; renderer.shadowMap.autoUpdate = false; world.group.add(this.flat); this.flatSig = ''; scene.add(this.rig);
     this.g.started(); this.apply();
   }
   leave() { // also when the headset itself ends it
     if (!this.on) return; this.on = false; const { world, renderer, scene, S, G } = this.g; G.vr = false; this.f = this.r = 0; for (const c of [...this.down.keys()]) this.press(c, false);
-    document.documentElement.classList.remove('vr'); if (this.words) [S.T.hWalk, S.T.hRun] = this.words; this.words = null; renderer.shadowMap.autoUpdate = true; renderer.xr.enabled = false; this.flat.removeFromParent(); world.tiles.forEach(m => m.visible = true); world.cf = null; this.rig.removeFromParent(); this.g.sun.castShadow = true; this.session = null; $('keysVR').classList.remove('on'); this.g.quality(null); this.g.ended();
+    document.documentElement.classList.remove('vr'); if (this.words) [S.T.hWalk, S.T.hRun] = this.words; this.words = null; renderer.shadowMap.autoUpdate = true; renderer.xr.enabled = false; this.flat.removeFromParent(); world.tiles.forEach(m => m.visible = true); world.cf = null; this.rig.removeFromParent(); this.cab?.g.removeFromParent(); this.g.ride().g.visible = !!this.g.ride().state; this.g.sun.castShadow = true; this.session = null; $('keysVR').classList.remove('on'); this.g.quality(null); this.g.ended();
   }
 
   // ---------- made once ----------
@@ -149,18 +150,28 @@ export class VR {
   // ---------- every frame ----------
   before(dt, frame) { // where the head is, before the game moves
     const { renderer, G } = this.g, pose = frame.getViewerPose(renderer.xr.getReferenceSpace()); if (pose) { const { position: p, orientation: o } = pose.transform, f = V(0, 0, -1).applyQuaternion(new THREE.Quaternion(o.x, o.y, o.z, o.w)); const was = this.head; this.head = { x: p.x, y: p.y, z: p.z, yaw: Math.hypot(f.x, f.z) > .1 ? Math.atan2(-f.x, -f.z) : was?.yaw || 0 };
-      if (was && this.turn !== null && G.mode === 'play' && !G.car) { const dx = p.x - was.x, dz = p.z - was.z, s = Math.sin(this.turn), c = Math.cos(this.turn); if (Math.hypot(dx, dz) < .5) { G.pos.x += dx * c + dz * s; G.pos.z += dz * c - dx * s; } }
+      if (was && this.turn !== null && !this.sat) { const dx = p.x - was.x, dz = p.z - was.z, s = Math.sin(this.turn), c = Math.cos(this.turn); if (Math.hypot(dx, dz) < .5) { G.pos.x += dx * c + dz * s; G.pos.z += dz * c - dx * s; } }
       this.lift ??= p.y < 1.35 ? EYES - p.y : 0; }
     if (!this.head) return; this.turn ??= wrap(G.yaw - Math.PI - this.head.yaw); this.rig.updateMatrixWorld(); this.sticks(dt); this.look();
   }
   look() { const { G } = this.g; if (this.yaw !== null && G.yaw !== this.yaw) this.turn = wrap(G.yaw - Math.PI - this.head.yaw); this.yaw = G.yaw = wrap(this.turn + this.head.yaw + Math.PI); } // the game may turn the player too, for example at a door
   place(dt) {
-    const { G, cam, ride, office, me, train } = this.g, h = this.head, key = train().g.visible ? 'metro' : G.up && office()?.state === 'sit' ? 'sit' : ''; this.look();
-    if (key) { if (this.key !== key) { this.key = key; this.spot = cam.position.clone(); const f = V(0, 0, -1).applyQuaternion(cam.quaternion); this.turn = wrap(Math.atan2(-f.x, -f.z) - h.yaw); this.yaw = null; } } else this.key = null;
-    let x = G.pos.x, z = G.pos.z, y = G.pos.y + this.lift + (G.ride ? .17 : 0); if (key) ({ x, z } = this.spot), y = this.spot.y - h.y; else if (G.car) { const a = ride().a || 0; if (this.car === undefined) { this.turn = wrap(a - Math.PI - h.yaw); this.car = a; } this.turn = wrap(this.turn + wrap(a - this.car)); this.car = a; this.yaw = G.yaw = wrap(this.turn + h.yaw + Math.PI); y = G.pos.y + 1.3 - h.y; } if (!G.car) this.car = undefined;
-    const s = Math.sin(this.turn), c = Math.cos(this.turn); this.rig.rotation.y = this.turn; this.rig.position.set(x - (h.x * c + h.z * s), y, z - (h.z * c - h.x * s)); this.rig.updateMatrixWorld(); me().root.visible = key === 'sit';
-    cam.position.set(x, y + h.y, z); cam.rotation.set(0, this.turn + h.yaw, 0, 'YXZ'); cam.updateMatrixWorld();
-    const glide = !key && G.mode === 'play' && (G.car ? 1 : G.v > .4 ? G.ride || G.v > 3 ? 1 : .6 : 0), m = this.tunnel.material; m.opacity += (glide * .9 - m.opacity) * Math.min(1, dt * 6); this.tunnel.visible = m.opacity > .02;
+    const { G, S, scene, cam, ride, office, me, train } = this.g, h = this.head, key = train().g.visible ? 'metro' : G.up && office()?.state === 'sit' ? 'sit' : ''; this.look();
+    // sitting in a car, a train or an office, the player has a fixed place and can lean about it; sat is where the head was when they sat down
+    if (key ? this.key !== key : G.car && this.car === undefined) this.sat = 'new'; if (this.sat === 'new') this.sat = { ...h };
+    let x = G.pos.x, z = G.pos.z, y = G.pos.y + this.lift + (G.ride ? .17 : 0), o = h;
+    if (key) {
+      if (this.key !== key) { this.spot = cam.position.clone(); const f = V(0, 0, -1).applyQuaternion(cam.quaternion); this.turn = wrap(Math.atan2(-f.x, -f.z) - h.yaw); this.yaw = null; }
+      o = this.sat; ({ x, z } = this.spot); y = this.spot.y - o.y;
+    } else if (G.car) {
+      const r = ride(), a = r.a || 0; if (this.car === undefined) { this.turn = wrap(a - Math.PI - h.yaw); this.car = a; this.cab ??= new Cab(this.g.people, S.RIDE, this.g.canvasTex); scene.add(this.cab.g); this.cab.board(r.who[0]); }
+      this.turn = wrap(this.turn + wrap(a - this.car)); this.car = a; this.yaw = G.yaw = wrap(this.turn + h.yaw + Math.PI); this.cab.tick(dt, r);
+      o = this.sat; const s = Math.sin(a), c = Math.cos(a), [u, v, w] = SEAT; x = r.x + u * c + w * s; z = r.z - u * s + w * c; y = r.y + v - o.y;
+    } else this.sat = null;
+    this.key = key || null; if (!G.car) this.car = undefined; if (this.cab) this.cab.g.visible = !!G.car; ride().g.visible = !!ride().state && !G.car;
+    const s = Math.sin(this.turn), c = Math.cos(this.turn); this.rig.rotation.y = this.turn; this.rig.position.set(x - (o.x * c + o.z * s), y, z - (o.z * c - o.x * s)); this.rig.updateMatrixWorld(); me().root.visible = key === 'sit';
+    cam.position.set(x + (h.x - o.x) * c + (h.z - o.z) * s, y + h.y, z + (h.z - o.z) * c - (h.x - o.x) * s); cam.rotation.set(0, this.turn + h.yaw, 0, 'YXZ'); cam.updateMatrixWorld();
+    const glide = !key && G.mode === 'play' && (G.car ? 0 : G.v > .4 ? G.ride || G.v > 3 ? 1 : .6 : 0), m = this.tunnel.material; m.opacity += (glide * .9 - m.opacity) * Math.min(1, dt * 6); this.tunnel.visible = m.opacity > .02;
     this.dim = Math.max(0, (this.dim || 0) - dt * 6); const b = this.black.material, want = $('black').classList.contains('on') ? 1 : 0; b.opacity += Math.sign(want - b.opacity) * Math.min(Math.abs(want - b.opacity), dt * 4); this.black.visible = b.opacity > .01 || this.dim > 0; if (this.dim > b.opacity) b.opacity = this.dim;
   }
   boards(dt) {
