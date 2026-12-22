@@ -6,6 +6,8 @@ Fourteen challenges can be played in any order from the menu or by walking up to
 
 ## Run it
 
+It also runs in a headset, such as a Meta Quest: open the live site in the headset's own browser and choose "Play in VR". The controllers do what the keys do, and the menus appear on a board in front of you. `public/vr` holds all of that. `paint.js` draws the page's menus onto the board, so a new menu needs no work of its own as long as it is listed in `SCREENS` in `index.js`. Three challenges need a window and are left out in VR (`FLAT` in `public/challenges/index.js`). The headset starts at the middle one of three levels of detail and steps down by itself when it cannot keep up. WebXR needs https or localhost.
+
 The game is a static site with no build step. Serve the `public` folder and open it on a computer with a keyboard and mouse:
 
     python3 -m http.server -d public 8000
