@@ -5,6 +5,7 @@ import { Scooters, Pages, Organ, Horn } from './things.js';
 import { Metro, Train, Ride } from './transport.js';
 import { Office, COFFEES } from './office.js';
 import * as S from './story.js';
+import { reportForm } from './report.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } } };
 let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', 1), sens = store.get('sens', 5);
@@ -134,12 +135,13 @@ function buildRoom() {
 const show = (id, on = true) => $(id).classList.toggle('on', on);
 function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); objective(); menu($('menu').dataset.p || 'main'); }
 function menu(p) {
-  $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(inGame ? [['resume', resume]] : [...(G.started && G.step > 0 ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(inGame ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
+  $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(inGame ? [['resume', resume]] : [...(G.started && G.step > 0 ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ['report', () => menu('report')], ...(inGame ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f]) => { const b = document.createElement('button'); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
   if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
   if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
+  if (p === 'report') reportForm(pane, T, lang, () => ({ step: G.started ? step().id : 'title', x: G.pos.x, z: G.pos.z, graphics: quality, screen: `${innerWidth}x${innerHeight}`, browser: navigator.userAgent }), () => { if ($('menu').dataset.p === 'report') menu('report'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
     row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
@@ -247,6 +249,7 @@ function fade(f) { G.busy = true; show('black'); setTimeout(() => { f(); setTime
 
 // ---------- input ----------
 addEventListener('keydown', e => {
+  if (e.target.closest?.('input,textarea') && e.code !== 'Escape') return; // typing in the report form
   if (e.repeat && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return; keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.mode === 'play') e.preventDefault();
   if (G.mode === 'film' && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); return endFilm(); }
   if (G.mode === 'talk' && ['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); if (G.talk && !G.busy) say(); return; }
