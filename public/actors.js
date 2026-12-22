@@ -10,7 +10,7 @@ const tex = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.
 export async function loadPerson(id) {
   const man = new THREE.LoadingManager(); man.setURLModifier(u => /\.(tga|png|jpg|bmp)$/i.test(u) ? 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' : u);
   const f = await new FBXLoader(man).loadAsync(`./models/${id}.fbx`);
-  const mats = {}; for (const k of ['body', 'head', 'opacity']) mats[k] = new THREE.MeshStandardMaterial({ map: tex(`./models/${id}_${k}.webp`), roughness: .8, ...(k === 'opacity' ? { alphaTest: .4, side: THREE.DoubleSide } : {}) });
+  const mats = {}; for (const k of ['body', 'head', 'opacity']) mats[k] = Object.assign(new THREE.MeshStandardMaterial({ map: tex(`./models/${id}_${k}.webp`), roughness: .8, ...(k === 'opacity' ? { alphaTest: .4, side: THREE.DoubleSide } : {}) }), { userData: { part: k } });
   const drop = [];
   f.traverse(o => {
     if (!o.isMesh) return;
@@ -42,8 +42,22 @@ export class Person {
     const e = this.bones[n]; if (!e) return;
     qb.copy(e.rest); if (fwd) qb.premultiply(qa.setFromAxisAngle(e.fwd, fwd)); if (up) qb.premultiply(qa.setFromAxisAngle(e.up, up)); if (lat) qb.premultiply(qa.setFromAxisAngle(e.lat, lat)); e.b.quaternion.copy(qb);
   }
+  // sitting on a chair, .47 m high. this.sip from 0 to 1 lifts the right hand to the mouth
+  seated(mode) {
+    const t = performance.now() / 1000, u = this.sip || 0, chat = /talk/.test(mode), type = mode === 'type';
+    for (const [n, d] of [['L', 1], ['R', -1]]) {
+      this.set(n + 'Thigh', -1.5, d * .07); this.set(n + 'Calf', 1.45); this.set(n + 'Foot', .04); const g = chat && d > 0 ? Math.sin(t * 2.1) * .16 - .12 : 0, k = d < 0 ? u : 0;
+      const w = type ? Math.sin(t * 9 + d * 2) * .03 : 0; // the hands lie on the table, or type
+      // the two arms were not modelled in the same pose, so they need different angles to end up alike
+      if (d > 0) { this.set('LUpperArm', -.15 + g * .5, -this.drop - .3); this.set('LForearm', -.6 + g + w, 0, -.3); }
+      else { this.set('RUpperArm', -1 - k * .25, this.drop + .25 - k * .05); this.set('RForearm', -.8 + k * .05 + w, 0, .1 + k * 1.7); }
+    }
+    this.set('Spine1', .05 + Math.sin(t * 1.6) * .01); this.set('Pelvis'); this.set('Head', u * -.1 + (chat ? Math.sin(t * 2.7) * .05 : 0) + (type ? .1 : 0), 0, chat ? Math.sin(t * .9) * .1 : Math.sin(t * .35 + this.drop) * .07);
+    this.body.position.set(0, -.41, 0); this.sp = 0; this.low = true;
+  }
   // positive about the left axis swings a hanging limb backwards
   tick(dt, speed, mode) {
+    if (/sit|type/.test(mode)) return this.seated(mode); if (this.low) { this.low = false; this.set('LFoot'); this.set('RFoot'); }
     this.sp += (speed - this.sp) * Math.min(1, dt * 9); const s = this.sp, run = THREE.MathUtils.smoothstep(s, 2.2, 5), k = Math.min(1, s / 1.3), t = performance.now() / 1000;
     this.ph += dt * (s < .05 ? 0 : (4.2 + s * 1.55)); const p = this.ph, sw = Math.sin(p), A = k * (.44 + run * .42);
     const ride = mode === 'ride', talk = mode === 'talk';
@@ -55,6 +69,7 @@ export class Person {
       const g = talk && d < 0 ? -.55 + Math.sin(t * 2.1) * .2 : 0;
       this.set(n + 'UpperArm', a * A * (.75 + run * .2) + g * .5 + .05, -d * this.drop + Math.sin(t * 1.4) * .012 * d);
       this.set(n + 'Forearm', -.16 - k * .12 - run * 1.05 + g * 1.7);
+      if (mode === 'carry') { this.set(n + 'UpperArm', d > 0 ? .3 : -.7, d > 0 ? -this.drop : this.drop + .15); this.set(n + 'Forearm', (d > 0 ? -.5 : -.3) + a * A * .06, 0, d > 0 ? -.9 : .5); }
     }
     this.set('Spine1', run * .13 + (ride ? .06 : 0) + Math.sin(t * 1.6) * .01, 0, sw * A * .12); this.set('Pelvis', 0, 0, -sw * A * .1); this.set('Head', -run * .08 + (talk ? Math.sin(t * 2.7) * .05 : 0), 0, talk ? Math.sin(t * .9) * .12 : Math.sin(t * .35 + this.drop) * .1 * (1 - k));
     this.body.position.y = Math.abs(Math.cos(p)) * k * (.025 + run * .045) - k * .025 - run * .03;
