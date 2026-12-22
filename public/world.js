@@ -4,6 +4,7 @@ import { Streets } from './streets.js';
 import { prepareMetro } from './metro/index.js';
 import { Ways } from './ways.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
+import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
 
 export const X0 = -5280, Z0 = -2520, W = 7680, D = 5040, S = 20; // keep in step with tools/build_city.py
@@ -31,12 +32,12 @@ export class World {
     names.forEach((n, i) => this[n] = got[i]);
     const pause = () => new Promise(r => setTimeout(r));
     this.pts = Object.fromEntries(this.points.map(p => [p.k, p.p]));
-    prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); prepareMetro(this); this.index(); progress(.68); await pause();
+    prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); preparePoniatowski(this); prepareMetro(this); this.index(); progress(.68); await pause();
     this.graph(); progress(.76); await pause();
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); progress(.96); await pause();
     this.landmarks = buildLandmarks(this); progress(.98); await pause();
-    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); this.plants(); progress(1);
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); this.plants(); progress(1);
   }
 
   // ---------- lookups ----------

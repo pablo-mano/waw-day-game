@@ -146,7 +146,7 @@ class Tram {
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 class Car {
   constructor(w) { this.w = w; this.v = 0; this.max = 8 + Math.random() * 4; this.tone = Math.random(); }
-  place(e) { this.p = [[e.x - e.uz * e.off, e.z + e.ux * e.off]]; this.at = [0]; this.e = e; this.d = 4; this.i = 1; this.y = undefined; this.wait = this.honk = this.zeb = 0; this.v = this.max * .7; this.go(0); this.a = this.to; }
+  place(e) { this.p = [[e.x - e.uz * e.off, e.z + e.ux * e.off]]; this.at = [0]; this.e = e; this.d = 4; this.i = 1; this.y = e.o.b ? undefined : this.w.land(e.x, e.z); /* a street under a bridge */ this.wait = this.honk = this.zeb = 0; this.v = this.max * .7; this.go(0); this.a = this.to; }
   // adds the next stretch of lane to the end of the line
   more() {
     const e = this.e, c = e.next, f = q => e.ux * q.ux + e.uz * q.uz, n = c.length === 1 || Math.random() < .3 ? c[Math.floor(Math.random() * c.length)] : c.reduce((a, b) => f(b) > f(a) ? b : a), k = e.ux * n.uz - e.uz * n.ux, t = f(n);
