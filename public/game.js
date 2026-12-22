@@ -220,7 +220,7 @@ function dismount() { // the scooter stays where the player gets off
 
 const minutes = m => Math.max(1, Math.round(m / 9 / 60)), price = m => { const v = (8 + m * .0032).toFixed(2); return (lang ? v.replace('.', ',') : v) + ' zł'; };
 const goal = () => target(quest());
-function openPhone() { if (chal.solo) return hint('busy', 4000); chal.lower(); dismount(); G.mode = 'phone'; document.exitPointerLock?.(); phone(ride.state ? 'trip' : 'home'); show('phone'); sounds.play('phone'); }
+function openPhone() { if (chal.solo) return hint('busy', 4000); chal.lower(); dismount(); G.mode = 'phone'; document.exitPointerLock?.(); phone(['coming', 'waiting'].includes(ride.state) ? 'trip' : 'home'); show('phone'); sounds.play('phone'); }
 function closePhone() { show('phone', false); play(); }
 const BEAVER = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#7a4a28"><circle cx="15" cy="17" r="8"/><circle cx="49" cy="17" r="8"/><path d="M32 9c15 0 23 10 23 23 0 14-10 23-23 23S9 46 9 32C9 19 17 9 32 9z"/></g><circle cx="15" cy="17" r="4" fill="#d9a06b"/><circle cx="49" cy="17" r="4" fill="#d9a06b"/><path d="M27 42h10v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M32 43v14" stroke="#b9b2a6" stroke-width="1.4"/><ellipse cx="24" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="40" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="32" cy="31" rx="6.5" ry="4.6" fill="#2a1a12"/><circle cx="21" cy="25" r="3" fill="#1c120c"/><circle cx="43" cy="25" r="3" fill="#1c120c"/></svg>';
 function phone(view, msg) {
@@ -231,7 +231,23 @@ function phone(view, msg) {
     if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !store.get('coffee', 0) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal1')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
     list.forEach(({ r, d }, i) => { const b = el('button', 'dst' + (i === 0 && g0 && r[3] === t(quest().say) ? ' goal' : '')); const l = el('div', '', '', b); el('b', '', r[0], l); el('small', '', r[3] || `${minutes(d)} ${T('min')}`, l); el('em', '', price(d), b); b.onclick = () => { const w = S.DRIVERS[Math.floor(Math.random() * S.DRIVERS.length)]; if (!ride.order(G.pos, { x: r[1], z: r[2] })) return phone('list', T('noCar')); ride.who = w; ride.name = r[0]; ride.cost = price(ride.trip.len); phone('trip'); }; }); el('footer', '', T('pay')); return;
   }
-  const w = el('div', 'drv'); el('i', '', ride.who[0][0], w); el('b', '', `${ride.who[0]} ${ride.state === 'waiting' ? '' : T('coming')}`, w); el('span', 'plate', ride.who[1], w); el('p', '', ride.state === 'waiting' ? T('waiting') : T('comingD')); const q = el('div', 'dst'), l = el('div', '', '', q); el('b', '', ride.name, l); el('small', '', `${(ride.trip.len / 1000).toFixed(1).replace('.', lang ? ',' : '.')} km`, l); el('em', '', ride.cost, q); el('footer', '', T('pay')); const c = el('button', 'cancel', T('cancel')); c.onclick = () => { ride.leave(); phone('list'); };
+  const cv = el('canvas', 'way'); cv.width = 572; cv.height = 340; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', T('tripMap')); G.wayAt = 0; delete ride.view; tripMap(0);
+  const w = el('div', 'drv'); el('i', '', ride.who[0][0], w); el('b', '', `${ride.who[0]} ${ride.state === 'waiting' ? '' : T('coming')}`, w); el('span', 'plate', ride.who[1], w); if (ride.state === 'coming') el('p', '', T('comingD')); const q = el('div', 'dst'), l = el('div', '', '', q); el('b', '', ride.name, l); el('small', '', `${(ride.trip.len / 1000).toFixed(1).replace('.', lang ? ',' : '.')} km`, l); el('em', '', ride.cost, q); el('footer', '', T('pay')); const c = el('button', 'cancel', T('cancel')); c.onclick = () => { ride.leave(); phone('list'); };
+}
+const eta = () => { const s = Math.ceil(ride.eta()); return s > 3 ? `${T('etaIn')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : T('etaNow'); };
+// the map in the ride app: north is up, and it closes in as the car gets nearer
+function tripMap(dt) {
+  const cv = $('scr').querySelector('.way'); if (!cv || (G.wayAt -= dt) > 0) return; const coming = ride.state === 'coming', s = $('scr').querySelector('header span'), say = coming ? eta() : T('waiting'); if (s.textContent !== say) s.textContent = say;
+  if (G.vr) { G.wayAt = .24; cv.dataset.n = +(cv.dataset.n || 0) + 1; } // the board in a headset is painted again only when the page changes
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height, line = coming ? ride.ahead() : [[ride.x, ride.z]], all = [...line, [G.pos.x, G.pos.z], [ride.pick.x, ride.pick.z]], xs = all.map(p => p[0]), zs = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const to = [(x0 + x1) / 2, (z0 + z1) / 2, Math.min(2, (w - 110) / (x1 - x0 || 1), (h - 110) / (z1 - z0 || 1))], v = ride.view ??= to; for (let i = 0; i < 3; i++) v[i] += (to[i] - v[i]) * Math.min(1, (G.vr ? .24 : dt) * 2.5);
+  const k = v[2], X = x => (x - v[0]) * k + w / 2, Y = z => (z - v[1]) * k + h / 2, path = (p, col, l) => { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); c.stroke(); };
+  c.fillStyle = '#e9e4d8'; c.fillRect(0, 0, w, h); c.drawImage(world.map, X(X0), Y(Z0), W * k, D * k); c.lineCap = c.lineJoin = 'round';
+  c.setLineDash([2, 12]); path([[G.pos.x, G.pos.z], [ride.pick.x, ride.pick.z]], '#d42027', 6); c.setLineDash([]);
+  if (coming) { path(line, '#fff', 15); path(line, '#12a08a', 9); }
+  c.lineWidth = 5; c.strokeStyle = '#14201d'; c.fillStyle = '#fff'; c.beginPath(); c.arc(X(ride.pick.x), Y(ride.pick.z), 9, 0, 7); c.fill(); c.stroke();
+  c.save(); c.translate(X(G.pos.x), Y(G.pos.z)); c.rotate(Math.PI - G.face); arrow(c); c.restore();
+  c.save(); c.translate(X(ride.x), Y(ride.z)); c.rotate(Math.PI - (ride.a || 0)); c.fillStyle = '#0c6f60'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.roundRect(-13, -24, 26, 48, 9); c.fill(); c.stroke(); c.fillStyle = '#d5f1ec'; c.fillRect(-8, -12, 16, 9); c.fillRect(-8, 11, 16, 6); c.restore();
 }
 function openMetro(st) {
   chal.lower(); dismount(); G.mode = 'panel'; document.exitPointerLock?.(); $('mT').textContent = st.name; const box = $('mL'); box.replaceChildren(...S.LINES.map(l => { const d = document.createElement('div'); d.style.setProperty('--c', l.col); const h = document.createElement('b'); h.textContent = l.id; d.append(h); l.stops.forEach(id => { const b = document.createElement('button'), here = id === st.id; b.textContent = metro.at[id].name; b.disabled = here; if (here) { const s = document.createElement('small'); s.textContent = T('here'); b.append(s); } b.onclick = () => depart(st, id); d.append(b); }); return d; })); show('metro');
@@ -404,7 +420,8 @@ function tasks() {
   if (G.in || !p) { G.route = []; }
 }
 const mm = $('mini').getContext('2d');
-function you(c, w, h) { c.save(); c.translate(w / 2, h * .62); c.rotate(G.yaw - G.face); c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 15); c.lineTo(0, 7); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+function arrow(c) { c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 15); c.lineTo(0, 7); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke(); }
+function you(c, w, h) { c.save(); c.translate(w / 2, h * .62); c.rotate(G.yaw - G.face); arrow(c); c.restore(); }
 function minimap() {
   const c = mm, w = c.canvas.width, h = c.canvas.height, k = world.mapK, z = 1.5; show('map', !G.in && !G.up); if (G.in || G.up) return;
   if (under.w) { // the plan of the station
@@ -439,7 +456,8 @@ export function frame(dt) {
     // Shift makes the trip four times as fast: the car takes several normal steps in one frame, so it still slows down for corners
     if (G.car) { const on = keys.has('ShiftLeft') || keys.has('ShiftRight'); ride.boost += ((on ? 4 : 1) - ride.boost) * Math.min(1, dt * 3); n = Math.ceil(ride.boost - .05); $('fast').classList.toggle('go', on); }
     for (let i = 0; i < n && !r; i++) r = ride.tick(G.car ? dt * ride.boost / n : dt, G.pos, crowd.p, honk);
-    if (r && was === 'coming') { ride.state = 'waiting'; ride.t = 0; sounds.play('ding'); if (G.mode === 'phone') phone('trip'); else hint('waiting'); } else if (r && was === 'riding' && !G.busy) arrive(); else if (r && was === 'leaving') ride.gone(); else if (was === 'waiting' && ride.t > 150) ride.leave();
+    if (r && was === 'coming') { ride.state = 'waiting'; ride.t = 0; sounds.play('ding'); if (G.mode === 'phone') phone('trip'); else hint('waiting'); } else if (r && was === 'riding' && !G.busy) arrive(); else if (r && was === 'leaving') ride.gone(); else if (was === 'waiting' && ride.t > 150) { ride.leave(); if (G.mode === 'phone') phone('list'); }
+    if (G.mode === 'phone') tripMap(dt);
   }
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
   if (G.in || G.mode === 'pause') organ?.tick(1e3);
@@ -453,6 +471,7 @@ export function frame(dt) {
   }
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
+  const due = ride?.state === 'coming' ? eta() : ''; if ($('telE').textContent !== due) $('telE').textContent = due;
   hear(dt); $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!under?.w || !!G.car || chal.solo;
   if (G.vr) return vr.render(dt);
   renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
