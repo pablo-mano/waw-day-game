@@ -67,16 +67,16 @@ export class Sounds {
   tick(dt, s) {
     if (!this.c) { if (!this.o.c) return; this.build(); } if ((this.at += dt) < .05) return; dt = this.at; this.at = 0;
     const c = this.c, on = this.o.on && s.place && !document.hidden; this.out.gain.setTargetAtTime(on ? LOUD * (s.talk ? .55 : 1) : 0, c.currentTime, on ? .25 : .06); if (!on) return;
-    const out = s.place === 'city', wall = out ? s.car === null ? 1 : .35 : s.place === 'metro' ? 0 : .22; // how much of the street comes through
-    if (s.place !== 'metro' && !((this.look = (this.look || 0) - dt) > 0)) { this.look = .5; this.air = this.w.surroundings(s.x, s.z); }
+    const out = s.place === 'city', deep = s.place === 'metro' || s.place === 'station', wall = out ? s.car === null ? 1 : .35 : s.place === 'metro' ? 0 : s.below ? s.below.street : .22; // how much of the street comes through
+    if (!deep && !((this.look = (this.look || 0) - dt) > 0)) { this.look = .5; this.air = this.w.surroundings(s.x, s.z); }
     const a = this.air, t = c.currentTime, up = near(s.high, 45), gust = .65 + .35 * Math.sin(t * .37) * Math.sin(t * .23 + 1);
     this.set(this.city, (.035 + .075 * near(a.road, 45)) * wall * (.4 + .6 * up), out ? 320 : 200); this.set(this.wind, (.006 + .028 * a.trees + .02 * (1 - up)) * gust * wall, 700 + 500 * gust); this.set(this.river, .055 * near(a.river, 40) * wall * (.8 + .2 * Math.sin(t * .9)), 480);
-    this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); this.set(this.fridge, s.place === 'bar' && s.lit ? .035 : 0);
+    this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); if (s.below) this.station(s.below); this.set(this.fridge, s.place === 'bar' && s.lit ? .035 : 0);
     if (out && s.car === null) {
       if ((this.bird -= dt * (.12 + a.trees)) < 0) { this.bird = .8 + Math.random() * 2.6; this.sparrow((.012 + .02 * a.trees) * up); }
       if (s.old < 330 && (this.coo -= dt) < 0) { this.coo = 5 + Math.random() * 9; this.pigeon(.035); }
     }
-    if ((this.bell -= dt) < 0 && s.old < 650 && s.place !== 'metro') { this.bell = 95 + Math.random() * 50; this.toll(.075 * near(s.old, 230) * wall, this.pan(s, s.bell)); }
+    if ((this.bell -= dt) < 0 && s.old < 650 && !deep) { this.bell = 95 + Math.random() * 50; this.toll(.075 * near(s.old, 230) * wall, this.pan(s, s.bell)); }
     if (s.place === 'office' && (this.key -= dt) < 0) { this.key = Math.random() < .12 ? 1 + Math.random() * 2.5 : .09 + Math.random() * .13; this.puff('bandpass', 2300 + Math.random() * 900, 2, .07, .022, { pan: .3 }); }
   }
   pan(s, q) { const dx = q.x - s.x, dz = q.z - s.z, d = Math.hypot(dx, dz); return d < 1 ? 0 : (dz * Math.sin(s.yaw) - dx * Math.cos(s.yaw)) / d * .8 * Math.min(1, d / 5); }
@@ -98,6 +98,10 @@ export class Sounds {
   vehicles(s) {
     const k = s.kick, e = s.car; this.set(this.kick.motor, k === null ? 0 : .012 + .035 * cap(k / 8), 150 + (k || 0) * 46); this.set(this.kick.roll, k === null ? 0 : .06 * cap(k / 8) ** 1.5, 700 + (k || 0) * 90);
     this.set(this.cabin.motor, e === null ? 0 : .035 + .03 * cap(e / 12), 38 + ((e || 0) % 6) * 6 + (e || 0) * 1.6); this.set(this.cabin.roll, e === null ? 0 : .15 * cap(e / 14), 200 + (e || 0) * 14);
+  }
+  station(b) { // b.v: speed of the closest train, b.d: metres to it, b.open: its doors; b.stairs: metres to an escalator that runs
+    const k = near(b.d, 16); this.set(this.train.roll, k * .5 * cap(b.v / 14) + .012 + .05 * near(b.stairs, 5), 170 + b.v * 14); this.set(this.train.motor, k * .05 * cap(b.v / 8) + .006 * near(b.stairs, 4), 105 + b.v * 17);
+    if (b.open !== this.opened) { if (this.opened !== undefined && b.d < 60) { this.puff('bandpass', 1500, .7, .16 * k, .5, { rise: .12 }); if (b.open) for (const [f, w] of [[784, .1], [622, .4]]) this.tone('sine', f, f, .12 * k, .7, { wait: w }); else for (const w of [0, .22, .44]) this.tone('sine', 988, 988, .1 * k, .13, { wait: w }); } this.opened = b.open; }
   }
   metro(dt, s) { // everything comes from how far the train has gone, so it does not matter who drives it
     const m = s.place === 'metro' ? s.train : null; if (!m) { this.set(this.train.roll, 0); this.set(this.train.motor, 0); this.went = null; return; }
