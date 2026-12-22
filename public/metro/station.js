@@ -16,8 +16,8 @@ export class Station {
     this.id = id; this.name = name; this.plan = plan; [this.x, this.z] = plan.o; this.c = Math.cos(plan.a); this.s = Math.sin(plan.a); this.y = world.land(this.x, this.z); this.world = world;
     this.rooms = plan.rooms.map(([n, u0, v0, u1, v1, y, h, look]) => ({ n, u0, v0, u1, v1, y, h, look }));
     this.halls = plan.platforms.map(p => {
-      const w = p.half + 3.25, on = (a, b, c, d) => p.axis === 'u' ? { u0: a, v0: b, u1: c, v1: d } : { u0: b, v0: a, u1: d, v1: c };
-      const room = { n: p.line, ...on(p.from, p.c - p.half, p.to, p.c + p.half), y: p.y, h: p.h, look: p.look, hall: true }; this.rooms.push(room); return { ...p, w, room, box: on(p.from, p.c - w, p.to, p.c + w) };
+      const w = p.w || p.half + 3.25, lo = -(p.side > 0 ? p.half : w), hi = p.side < 0 ? p.half : w, on = (a, b, c, d) => p.axis === 'u' ? { u0: a, v0: b, u1: c, v1: d } : { u0: b, v0: a, u1: d, v1: c };
+      const room = { n: p.line, ...on(p.from, p.c - p.half, p.to, p.c + p.half), y: p.y, h: p.h, look: p.look, hall: true }; this.rooms.push(room); return { ...p, w, lo, hi, room, box: on(p.from, p.c + lo, p.to, p.c + hi) }; // side: a platform with one track only, open to the one opposite
     });
     this.flights = plan.flights.map(f => this.flight(f)); this.blocks = []; this.posts = []; this.obstacles();
   }
@@ -43,7 +43,7 @@ export class Station {
     for (const [u, v, a, b, y] of this.gates()) this.blocks.push({ y, u0: u - a, v0: v - b, u1: u + a, v1: v + b }); for (const [u0, v0, u1, v1] of this.plan.fences || []) this.blocks.push({ y: this.plan.rooms[0][5], u0, v0, u1, v1 }); for (const [u, v] of this.plan.machines || []) this.blocks.push({ y: this.plan.rooms[0][5], u0: u - .5, v0: v - .35, u1: u + .5, v1: v + .35 });
     for (const f of this.flights) if (f.hall) { const s = Math.min(f.run - 1, (f.y0 - f.y1 - 2.6) / f.k), a = this.at(f, s, -f.w), b = this.at(f, f.run - BODY - .05, f.w); this.blocks.push({ y: f.y1, u0: Math.min(a[0], b[0]), v0: Math.min(a[1], b[1]), u1: Math.max(a[0], b[0]), v1: Math.max(a[1], b[1]) }); }
     for (const h of this.halls) {
-      const put = (a, b) => h.axis === 'u' ? [a, h.c + b] : [h.c + b, a], busy = a => this.flights.some(f => f.hall === h && a > Math.min(...[0, f.run].map(s => this.at(f, s, 0)[h.axis === 'u' ? 0 : 1])) - 2.2 && a < Math.max(...[0, f.run].map(s => this.at(f, s, 0)[h.axis === 'u' ? 0 : 1])) + 2.2);
+      const put = (a, b) => h.axis === 'u' ? [a, h.c + b] : [h.c + b, a], busy = a => this.flights.some(f => f.hall === h && a > Math.min(...[0, f.run].map(s => this.at(f, s, 0)[h.axis === 'u' ? 0 : 1])) - (h.look === 'm2' ? 2.2 : 4.2) && a < Math.max(...[0, f.run].map(s => this.at(f, s, 0)[h.axis === 'u' ? 0 : 1])) + (h.look === 'm2' ? 2.2 : 4.2));
       h.cols = []; h.seats = []; if (h.look === 'm2') { const n = 17, d = (h.to - h.from) / n; for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const [u, v] = put(h.from + (i + .5) * d, s * 3.75), ring = !busy(h.from + (i + .5) * d) && i % 2 === 0; h.cols.push({ u, v, ring }); this.posts.push({ y: h.y, u, v, r: ring ? .95 : .42 }); } h.moons = Array.from({ length: n - 1 }, (_, i) => h.from + (i + 1) * d).filter(a => !busy(a)); }
       else for (let a = h.from + 8; a < h.to - 6; a += 9) if (!busy(a)) { const [u, v] = put(a, 0), l = h.axis === 'u'; h.seats.push([u, v]); this.blocks.push({ y: h.y, u0: u - (l ? 1.5 : .55), v0: v - (l ? .55 : 1.5), u1: u + (l ? 1.5 : .55), v1: v + (l ? .55 : 1.5) }); }
     }
@@ -154,11 +154,17 @@ export class Station {
     const b = h.box, r = h.room, L = LOOKS[h.look], y = h.y, Y = h.y + h.h, u = h.axis === 'u', P = (a, c, Yy) => u ? V(a, Yy, h.c + c) : V(h.c + c, Yy, a), eye = P((h.from + h.to) / 2, 0, y + 1.5), flat = (a0, a1, c0, c1, yy, mat, e = eye) => m.face([P(a0, c0, yy), P(a1, c0, yy), P(a1, c1, yy), P(a0, c1, yy)], mat, e);
     flat(h.from, h.to, -h.half, h.half, y, L.floor);
     for (const s of [-1, 1]) {
+      if (h.side && s !== h.side) { // the back of a platform beside the tracks
+        let a = h.from; const wall = 'wall' + h.line, low = y + .5, high = y + 2.9, len = (high - low) * 8, flip = (u ? s > 0 : s < 0) ? -1 : 1, W = s * h.half, run = (p, q, y0, y1, mat, uv = null) => q - p > .02 && m.face([P(p, W, y0), P(q, W, y0), P(q, W, y1), P(p, W, y1)], mat, eye, false, uv);
+        const full = (p, q) => { run(p, q, y, low, L.wall); run(p, q, low, high, wall, o => [flip * (u ? o.x : o.z) / len, (o.y - low) / (high - low)]); run(p, q, high, Y, L.wall); };
+        for (const [p, q, H] of this.doors(r, u ? (s > 0 ? 's' : 'n') : s > 0 ? 'e' : 'w')) { full(a, p); run(p, q, y + H, Y, L.wall); a = q; } full(a, h.to); continue;
+      }
       const c = k => s * k; flat(h.from, h.to, c(h.half - .1), c(h.half), y + .006, 'stripe'); flat(h.from, h.to, c(h.half - .95), c(h.half - .55), y + .006, 'tactile');
       m.face([P(h.from, c(h.half), y), P(h.to, c(h.half), y), P(h.to, c(h.half), y - 1.15), P(h.from, c(h.half), y - 1.15)], 'concrete', P((h.from + h.to) / 2, c(h.w), y)); flat(h.from, h.to, c(h.half), c(h.w), y - 1.15, 'ballast');
       for (const k of [h.half + .84, h.half + 2.27]) { const q = s > 0 ? [k - .04, k + .04] : [-k - .04, -k + .04], e = [P(h.from, q[0], y - 1.15), P(h.to, q[0], y - 1.15), P(h.to, q[1], y - 1.15), P(h.from, q[1], y - 1.15)]; m.hull([...e, ...e.map(p => p.clone().setY(y - .98))], 'rail'); }
       for (let a = h.from + .4; a < h.to; a += .75) { const q = s > 0 ? [h.half + .35, h.half + 2.75] : [-h.half - 2.75, -h.half - .35], e = [P(a, q[0], y - 1.15), P(a + .26, q[0], y - 1.15), P(a + .26, q[1], y - 1.15), P(a, q[1], y - 1.15)]; m.hull([...e, ...e.map(p => p.clone().setY(y - 1.1))], 'concrete', 'b'); }
       // the wall behind the track, with the name; the picture must read from left to right for somebody on the platform
+      if (h.side) continue;
       const W = c(h.w), low = y + .1, high = Y - .9, flip = (u ? s > 0 : s < 0) ? -1 : 1, len = (high - low) * 8, wall = 'wall' + h.line; m.face([P(h.from, W, low), P(h.to, W, low), P(h.to, W, high), P(h.from, W, high)], wall, eye, false, p => [flip * (u ? p.x : p.z) / len, (p.y - low) / (high - low)]);
       m.face([P(h.from, W, y - 1.15), P(h.to, W, y - 1.15), P(h.to, W, low), P(h.from, W, low)], 'dark', eye); m.face([P(h.from, W, high), P(h.to, W, high), P(h.to, W, Y), P(h.from, W, Y)], h.look === 'm2' ? 'dark' : 'cream', eye); flat(h.from, h.to, c(h.w - .5), c(h.w - .3), high + .25, 'lamp', P(0, 0, y));
     }
@@ -166,11 +172,11 @@ export class Station {
     // end walls: doors in the middle, tunnels at the sides
     for (const [at, side] of [[h.from, u ? 'w' : 'n'], [h.to, u ? 'e' : 's']]) {
       const F = (c0, c1, y0, y1, mat, k = 0) => { const a = at + (at === h.from ? k : -k); m.face([P(a, c0, y0), P(a, c1, y0), P(a, c1, y1), P(a, c0, y1)], mat, eye); }; let a = -h.half; for (const [p, q, H] of this.doors(r, side)) { const x = p - h.c, z = q - h.c; F(a, x, y, Y, L.wall); F(x, z, y + H, Y, L.wall); a = z; } F(a, h.half, y, Y, L.wall);
-      for (const s of [-1, 1]) { const lo = s > 0 ? h.half : -h.w, hi = s > 0 ? h.w : -h.half; F(lo, hi, y + 2.95, Y, L.wall); F(lo, hi, y - 1.15, y + 2.95, 'black'); for (const c of [lo, hi - .1]) F(c, c + .1, y - 1.15, y + 2.95, L.trim, .02); F(lo, hi, y + 2.95, y + 3.07, L.trim, .02); }
+      for (const s of h.side ? [h.side] : [-1, 1]) { const lo = s > 0 ? h.half : -h.w, hi = s > 0 ? h.w : -h.half; F(lo, hi, y + 2.95, Y, L.wall); F(lo, hi, y - 1.15, y + 2.95, 'black'); for (const c of [lo, hi - .1]) F(c, c + .1, y - 1.15, y + 2.95, L.trim, .02); F(lo, hi, y + 2.95, y + 3.07, L.trim, .02); }
     }
     // the ceiling, open where stairs come through it
     const holes = this.flights.filter(f => f.hall === h).map(f => { const p = this.at(f, f.s1, -f.w), q = this.at(f, f.s2, f.w); return { u0: Math.min(p[0], q[0]), u1: Math.max(p[0], q[0]), v0: Math.min(p[1], q[1]), v1: Math.max(p[1], q[1]) }; }).sort((p, q) => p[u ? 'u0' : 'v0'] - q[u ? 'u0' : 'v0']);
-    let a = h.from; const ceil = h.look === 'm2' ? 'black' : 'slats'; for (const q of holes) { const [p0, p1, c0, c1] = u ? [q.u0, q.u1, q.v0 - h.c, q.v1 - h.c] : [q.v0, q.v1, q.u0 - h.c, q.u1 - h.c]; flat(a, p0, -h.w, h.w, Y, ceil); flat(p0, p1, -h.w, c0, Y, ceil); flat(p0, p1, c1, h.w, Y, ceil); a = p1; } flat(a, h.to, -h.w, h.w, Y, ceil);
+    let a = h.from; const ceil = h.look === 'm2' ? 'black' : 'slats'; for (const q of holes) { const [p0, p1, c0, c1] = u ? [q.u0, q.u1, q.v0 - h.c, q.v1 - h.c] : [q.v0, q.v1, q.u0 - h.c, q.u1 - h.c]; flat(a, p0, h.lo, h.hi, Y, ceil); flat(p0, p1, h.lo, c0, Y, ceil); flat(p0, p1, c1, h.hi, Y, ceil); a = p1; } flat(a, h.to, h.lo, h.hi, Y, ceil);
     if (h.look === 'm2') this.cubes(h, holes, P);
     else for (const c of [-h.half + 1.3, 0, h.half - 1.3]) for (let s = h.from + 1; s < h.to - 2; s += 3.4) { const o = P(s + 1.3, c, 0); if (!holes.some(q => o.x > q.u0 - 1.6 && o.x < q.u1 + 1.6 && o.z > q.v0 - 1.6 && o.z < q.v1 + 1.6)) { const e = [P(s, c - .12, Y - .1), P(s + 2.6, c - .12, Y - .1), P(s + 2.6, c + .12, Y - .1), P(s, c + .12, Y - .1)]; m.face(e, 'lamp', eye); m.hull([...e.map(p => p.clone().setY(Y - .095)), ...e.map(p => p.clone().setY(Y))], 'steel', 'bt'); } }
     // columns like chalices, some with a round bench
@@ -221,7 +227,7 @@ export class Station {
   words(f) {
     const [a, b] = f.say || [], dirs = { M1: ['M1', 'Kabaty', '·', 'Młociny'], M2: ['M2', 'Bemowo', '·', 'Bródno'] }, turn = Math.atan2(-f.du, -f.dv), group = f.street || f.y0 > -8 ? this.mid : this.deep;
     if (a && dirs[a]) this.hang(group, sign(dirs[a]), 3.4, .425, this.P(f, -.35, 0, 0).setY(f.y0 + 2.68), turn);
-    if (b) { const p = f.street ? ['exit', b] : b === 'exit' ? ['exit', 'Wyjście', ...(this.halls.filter(h => h !== f.hall).map(h => h.line))] : dirs[b] || [b]; const up = f.hall ? 3.05 : 2.68, s = f.hall ? f.run + .1 : f.run + .3; this.hang(f.street ? this.mid : this.deep, sign(p), f.street ? 3.2 : 3.4, f.street ? .4 : .425, this.P(f, s, 0, 0).setY(f.y1 + up), turn + Math.PI); }
+    if (b) { const p = f.street ? ['exit', b] : b === 'exit' ? ['exit', 'Wyjście', ...(f.hall ? new Set(this.halls.map(h => h.line).filter(l => l !== f.hall.line)) : [])] : dirs[b] || [b]; const up = f.hall ? 3.05 : 2.68, s = f.hall ? f.run + .1 : f.run + .3; this.hang(f.street ? this.mid : this.deep, sign(p), f.street ? 3.2 : 3.4, f.street ? .4 : .425, this.P(f, s, 0, 0).setY(f.y1 + up), turn + Math.PI); }
   }
 
   // the way in on the street: parapets round the stairwell and a roof
@@ -241,7 +247,7 @@ export class Station {
     }
     // the red M and the name
     const T = W + .75, q = P(-.2, -T, y); m.box(q.x - .07, y - .3, q.z - .07, q.x + .07, y + 3.6, q.z + .07, 'steel'); this.cubeM ??= new THREE.MeshStandardMaterial({ map: badge(), emissive: '#fff', emissiveIntensity: .4 }); this.cubeM.emissiveMap = this.cubeM.map; const c = new THREE.Mesh(new THREE.BoxGeometry(.95, .95, .2), this.cubeM); c.position.set(q.x, y + 4, q.z); c.rotation.y = Math.atan2(-f.du, -f.dv); c.castShadow = true; this.top.add(c);
-    this.boards ??= sign([...this.halls.map(h => h.line), this.name]); this.hang(this.top, this.boards, Math.min(3.6, W * 1.5), Math.min(3.6, W * 1.5) / 8, P(st - .06, 0, y + (f.roof === 'flat' ? 3 : 2.72)), Math.atan2(-f.du, -f.dv), .3); if (f.roof !== 'flat') B(st - .05, -Math.min(1.8, W * .75) - .06, st, Math.min(1.8, W * .75) + .06, y + 2.44, y + 3, 'dark');
+    this.boards ??= sign([...new Set(this.halls.map(h => h.line)), this.name]); this.hang(this.top, this.boards, Math.min(3.6, W * 1.5), Math.min(3.6, W * 1.5) / 8, P(st - .06, 0, y + (f.roof === 'flat' ? 3 : 2.72)), Math.atan2(-f.du, -f.dv), .3); if (f.roof !== 'flat') B(st - .05, -Math.min(1.8, W * .75) - .06, st, Math.min(1.8, W * .75) + .06, y + 2.44, y + 3, 'dark');
   }
 
   tick(dt, belts, eye) {

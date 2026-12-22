@@ -59,7 +59,7 @@ export class Under {
   door() { const w = this.w; if (!w || w.lane) return null; for (const t of w.st.trains) if (Math.abs(t.h.y - w.y) < .3) { const k = t.door(w.u, w.v); if (k) return k; } return null; }
   // off a train of this line, coming from the station before
   arrive(id, line, from) {
-    const s = this.get(id); if (!s.group) this.make(s); const l = this.lines.find(q => q.id === line), t = s.trains.find(q => q.h.line === line), on = l.stops.indexOf(id) > l.stops.indexOf(from), k = t.tracks.find(q => q.way > 0 === (line === 'M1' ? !on : on)), [u, v] = t.stand(k.side), q = s.city(u, v, t.h.y); this.w = { st: s, u, v, y: t.h.y, lane: null }; const a = s.city(...(t.h.axis === 'u' ? [u, v - k.side] : [u - k.side, v]), 0); return { p: q, yaw: Math.atan2(a.x - q.x, a.z - q.z) };
+    const s = this.get(id); if (!s.group) this.make(s); const l = this.lines.find(q => q.id === line), on = l.stops.indexOf(id) > l.stops.indexOf(from), [t, k] = s.trains.filter(q => q.h.line === line).flatMap(t => t.tracks.map(k => [t, k])).find(([, k]) => k.way > 0 === (line === 'M1' ? !on : on)), [u, v] = t.stand(k.side), q = s.city(u, v, t.h.y); this.w = { st: s, u, v, y: t.h.y, lane: null }; const a = s.city(...(t.h.axis === 'u' ? [u, v - k.side] : [u - k.side, v]), 0); return { p: q, yaw: Math.atan2(a.x - q.x, a.z - q.z) };
   }
   // far enough down that nothing of the city can be seen
   get deep() { const w = this.w; if (!w) return false; if (w.lane?.f.street) return false; return !w.st.flights.some(f => { if (!f.street || Math.abs(f.y1 - w.y) > .5) return false; const [s, t] = w.st.on(f, w.u, w.v); return s < f.run + 26 && s > 0 && Math.abs(t) < 9; }); }

@@ -13,14 +13,14 @@ export class Trains {
     // a train is hidden where it is in the tunnel
     const n = new THREE.Vector3(u ? 1 : 0, 0, u ? 0 : 1).applyAxisAngle(V(0, 1, 0), st.plan.a), a = st.city(u ? h.from : h.c, u ? h.c : h.from), b = st.city(u ? h.to : h.c, u ? h.c : h.to), planes = [new THREE.Plane().setFromNormalAndCoplanarPoint(n, a), new THREE.Plane().setFromNormalAndCoplanarPoint(n.clone().negate(), b)];
     const own = {}, mat = k => own[k] ??= Object.assign(mats[k].clone(), { clippingPlanes: planes, envMap: mats[k].envMap || null }), use = Object.fromEntries(['white', 'red', 'yellow', 'dark', 'navy', 'steel', 'pale', 'lamp', 'glow', 'tail'].map(k => [k, mat(k)])); use.pane = new THREE.MeshStandardMaterial({ color: '#1a2226', roughness: .06, metalness: .2, transparent: true, opacity: .55, envMap: mats.steel.envMap, clippingPlanes: planes });
-    this.tracks = [-1, 1].map((side, i) => {
+    this.tracks = (h.side ? [h.side] : [-1, 1]).map((side, i) => {
       const g = new THREE.Group(), cross = h.c + side * (h.half + OFF); g.rotation.y = u ? Math.PI / 2 : 0; g.position.set(u ? mid : cross, h.y, u ? cross : mid); parent.add(g);
       // in the frame of the train z runs along it; near: the side where the platform is
       const near = -side * (u ? -1 : 1) , body = this.body(use); for (const [geo, m] of body) { const o = new THREE.InstancedMesh(geo, m, CARS), M = new THREE.Matrix4(); for (let c = 0; c < CARS; c++) o.setMatrixAt(c, M.setPosition(0, 0, this.car(c))); o.frustumCulled = false; g.add(o); }
       const leaf = (d, sx) => { const o = new THREE.Group(); for (const [geo, m] of this.leaf(use)) { const q = new THREE.InstancedMesh(geo, m, CARS * 4), M = new THREE.Matrix4(); let n = 0; for (let c = 0; c < CARS; c++) for (const z of DOORS) q.setMatrixAt(n++, M.setPosition(sx * (HALF + .01), 0, this.car(c) + z + d * DW / 2)); q.frustumCulled = false; o.add(q); } g.add(o); return o; };
       const doors = [leaf(-1, near), leaf(1, near)]; leaf(-1, -near); leaf(1, -near); const cabs = new Mesher(); for (const e of [-1, 1]) this.cab(cabs, e * LEN / 2, e); cabs.build(g, use, { receive: false });
-      // which way it runs: trains keep right. ENDS: where the tracks on either side lead
-      const way = u ? side : -side; return { g, side, way, u, doors, near, clock: this.t + i * ALL / 2, line: h.line, end: ENDS[h.line][u ? (side > 0 ? 0 : 1) : (side < 0 ? 0 : 1)], zero: u ? mid : mid };
+      // which way it runs: trains keep right. ENDS: the ends that lie towards + and -
+      const to = h.side ? -side : side, way = u ? to : -to; return { g, side, way, u, doors, near, clock: this.t + i * ALL / 2, line: h.line, end: ENDS[h.line][way > 0 ? 0 : 1] };
     });
     this.boards(parent, h, u);
   }
@@ -58,8 +58,8 @@ export class Trains {
   }
   far(k, u, v) { const [a, c] = k.u ? [u, v] : [v, u], z = (k.u ? k.g.position.x : k.g.position.z), e = Math.max(z - LEN / 2, Math.min(z + LEN / 2, a)); return { d: Math.hypot(a - e, c - this.h.c - k.side * (this.h.half + OFF)), v: k.speed || 0 }; } // metres to the train, and its speed
   // an open doorway close to the spot (u, v), or null
-  door(u, v) { for (const k of this.tracks) { if (k.open < .8) continue; const [a, c] = k.u ? [u, v] : [v, u]; if ((c - this.h.c) * k.side < this.h.half - 1.5) continue; for (let i = 0; i < CARS; i++) for (const z of DOORS) if (Math.abs(a - this.mid - this.car(i) - z) < 1.5) return k; } return null; }
+  door(u, v) { for (const k of this.tracks) { if (k.open < .8) continue; const [a, c] = k.u ? [u, v] : [v, u]; const e = (c - this.h.c) * k.side; if (e < this.h.half - 1.5 || e > this.h.half + 1) continue; for (let i = 0; i < CARS; i++) for (const z of DOORS) if (Math.abs(a - this.mid - this.car(i) - z) < 1.5) return k; } return null; }
   stand(side) { // puts a train at the platform with its doors open, and says where somebody gets off
-    const k = this.tracks[side > 0 ? 1 : 0]; k.clock = COME + 1.6; const a = this.mid + this.car(2) + DOORS[2], c = this.h.c + side * (this.h.half - .9); return k.u ? [a, c] : [c, a];
+    const k = this.tracks.find(k => k.side === side); k.clock = COME + 1.6; const a = this.mid + this.car(2) + DOORS[2], c = this.h.c + side * (this.h.half - .9); return k.u ? [a, c] : [c, a];
   }
 }
