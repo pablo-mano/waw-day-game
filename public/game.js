@@ -478,7 +478,7 @@ async function boot() {
     chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     under.free(); leave(place.start); bar(1);
-    vr = new VR({ renderer, scene, cam, sky, sun, world, G, S, store, clear, ride: () => ride, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
+    vr = new VR({ renderer, scene, cam, sky, sun, world, G, S, store, clear, ride: () => ride, people: () => src, canvasTex, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
       quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET ? 0 : 1); if (o !== quality || q === null) setQuality(); },
       started() { if (chal.on?.flat) chal.stop(); keys.clear(); renderer.setAnimationLoop(loop); organ.wake(); if (G.mode === 'title' || G.mode === 'pause') menu('main'); },
       ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
