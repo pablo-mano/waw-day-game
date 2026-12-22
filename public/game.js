@@ -4,6 +4,7 @@ import { loadPerson, Person, Traffic, Crowd, makeScooter } from './actors.js';
 import { Scooters, Pages, Organ, Horn } from './things.js';
 import { Metro, Train, Ride } from './transport.js';
 import { Under } from './metro/index.js';
+import { Sounds } from './sound.js';
 import { Office, COFFEES } from './office.js';
 import * as S from './story.js';
 import { reportForm } from './report.js';
@@ -51,7 +52,7 @@ addEventListener('resize', resize);
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, under, train, ride, office, traffic, crowd, horn, chal, pin, neonOut, src, sound = store.get('sound', 1);
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, under, train, ride, office, traffic, crowd, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.at || place[s.to] || null; // where in the city it leads
 
@@ -159,7 +160,7 @@ function menu(p) {
 }
 function objective() { const s = quest(); if (!s) return; $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
 let hintT; function hint(k, ms = 7000) { $('hint').textContent = typeof k === 'string' ? T(k) : t(k); show('hint'); clearTimeout(hintT); hintT = setTimeout(() => show('hint', false), ms); }
-function paper(p, then) { G.mode = 'read'; document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
+function paper(p, then) { G.mode = 'read'; sounds.play('paper'); document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
 function lock() { try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 function play() { G.mode = 'play'; lock(); }
 function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mode = 'talk'; }
@@ -210,12 +211,12 @@ function goOut() { show('sub', false); leave(place.office); G.yaw = G.face = pla
 function enter() { dismount(); stage('room'); G.pos.set(.4, 0, 3); G.yaw = Math.PI; G.face = Math.PI; }
 function leave(p) { stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
 function dismount() { // the scooter stays where the player gets off
-  if (!G.ride) return; G.ride = false; scooter.visible = false; const c = Math.cos(G.face), s = Math.sin(G.face), p = { x: G.pos.x + c * .55, y: G.pos.y, z: G.pos.z - s * .55 }; world.collide(p, .3); scooters.drop(p.x, p.z, G.face, G.pos.y); store.set('scoot', scooters.moved());
+  if (!G.ride) return; G.ride = false; scooter.visible = false; const c = Math.cos(G.face), s = Math.sin(G.face), p = { x: G.pos.x + c * .55, y: G.pos.y, z: G.pos.z - s * .55 }; world.collide(p, .3); scooters.drop(p.x, p.z, G.face, G.pos.y); sounds.play('stand'); store.set('scoot', scooters.moved());
 }
 
 const minutes = m => Math.max(1, Math.round(m / 9 / 60)), price = m => { const v = (8 + m * .0032).toFixed(2); return (lang ? v.replace('.', ',') : v) + ' zł'; };
 const goal = () => target(quest());
-function openPhone() { if (chal.solo) return hint('busy', 4000); chal.lower(); dismount(); G.mode = 'phone'; document.exitPointerLock?.(); phone(ride.state ? 'trip' : 'home'); show('phone'); }
+function openPhone() { if (chal.solo) return hint('busy', 4000); chal.lower(); dismount(); G.mode = 'phone'; document.exitPointerLock?.(); phone(ride.state ? 'trip' : 'home'); show('phone'); sounds.play('phone'); }
 function closePhone() { show('phone', false); play(); }
 const BEAVER = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#7a4a28"><circle cx="15" cy="17" r="8"/><circle cx="49" cy="17" r="8"/><path d="M32 9c15 0 23 10 23 23 0 14-10 23-23 23S9 46 9 32C9 19 17 9 32 9z"/></g><circle cx="15" cy="17" r="4" fill="#d9a06b"/><circle cx="49" cy="17" r="4" fill="#d9a06b"/><path d="M27 42h10v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M32 43v14" stroke="#b9b2a6" stroke-width="1.4"/><ellipse cx="24" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="40" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="32" cy="31" rx="6.5" ry="4.6" fill="#2a1a12"/><circle cx="21" cy="25" r="3" fill="#1c120c"/><circle cx="43" cy="25" r="3" fill="#1c120c"/></svg>';
 function phone(view, msg) {
@@ -236,8 +237,8 @@ function depart(st, id) {
   fade(() => { stage('train'); show('map', false); show('key', false); show('skip'); train.start(st.id, plan, { name: n => metro.at[n].name, say(i, l, n) { const c = plan[i + 1]; $('sW').textContent = T('nextSt'); $('sL').textContent = metro.at[n].name + (c && c[0] !== l ? `. ${T('change')} ${c[0].id}.` : ''); show('sub'); } }); });
 }
 function surface() { if (G.mode !== 'metro' || G.busy) return; const s = metro.at[G.metroTo], n = train.plan.length, up = !G.below || !s.deep; fade(() => { show('sub', false); show('skip', false); leave(s.p); G.yaw = G.face = s.yaw; if (!up) { const o = under.arrive(s.id, train.plan[n - 1][0].id, n > 1 ? train.plan[n - 2][1] : train.from); G.pos.copy(o.p); G.yaw = G.face = o.yaw; G.pitch = .1; G.dist = 1; } play(); }); }
-function board2() { G.car = true; ride.state = 'riding'; ride.go(ride.trip); ride.v = 0; me.root.visible = false; G.can = null; show('key', false); show('skip'); show('fast'); ride.boost = 1; G.pitch = .2; }
-function arrive() { // out on the pavement, on the right-hand side
+function board2() { sounds.play('door'); G.car = true; ride.state = 'riding'; ride.go(ride.trip); ride.v = 0; me.root.visible = false; G.can = null; show('key', false); show('skip'); show('fast'); ride.boost = 1; G.pitch = .2; }
+function arrive() { sounds.play('door'); // out on the pavement, on the right-hand side
   const p = V(ride.x - Math.cos(ride.a) * 4, 0, ride.z + Math.sin(ride.a) * 4); G.car = false; show('skip', false); show('fast', false); if (world.inside(p.x, p.z)) { const n = world.node(ride.x, ride.z); p.set(world.nx[n], 0, world.nz[n]); } world.collide(Object.assign(p, { y: ride.y }), .5); const y = ride.y; leave(p); G.pos.y = world.height(p.x, p.z, y); G.face = G.yaw = ride.a; ride.leave();
 }
 function skipCar() { if (G.busy) return; fade(() => { if (!G.car) return; ride.d = Math.max(0, ride.l.len - 1); ride.i = 1; ride.a = ride.y = undefined; ride.place(); arrive(); }); }
@@ -245,16 +246,16 @@ function skipCar() { if (G.busy) return; fade(() => { if (!G.car) return; ride.d
 const ACT = {
   chal() { G.does?.(); },
   metro() { openMetro(metro.near(G.pos)); },
-  train() { openMetro(metro.at[under.w.st.id]); },
+  train() { sounds.play('tap'); openMetro(metro.at[under.w.st.id]); },
   car() { dismount(); fade(board2); },
   letter() { paper(S.LETTER, () => { next(); setTimeout(() => hint('hScoot', 9000), 1500); }); },
   halina() { talk('halina', 'halina', next); },
   kazimierz() { talk('kazimierz', 'kazimierz', next); },
   sort() { talk('kazimierz2', 'kazimierz', () => { G.mode = 'sort'; document.exitPointerLock?.(); G.sorted = 0; sorting(); show('sort'); }); },
-  enter() { fade(() => { enter(); next(); }); },
+  enter() { sounds.play('door'); fade(() => { enter(); next(); }); },
   note() { paper(S.NOTE, () => { if (step().id === 'note') next(); }); },
-  lift() { fade(goUp); },
-  down() { fade(goOut); },
+  lift() { sounds.play('lift'); fade(goUp); },
+  down() { sounds.play('lift'); fade(goOut); },
   pawel() { talk('pawel', 'pawel', () => { office.state = 'brew'; objective(); ACT.order(); }); },
   again() { talk('again', 'pawel', () => { }); },
   order() { G.mode = 'cafe'; document.exitPointerLock?.(); $('cL').replaceChildren(...S.COFFEE.map((c, i) => { const b = document.createElement('button'), k = document.createElement('i'); k.style.background = COFFEES[i][0]; b.append(k, t(c)); b.onclick = () => { show('cafe', false); play(); office.order(i); objective(); }; return b; })); show('cafe'); $('cL').firstChild.focus({ preventScroll: true }); },
@@ -265,7 +266,7 @@ function stand() { office.finish(); store.set('coffee', 1); G.pos.copy(office.wo
 function talk(id, who, then) { dismount(); G.mode = 'talk'; G.talk = { id, who, then, i: -1, t: 0 }; say(); }
 function say() { const k = G.talk; k.i++; k.t = 0; const l = S.TALK[k.id][k.i]; if (!l) { G.talk = null; show('sub', false); G.mode = 'play'; k.then(); return; } $('sW').textContent = l[0]; $('sL').textContent = t(l[1]); show('sub'); }
 function board(msg) {
-  $('bM').textContent = msg || ''; $('sw').replaceChildren(...S.SWITCHES.map((s, i) => { const b = document.createElement('button'); const on = G.order.includes(i); b.className = on ? 'up' : ''; b.setAttribute('aria-pressed', on); b.innerHTML = '<i></i>'; b.append(t(s)); b.onclick = () => { if (on) return; G.order.push(i); if (S.ORDER[G.order.length - 1] !== i) { G.order = []; board(T('tripped')); return; } if (i === 3) room.userData.power(true); board(); if (G.order.length === 4) setTimeout(finish, 900); }; return b; }));
+  $('bM').textContent = msg || ''; $('sw').replaceChildren(...S.SWITCHES.map((s, i) => { const b = document.createElement('button'); const on = G.order.includes(i); b.className = on ? 'up' : ''; b.setAttribute('aria-pressed', on); b.innerHTML = '<i></i>'; b.append(t(s)); b.onclick = () => { if (on) return; G.order.push(i); if (S.ORDER[G.order.length - 1] !== i) { G.order = []; sounds.play('trip'); board(T('tripped')); return; } sounds.play('flip'); if (i === 3) { room.userData.power(true); sounds.play('neon'); } board(); if (G.order.length === 4) setTimeout(finish, 900); }; return b; }));
 }
 function finish() { show('board', false); room.userData.power(true); if (step().id === 'power') next(); ending(1); }
 function ending(n) { document.exitPointerLock?.(); G.mode = 'end'; G.ended = n; $('eT').textContent = T('end' + n); $('eD').textContent = T('end' + n + 'D'); $('eB').textContent = T(n === 1 ? 'end1B' : 'roam'); show('end'); $('eB').focus({ preventScroll: true }); }
@@ -294,7 +295,7 @@ addEventListener('keydown', e => {
   if (!G.in && !G.up && !under.w && chal.key(e.code)) return e.preventDefault();
   if (e.code === 'KeyT' && !G.in && !G.up && !under.w) return openPhone();
   if (e.code === 'KeyE' && G.can) ACT[G.can]();
-  if (e.code === 'KeyF' && !G.in && !G.up && !under.w) { if (G.ride) dismount(); else if (G.near >= 0) { scooters.take(G.near); G.ride = true; G.v = 0; } }
+  if (e.code === 'KeyF' && !G.in && !G.up && !under.w) { if (G.ride) dismount(); else if (G.near >= 0) { scooters.take(G.near); G.ride = true; G.v = 0; sounds.play('unlock'); } }
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = false; $('view').addEventListener('mousedown', () => { drag = true; if (G.mode === 'play' && !document.pointerLockElement) lock(); }); addEventListener('mouseup', () => drag = false);
@@ -302,6 +303,7 @@ addEventListener('mousemove', e => { if (G.mode !== 'play' || !(document.pointer
 addEventListener('wheel', e => { if (G.mode === 'play' && G.lens) chal.zoom(e.deltaMode ? e.deltaY * 30 : e.deltaY); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) G.locked = true; else if (G.locked && G.mode === 'play' && !G.busy) { G.locked = false; pause(); } });
 $('eB').onclick = () => { show('end', false); if (G.in) fade(() => { leave(place.bar); G.yaw = place.barYaw; }); play(); if (G.ended === 1) { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } };
+document.addEventListener('click', e => { if (e.target.closest?.('button')) sounds?.play('tap'); });
 $('mC').onclick = () => { show('metro', false); play(); };
 $('hC').onclick = closePhone;
 $('cC').onclick = () => { show('cafe', false); play(); };
@@ -309,6 +311,12 @@ $('bC').onclick = () => { show('board', false); play(); };
 
 // ---------- every frame ----------
 const honk = (x, z, tone) => { const dx = x - G.pos.x, dz = z - G.pos.z, d = Math.hypot(dx, dz); horn.play(d, d < 1 ? 0 : (dz * Math.sin(G.yaw) - dx * Math.cos(G.yaw)) / d * .8, tone); };
+const BELL = { x: (S.PLACES.column[0] + S.PLACES.market[0]) / 2, z: (S.PLACES.column[1] + S.PLACES.market[1]) / 2 }; // between Castle Square and the market, where the cathedral stands
+function hear(dt) { // tells the sounds where the player is and what is around
+  const film = G.mode === 'title' || !!G.film, e = film ? cam.position : G.in ? place.bar : G.pos, quiet = ['title', 'pause'].includes(G.mode), moving = ['play', 'talk', 'phone'].includes(G.mode);
+  sounds.tick(dt, { place: quiet ? '' : train.g.visible ? 'metro' : G.in ? 'bar' : G.up ? 'office' : under.w ? 'station' : 'city', below: under.w ? under.heard() : null, x: e.x, y: e.y, z: e.z, yaw: G.yaw, high: Math.max(0, e.y - world.land(e.x, e.z)), traffic, ride, train, lit: G.lit, talk: !!G.talk,
+    kick: G.ride ? moving ? G.v : 0 : null, car: G.car ? ride.v * ride.boost : null, walk: !film && !G.in && !G.up && !G.car, old: Math.hypot(e.x - BELL.x, e.z - BELL.z), bell: BELL });
+}
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
   const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), go = G.mode === 'play' && (f || r);
@@ -324,9 +332,10 @@ function movePlayer(dt) {
     else { world.collide(G.pos, .38); for (const [c, q] of place.solid) { const dx = G.pos.x - c.x, dz = G.pos.z - c.z, l = Math.hypot(dx, dz); if (l < q && l > 0) { G.pos.x = c.x + dx / l * q; G.pos.z = c.z + dz / l * q; } } if (world.land(G.pos.x, G.pos.z) < -.6 && world.height(G.pos.x, G.pos.z, G.pos.y) < -.6) { G.pos.x = ox; G.pos.z = oz; G.v = 0; } G.pos.x = Math.max(X0 + 30, Math.min(X0 + W - 30, G.pos.x)); G.pos.z = Math.max(Z0 + 30, Math.min(Z0 + D - 30, G.pos.z)); below(px, pz); }
   }
   const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) { if (G.ride && G.v > 4.5) G.bump = G.v; G.v = Math.max(real, G.v * .8); }
-  const gy = G.in ? 0 : G.up ? office.y : under.w ? under.floor : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; }
+  const gy = G.in ? 0 : G.up ? office.y : under.w ? under.floor : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; const fell = G.vy < -2.5; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; if (fell) sounds.play('land'); }
   me.root.position.copy(G.pos); me.root.rotation.y = G.face; if (G.ride) { me.root.position.y += .17; scooter.visible = true; scooter.position.copy(G.pos); G.lean = (G.lean || 0) + (-(G.turn || 0) * .25 * Math.min(1, G.v / 5) - (G.lean || 0)) * Math.min(1, dt * 5); scooter.rotation.set(0, G.face, G.lean, 'YXZ'); me.root.rotation.set(0, G.face, G.lean, 'YXZ'); } else me.root.rotation.set(0, G.face, 0);
-  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.hands || '');
+  const beat = Math.floor(me.ph / Math.PI - .5); me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.hands || '');
+  if (!G.ride && !G.vy && real > .3 && Math.floor(me.ph / Math.PI - .5) !== beat) sounds.step(G.in || G.up || under.w ? 'floor' : gy - world.land(G.pos.x, G.pos.z) < .5 && world.grass(G.pos.x, G.pos.z) ? 'grass' : 'stone', THREE.MathUtils.smoothstep(G.v, 2.2, 5)); // a foot comes down
 }
 function camera(dt) {
   if (G.up && office.state === 'sit') return office.view(cam);
@@ -424,7 +433,7 @@ export function frame(dt) {
     // Shift makes the trip four times as fast: the car takes several normal steps in one frame, so it still slows down for corners
     if (G.car) { const on = keys.has('ShiftLeft') || keys.has('ShiftRight'); ride.boost += ((on ? 4 : 1) - ride.boost) * Math.min(1, dt * 3); n = Math.ceil(ride.boost - .05); $('fast').classList.toggle('go', on); }
     for (let i = 0; i < n && !r; i++) r = ride.tick(G.car ? dt * ride.boost / n : dt, G.pos, crowd.p, honk);
-    if (r && was === 'coming') { ride.state = 'waiting'; ride.t = 0; if (G.mode === 'phone') phone('trip'); else hint('waiting'); } else if (r && was === 'riding' && !G.busy) arrive(); else if (r && was === 'leaving') ride.gone(); else if (was === 'waiting' && ride.t > 150) ride.leave();
+    if (r && was === 'coming') { ride.state = 'waiting'; ride.t = 0; sounds.play('ding'); if (G.mode === 'phone') phone('trip'); else hint('waiting'); } else if (r && was === 'riding' && !G.busy) arrive(); else if (r && was === 'leaving') ride.gone(); else if (was === 'waiting' && ride.t > 150) ride.leave();
   }
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
   if (G.in || G.mode === 'pause') organ?.tick(1e3);
@@ -432,13 +441,13 @@ export function frame(dt) {
     const p = G.mode === 'title' || G.film ? cam.position : G.pos; if (traffic && !under.deep) traffic.tick(dt, G.mode === 'title' ? { x: cam.position.x, z: cam.position.z } : p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up || under.w ? null : G.pos, folk: crowd.p, ride, honk }); if (G.mode !== 'title') if (!under.deep) crowd?.tick(dt, G.pos, [...place.solid, ...under.solid], (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(G.pos.x - place.halinaAt?.x, G.pos.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
     const kd = Math.hypot(G.pos.x - place.kazimierzAt.x, G.pos.z - place.kazimierzAt.z); if (kd < 90) { const chat = G.talk?.who === 'kazimierz'; kazimierz.tick(dt, 0, chat ? 'talk' : ''); if (!chat) { const q = G.time * 5; place.crank.rotation.x = q; kazimierz.set('RUpperArm', -.55 + Math.sin(q) * .12, kazimierz.drop * .9); kazimierz.set('RForearm', -.95 + Math.cos(q) * .16); } }
     organ.tick(G.mode === 'title' || G.film || G.talk || under.w ? 1e3 : kd);
-    pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
+    pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { sounds.play('page'); store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
     const r = sun.shadow.camera.right, tx = 2 * r / sun.shadow.mapSize.x; tmp.set(-Math.sin(G.yaw) * -r * .45, 0, Math.cos(G.yaw) * r * .45); const cx = p.x + (G.mode === 'title' || G.film ? 0 : tmp.x), cz = p.z + (G.mode === 'title' || G.film ? 0 : tmp.z);
     sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time; if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
   }
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
-  $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!under?.w || !!G.car || chal.solo;
+  hear(dt); $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!under?.w || !!G.car || chal.solo;
   renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
 function loop() { const dt = Math.min(.06, clock.getDelta()); frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop); }
@@ -452,7 +461,7 @@ async function boot() {
     scooter = makeScooter(); scooter.visible = false; scene.add(scooter); me = new Person(src.m013); scene.add(me.root); barFront(); stall(); buildRoom();
     const [sx, sz] = openSpot(S.PLACES.start, 2); place.start = V(sx, world.height(sx, sz), sz); const r = world.route(sx, sz, place.halina.x, place.halina.z), q = r[Math.min(6, r.length - 1)] || [sx + 1, sz]; place.startYaw = Math.atan2(q[0] - sx, q[1] - sz); G.face = G.yaw = place.startYaw;
     pin = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, fog: false, toneMapped: false, map: canvasTex(128, 160, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 62, 54, .7, Math.PI - .7, true); g.lineTo(64, 154); g.closePath(); g.fill(); g.fillStyle = '#d42027'; g.beginPath(); g.arc(64, 62, 45, .72, Math.PI - .72, true); g.lineTo(64, 140); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 60, 17, 0, 7); g.fill(); }) })); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
-    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ);
+    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world);
     under = new Under({ scene, renderer, world, cam, lines: S.LINES, names: Object.fromEntries(S.STATIONS), src: [src.f001, src.m002, src.f005, src.m024], quality });
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid, under); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
@@ -464,5 +473,5 @@ async function boot() {
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

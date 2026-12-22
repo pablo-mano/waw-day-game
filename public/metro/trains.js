@@ -56,6 +56,7 @@ export class Trains {
     }
     this.screens.forEach(s => this.write(s));
   }
+  far(k, u, v) { const [a, c] = k.u ? [u, v] : [v, u], z = (k.u ? k.g.position.x : k.g.position.z), e = Math.max(z - LEN / 2, Math.min(z + LEN / 2, a)); return { d: Math.hypot(a - e, c - this.h.c - k.side * (this.h.half + OFF)), v: k.speed || 0 }; } // metres to the train, and its speed
   // an open doorway close to the spot (u, v), or null
   door(u, v) { for (const k of this.tracks) { if (k.open < .8) continue; const [a, c] = k.u ? [u, v] : [v, u]; if ((c - this.h.c) * k.side < this.h.half - 1.5) continue; for (let i = 0; i < CARS; i++) for (const z of DOORS) if (Math.abs(a - this.mid - this.car(i) - z) < 1.5) return k; } return null; }
   stand(side) { // puts a train at the platform with its doors open, and says where somebody gets off

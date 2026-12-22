@@ -75,6 +75,11 @@ export class Under {
       s.tick(dt, near2, this.cam.position); if (here) { for (const t of s.trains) t.tick(dt); if (s.deep.visible) for (const f of s.folk) if (Math.abs(f.y - this.w.y) < 8 && Math.hypot(f.u - this.w.u, f.v - this.w.v) < 45) f.q.tick(dt, 0, f.sit ? 'sit' : ''); }
     }
   }
+  heard() { // what makes a sound close by
+    const { st: s, u, v, y } = this.w, out = { v: 0, d: 1e3, open: false, stairs: 1e3, street: .5 * Math.max(0, 1 + y / 6) };
+    for (const t of s.trains) if (Math.abs(t.h.y - y) < 4) for (const k of t.tracks) { if (!k.g.visible) continue; const { d, v: sp } = t.far(k, u, v); if (d < out.d) Object.assign(out, { d, v: sp, open: k.open > .05 }); }
+    for (const b of s.belts) { const f = b.l.f, [a, t] = s.on(f, u, v), e = Math.max(0, Math.min(f.run, a)), d = Math.hypot(a - e, t - b.l.t, s.drop(f, e) - y); if (d < out.stairs) out.stairs = d; } return out;
+  }
   // the plan of the level the player is on, for the corner of the screen; c is turned and moved to where the player is
   map(c, z) {
     const { st: s, y, u, v } = this.w, l = this.w.lane, level = l ? (Math.abs(l.f.y0 - y) < Math.abs(l.f.y1 - y) ? l.f.y0 : l.f.y1) : y; c.rotate(-s.plan.a); const R = (a, b, d, e) => c.fillRect((a - u) * z, (b - v) * z, (d - a) * z, (e - b) * z);
