@@ -1,34 +1,33 @@
 // The Royal Route and the cathedral: St Anne's with its bell tower, St John's, Holy Cross and the Staszic Palace.
 import { Kit, rect, circle, grow } from './kit.js';
 
-const TILE = '#8b4a38', COPPER = '#64897a', DARK = '#15120f';
+export const TILE = '#8b4a38', COPPER = '#64897a', DARK = '#15120f', win = (y, h, w, m = {}) => ({ y, h, w, deep: .32, frame: '#e4dfd2', fw: .05, ...m });
 // ---- parts that the churches share; w is a stretch of wall from Kit.side
 // a pointed opening, drawn as a flat face `out` in front of the wall
-function lancet(k, mat, col, w, s, y0, y1, wide, out) {
+export function lancet(k, mat, col, w, s, y0, y1, wide, out) {
   const r = wide / 2, spring = y1 - wide * .85, N = 5, pts = [w.p(s - r, y0, out), w.p(s + r, y0, out)];
   for (let i = 0; i <= N; i++) { const t = i / N; pts.push(w.p(s + r * (1 - t * t), spring + (y1 - spring) * Math.sin(t * Math.PI / 2), out)); }
   for (let i = N - 1; i >= 0; i--) { const t = i / N; pts.push(w.p(s - r * (1 - t * t), spring + (y1 - spring) * Math.sin(t * Math.PI / 2), out)); }
   k.face(mat, col, pts, w.N);
 }
-function arch(k, mat, col, w, s, y0, y1, wide, out) { // the same with a round top
+export function arch(k, mat, col, w, s, y0, y1, wide, out) { // the same with a round top
   const r = wide / 2, pts = [w.p(s - r, y0, out), w.p(s + r, y0, out)]; for (let i = 0; i <= 10; i++) { const f = i / 10 * Math.PI; pts.push(w.p(s + Math.cos(f) * r, y1 - r + Math.sin(f) * r, out)); } k.face(mat, col, pts, w.N);
 }
-function pillar(k, col, w, s, y0, y1, r, out) { // a tall column in front of a wall, with base and capital
+export function pillar(k, col, w, s, y0, y1, r, out) { // a tall column in front of a wall, with base and capital
   const p = w.p(s, 0, out); k.box('stone', col, p[0], y0, p[2], r * 2.9, r * .9, r * 2.9); k.lathe('stone', col, p[0], p[2], [[r * 1.25, y0 + r * .9], [r * 1.25, y0 + r * 1.3], [r, y0 + r * 1.5], [r * .98, y0 + (y1 - y0) * .4], [r * .84, y1 - r * 2], [r * 1.05, y1 - r * 1.4], [r * 1.4, y1 - r * .4]], 14); k.box('stone', col, p[0], y1 - r * .4, p[2], r * 2.9, r * .4, r * 2.9);
 }
-function pediment(k, col, trim, w, s0, s1, y, h, out, back = -.6) {
+export function pediment(k, col, trim, w, s0, s1, y, h, out, back = -.6) {
   const m = (s0 + s1) / 2, D = [w.d[0], 0, w.d[1]]; k.face('stone', col, [w.p(s0, y, out - .35), w.p(s1, y, out - .35), w.p(m, y + h, out - .35)], w.N); k.face('stone', col, [w.p(s0, y, back), w.p(s1, y, back), w.p(m, y + h, back)], w.N.map(q => -q));
   for (const [a, sg] of [[s0, -1], [s1, 1]]) { const lo = [a + sg * .5, y], hi = [m, y + h]; for (const [f0, f1, t0, t1] of [[out, back, .5, .5]]) { k.face('stone', trim, [w.p(lo[0], lo[1] + t0, f0), w.p(hi[0], hi[1] + t1, f0), w.p(hi[0], hi[1] + t1, f1), w.p(lo[0], lo[1] + t0, f1)], [D[0] * sg, 1.5, D[2] * sg]); k.face('stone', trim, [w.p(lo[0], lo[1], f0), w.p(hi[0], hi[1] - .1, f0), w.p(hi[0], hi[1] + t1, f0), w.p(lo[0], lo[1] + t0, f0)], w.N); } }
 }
-function statue(k, col, [u, y, v], h, a = 0) { // a robed figure
+export function statue(k, col, [u, y, v], h, a = 0) { // a robed figure
   const r = h * .16; k.lathe('stone', col, u, v, [[r * 1.25, y], [r * 1.05, y + h * .3], [r * .8, y + h * .55], [r * 1.12, y + h * .74], [r * .4, y + h * .84]], 10); k.ball('stone', col, u, y + h * .91, v, h * .075, h * .09, h * .075, 8);
   k.bar('stone', col, [u, y + h * .74, v], [u + Math.cos(a) * h * .22, y + h * .58, v + Math.sin(a) * h * .22], h * .05, h * .04, 6);
 }
-function helmet(k, u, v, y, r, h, n = 8, a = Math.PI / 8) { // a baroque copper cap with a lantern and a cross
+export function helmet(k, u, v, y, r, h, n = 8, a = Math.PI / 8) { // a baroque copper cap with a lantern and a cross
   const q = (x, t) => [r * x, y + h * t]; k.lathe('bronze', COPPER, u, v, [q(1.2, 0), q(1.2, .03), q(1.02, .06), q(1.04, .14), q(.88, .24), q(.5, .32), q(.42, .34)], n, a, false); k.lathe('bronze', '#40594f', u, v, [q(.32, .34), q(.32, .5)], n, a, false);
   k.lathe('bronze', COPPER, u, v, [q(.52, .5), q(.5, .53), q(.42, .6), q(.16, .68), q(.07, .74), q(.03, .9)], n, a, false); k.ball('bronze', '#c9a64c', u, y + h * .78, v, r * .13, r * .13, r * .13, 8); k.box('bronze', '#c9a64c', u, y + h * .88, v, r * .05, h * .12, r * .05); k.box('bronze', '#c9a64c', u, y + h * .94, v, r * .05, h * .015, r * .4);
 }
-const win = (y, h, w, m = {}) => ({ y, h, w, deep: .32, frame: '#e4dfd2', fw: .05, ...m });
 
 export function anna(world, find) {
   const o = find('anna', -41.5, -968.5, 10.9), Y = 32.2, k = new Kit(-41.8, Y, -969.3, -14), wall = '#dccfb2', trim = '#ece4d2', brick = '#9a5d48', ring = k.ring(o), V = -.3;
