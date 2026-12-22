@@ -3,10 +3,12 @@ import * as THREE from './lib/three.module.min.js';
 import { merge } from './world.js';
 
 export class Metro {
-  constructor(world, lines, stations, spot, canvasTex, solid) {
+  // under: the stations one can walk down to; they have their own entrances
+  constructor(world, lines, stations, spot, canvasTex, solid, under) {
     this.lines = lines; this.at = {}; const std = (c, r = .7, m = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...m });
     const steel = std('#7d868a', .35, { metalness: .6 }), glass = std('#9fc0c8', .06, { transparent: true, opacity: .32 }), roof = std('#39434a', .5), dark = new THREE.MeshBasicMaterial({ color: '#0b0d10' }), lit = new THREE.MeshBasicMaterial({ color: '#f7e9c4' });
     for (const [id, name, x0, z0] of stations) {
+      if (under.get(id)) { this.at[id] = { id, name, ...under.front(id), deep: true }; continue; }
       const [x, z] = spot([x0, z0], 2.6), y = world.height(x, z), g = new THREE.Group(), r = world.nearRoad(x, z, o => o.c < 9); g.position.set(x, y, z); if (r) g.rotation.y = Math.atan2((r.s[0] + r.s[2]) / 2 - x, (r.s[1] + r.s[3]) / 2 - z); world.group.add(g);
       const box = (w, h, d, X, Y, Z, m, sh = true) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(X, Y, Z); b.castShadow = sh; b.receiveShadow = true; g.add(b); return b; };
       box(3.6, .16, 4.4, 0, 2.75, 0, roof); for (const X of [-1.65, 1.65]) { box(.05, 2.5, 4, X, 1.35, 0, glass, false); for (const Z of [-2, 0, 2]) box(.1, 2.7, .1, X, 1.35, Z, steel); } box(3.3, 2.5, .05, 0, 1.35, -2, glass, false);

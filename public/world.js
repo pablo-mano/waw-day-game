@@ -1,6 +1,7 @@
 // The city: terrain, painted ground, buildings, water, bridges, trees, lamps, and the lookups the game needs.
 import * as THREE from './lib/three.module.min.js';
 import { Streets } from './streets.js';
+import { prepareMetro } from './metro/index.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
 
 export const X0 = -5280, Z0 = -2520, W = 7680, D = 5040, S = 20; // keep in step with tools/build_city.py
@@ -25,7 +26,7 @@ export class World {
     names.forEach((n, i) => this[n] = got[i]);
     const pause = () => new Promise(r => setTimeout(r));
     this.pts = Object.fromEntries(this.points.map(p => [p.k, p.p]));
-    prepareLandmarks(this); this.index(); progress(.68); await pause();
+    prepareLandmarks(this); prepareMetro(this); this.index(); progress(.68); await pause();
     this.graph(); progress(.76); await pause();
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); progress(.96); await pause();
@@ -251,9 +252,11 @@ export class World {
   groundMat(map) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: .93 });
     m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;${NOISE}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;${NOISE}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 d=vWp.xz-holeAt.xy; if(dot(d,d)<holeFar){ vec2 q=vec2(d.x*holeAt.z-d.y*holeAt.w,d.x*holeAt.w+d.y*holeAt.z); for(int i=0;i<${this.holes.list.value.length};i++){ vec4 h=holes[i]; if(q.x>h.x&&q.y>h.y&&q.x<h.z&&q.y<h.w) discard; } } } // the stairwells of the metro
         { float d=length(vViewPosition), n=vn(vWp.xz*.35)*.5+vn(vWp.xz*1.7)*.3; float f=vn(vWp.xz*11.)*.6+vn(vWp.xz*31.)*.4;
           float gr=smoothstep(.02,.09,diffuseColor.g-diffuseColor.r*.98);
           diffuseColor.rgb*=.86+.26*n+(f-.5)*mix(.16,.75,gr)*exp(-d*.03);
