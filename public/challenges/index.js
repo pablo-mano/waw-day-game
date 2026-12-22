@@ -3,12 +3,23 @@ import { Pierogi } from './pierogi.js';
 import { Photos } from './photos.js';
 import { Basilisk } from './basilisk.js';
 import { Duck } from './duck.js';
+import { Soup } from './soup.js';
+import { Whistle } from './whistle.js';
+import { Race } from './race.js';
+import { Bench } from './bench.js';
+import { Lost } from './lost.js';
+import { Tour } from './tour.js';
+import { Donut } from './donut.js';
+import { Doves } from './doves.js';
+import { Kompot } from './kompot.js';
+import { Fish } from './fish.js';
 import * as X from './text.js';
 
 const NEAR = 2.9, GONE = 420; // how close one has to stand to talk, and how far away a chosen challenge is given up
 
 export class Challenges {
-  constructor(g) { this.g = g; this.all = [Pierogi, Photos, Basilisk, Duck].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
+  constructor(g) { this.g = g; this.all = [Pierogi, Photos, Basilisk, Duck, Soup, Tour, Donut, Race, Bench, Kompot, Doves, Whistle, Lost, Fish].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
+  get sum() { return this.all.reduce((a, c) => a + this.best(c).stars, 0); }
   best(c) { return this.g.store.get('ch', {})[c.id] || { stars: 0 }; }
   // from the menu: the player is put in front of the person who hands it out
   go(c) { this.stop(); this.going = c; return c.front; }

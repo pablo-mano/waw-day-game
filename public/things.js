@@ -83,8 +83,11 @@ export class Organ { // a little waltz of our own, louder as you come closer
 export class Horn { // two notes at once, like a car's; quieter and duller further away
   constructor(organ) { this.o = organ; this.last = 0; }
   sfx(kind) { // short sounds of the challenges: [pitch, start, length]
-    const c = this.o.c; if (!c || !this.o.on) return; const n = { coin: [[988, 0, .09], [1319, .08, .3]], win: [[523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .39, .5]], end: [[523, 0, .16], [440, .16, .35]], bump: [[110, 0, .18], [82, .05, .25]], bad: [[311, 0, .2], [233, .18, .45]], click: [[2100, 0, .025], [1500, .07, .03]], tick: [[880, 0, .05]] }[kind], t = c.currentTime + .01;
+    const c = this.o.c; if (!c || !this.o.on) return; const n = { coin: [[988, 0, .09], [1319, .08, .3]], win: [[523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .39, .5]], end: [[523, 0, .16], [440, .16, .35]], bump: [[110, 0, .18], [82, .05, .25]], bad: [[311, 0, .2], [233, .18, .45]], click: [[2100, 0, .025], [1500, .07, .03]], tick: [[880, 0, .05]], smash: [[2300, 0, .06], [3100, .04, .09], [1700, .09, .12]], flap: [[150, 0, .05], [170, .07, .05], [150, .14, .05]], splash: [[620, 0, .07], [430, .05, .09], [300, .11, .14]] }[kind], t = c.currentTime + .01;
     for (const [f, s, l] of n) { const o = c.createOscillator(), g = c.createGain(); o.type = f < 200 ? 'square' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + s); g.gain.linearRampToValueAtTime(.12, t + s + .008); g.gain.exponentialRampToValueAtTime(.001, t + s + l); o.connect(g); g.connect(c.destination); o.start(t + s); o.stop(t + s + l + .02); }
+  }
+  note(f, len, v = .5, type = 'triangle') { // one tone, v from 0 to 1
+    const c = this.o.c; if (!c || !this.o.on) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + .005; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2 * v, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + .02);
   }
   // d: metres away, pan: -1 left to 1 right, tone: 0..1, which car
   play(d, pan, tone) {

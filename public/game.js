@@ -145,7 +145,7 @@ function menu(p) {
   if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
   if (p === 'chal') {
-    el('p', '', T('chalD')); for (const c of chal.all) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'), z = document.createElement('i'), n = chal.best(c); h.textContent = t(c.x.name); d.textContent = t(c.x.about); if (n.done) { starred(z, n.stars, n.heart); h.append(z); } b.append(h, d); b.onclick = () => beginChallenge(c); }
+    el('p', '', T('chalD')); el('p', 'sum', T('chalN').replace('{n}', chal.sum).replace('{m}', chal.all.length * 3)); for (const c of chal.all) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'), z = document.createElement('i'), n = chal.best(c); h.textContent = t(c.x.name); d.textContent = t(c.x.about); if (n.done) { starred(z, n.stars, n.heart); h.append(z); } b.append(h, d); b.onclick = () => beginChallenge(c); }
     if (chal.on && inGame) { const b = el('button', 'go', T('quit')); b.onclick = () => { chal.stop(); resume(); }; }
   }
   if (p === 'report') reportForm(pane, T, lang, () => ({ step: G.started ? step().id : 'title', x: G.pos.x, z: G.pos.z, graphics: quality, screen: `${innerWidth}x${innerHeight}`, browser: navigator.userAgent }), () => { if ($('menu').dataset.p === 'report') menu('report'); });
@@ -194,6 +194,10 @@ function result({ stars, title, text, note, heart, picture, more = [], again, th
 }
 function gauge(label, value, k, col) { // the bar at the top: how hot, how much time
   show('gauge', !!label); if (!label) return; $('gT').textContent = t(label); $('gV').textContent = value; $('gB').style.width = Math.max(0, Math.min(1, k)) * 100 + '%'; $('gB').style.background = col;
+}
+function pads(list, dots = []) { // the coloured keys of the musical bench, and how much of the phrase has been played
+  show('pads', !!list); if (!list) return; $('pads').firstElementChild.replaceChildren(...dots.map(d => { const i = document.createElement('i'); i.className = d ? 'on' : ''; return i; }));
+  $('pads').lastElementChild.replaceChildren(...list.map(n => { const d = document.createElement('div'), k = document.createElement('kbd'); k.textContent = n.key; d.style.setProperty('--c', n.col); d.className = n.on ? 'on' : ''; d.append(k, n.name); return d; }));
 }
 function endFilm() { G.film = null; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
 function stage(on) { // the city, the bar or the metro carriage: only one is shown
@@ -427,7 +431,7 @@ async function boot() {
     oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ);
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
-    chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k),
+    chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     leave(place.start); bar(1);
     G.mode = 'title'; show('load', false); show('title'); menu('main'); $('nav').firstChild.focus({ preventScroll: true }); loop();

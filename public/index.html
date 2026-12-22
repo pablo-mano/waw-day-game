@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Waw-Day</title>
-<meta name="claude:search" content="A browser game set in a 3D Warsaw built from open map data. The player walks and rides a scooter from Warszawa Centralna to a closed milk bar in Powiśle, then chases the pages of a recipe book through the Old Town. Scooters stand around the city to ride and leave anywhere, the metro runs between real stations, and a phone orders a car. A side quest leads to the 4th floor of the Snowflake office for a coffee. Four challenges give stars: a pierogi delivery, a photo hunt, a basilisk and the Golden Duck. There are objectives, a minimap and conversations. Late afternoon light, blue street-sign interface, English and Polish.">
+<meta name="claude:search" content="A browser game set in a 3D Warsaw built from open map data. The player walks and rides a scooter from Warszawa Centralna to a closed milk bar in Powiśle, then chases the pages of a recipe book through the Old Town. Scooters stand around the city to ride and leave anywhere, the metro runs between real stations, and a phone orders a car. A side quest leads to the 4th floor of the Snowflake office for a coffee. Fourteen challenges give stars, among them a pierogi delivery, a photo hunt, a basilisk and the Golden Duck. There are objectives, a minimap and conversations. Late afternoon light, blue street-sign interface, English and Polish.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Take over your grandparents’ milk bar in a 3D Warsaw. Walk, ride a scooter, take the metro or order a Böber. Free, in your browser.">
 <meta name="theme-color" content="#0a2b5e">
@@ -86,6 +86,8 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 .stars{font-style:normal;color:#ffc93c;letter-spacing:.06em;margin-left:10px;white-space:nowrap}.chap:hover .stars{color:#a86a00}#wS{display:block;margin:0 0 10px;font-size:44px;line-height:1;color:#d98a00}#wN{color:#6a5f4c}#wP canvas{display:block;width:100%;height:auto;margin:0 0 14px;box-shadow:0 2px 12px #0005}#wB{display:flex;flex-wrap:wrap;gap:10px}
 #lens{position:absolute;transition:none}#lens i{position:absolute;top:9vh;height:67vh;aspect-ratio:1120/730;left:50%;transform:translateX(-50%);border:2px solid #fffc;border-radius:4px;box-shadow:0 0 0 100vmax #0007;background:linear-gradient(#fff6,#fff6) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 66.6%/100% 1px no-repeat}#lens .pill{left:50%;bottom:64px;transform:translateX(-50%);font-weight:600;white-space:nowrap}#lS{color:#ffc93c}
 #gauge{top:22px;left:50%;transform:translateX(-50%);width:260px;padding:8px 16px 12px;font-weight:600}#gauge>div:first-child{display:flex;justify-content:space-between}#gV{font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}#gauge>div:last-child{height:8px;margin-top:5px;border-radius:4px;background:#ffffff2e;overflow:hidden}#gB{height:100%}
+#pane{max-height:calc(100vh - 215px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}#pane .sum{color:#ffc93c;font-weight:600}
+#pads{left:50%;bottom:120px;transform:translateX(-50%);padding:10px 16px 14px;text-align:center}#pads>div:first-child{height:14px;margin-bottom:8px}#pads i{display:inline-block;width:10px;height:10px;margin:0 3px;border-radius:50%;background:#ffffff40}#pads i.on{background:#ffc93c}#pads>div:last-child{display:flex;gap:8px}#pads>div:last-child>div{width:62px;padding:8px 0 6px;border-radius:7px;border-bottom:6px solid var(--c);background:#ffffff1f;font-weight:600}#pads>div>div.on{background:var(--c);color:#16181c}#pads kbd{display:block;margin:0 auto 4px}
 @media(max-width:760px){#menu{grid-template-columns:minmax(0,1fr)}#sub{width:calc(100vw - 32px);bottom:270px}}
 @media(prefers-reduced-motion:reduce){.lay,.pill,#fT{transition:none}}
 </style>
@@ -98,6 +100,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
   <div id="lens" class="lay"><i></i><div class="pill on"><span id="lS"></span> <span id="lW"></span></div></div>
   <div id="obj"><div id="oT"></div><div id="oM"></div></div>
   <div id="hint" class="pill"></div>
+  <div id="pads" class="pill"><div></div><div></div></div>
   <div id="gauge" class="pill"><div><span id="gT"></span><span id="gV"></span></div><div><div id="gB"></div></div></div>
   <div id="map"><canvas id="mini" width="480" height="330"></canvas><div id="mapT"><span id="street"></span><span id="dist"></span></div></div>
   <div id="key" class="pill"><kbd id="kK">E</kbd> <span id="kT"></span></div>
