@@ -75,12 +75,12 @@ async function createTables() {
 
 // plain text only, so nothing a player writes can become a link or markup of ours; a report whose email fails is still in the database
 async function email(id, { kind, title, message, lang, context: c }) {
-  const { RESEND_API_KEY: key, REPORT_EMAIL_TO: to, REPORT_EMAIL_FROM: from, VERCEL_ENV: env = 'development' } = process.env; if (!key || !to || !from) return;
+  const { RESEND_API_KEY: key, REPORT_EMAIL_TO: to, RESEND_EMAIL_DOMAIN: domain, VERCEL_ENV: env = 'development' } = process.env; if (!key || !to || !domain) return;
   const first = [...message.replace(/\s+/g, ' ')], what = title || first.slice(0, 60).join('') + (first.length > 60 ? '…' : ''), name = kind === 'mission' ? 'Propozycja misji' : 'Błąd';
   const facts = [['Zadanie', c.step], ['Miejsce na mapie', c.x === undefined || c.z === undefined ? '' : `x ${c.x}, z ${c.z}`], ['Grafika', ['niska', 'średnia', 'wysoka'][c.graphics]], ['Okno', c.screen], ['Przeglądarka', c.browser], ['Język gry', lang]].filter(f => f[1]).map(f => f.join(': '));
   const text = [`${name} nr ${id}${env === 'production' ? '' : ` (${env})`}`, title, message, '--\nTekst powyżej napisał gracz. Uważaj na linki.', facts.join('\n'), 'Wszystkie zgłoszenia: https://vercel.com/pawel-6528s-projects/waw-day/stores (waw-day-reports, Data Editor, tabela reports)'].filter(Boolean).join('\n\n');
   try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `waw-report-${env}-${id}` }, body: JSON.stringify({ from, to: [to], subject: `[Waw-Day${env === 'production' ? '' : ' ' + env}] ${name}: ${what}`, text }) });
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `waw-report-${env}-${id}` }, body: JSON.stringify({ from: `Waw-Day <zgloszenia@${domain}>`, to: [to], subject: `[Waw-Day${env === 'production' ? '' : ' ' + env}] ${name}: ${what}`, text }) });
     if (!r.ok) console.error('report', id, 'not emailed', r.status);
   } catch (e) { console.error('report', id, 'not emailed', e.name); }
 }
