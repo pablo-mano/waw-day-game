@@ -20,6 +20,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js`, `route.js`, `walls.js`, `wola.js` and `rondo.js` the landmarks, `wallmap.js` the outline of the old town walls, `index.js` says which map blocks each one replaces
 - `public/actors.js`: people, cars, trams, scooter
 - `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
+- `public/sound.js`: the sounds of the city: steps, birds, wind, the river, cars, trams, the scooter, the metro, doors and paper. All are made in code, there are no recordings. `LOUD` at the top sets how loud they are together
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
 - `public/challenges`: the challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
