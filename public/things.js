@@ -22,7 +22,10 @@ export class Scooters {
   near(x, z, r = 2) { let b = -1; this.at.forEach((s, i) => { const d = Math.hypot(s.x - x, s.z - z); if (!s.gone && d < r) { r = d; b = i; } }); return b; }
   take(i) { this.held = i; this.at[i].gone = true; this.set(i); }
   drop(x, z, a, y) { const s = this.at[this.held]; if (!s) return; Object.assign(s, { x, z, a, y, gone: false, m: true }); this.set(this.held); this.held = -1; }
-  moved() { const o = {}; this.at.forEach((s, i) => { if (s.m && !s.gone) o[i] = [+s.x.toFixed(1), +s.z.toFixed(1), +s.a.toFixed(2), +s.y.toFixed(1)]; }); return o; }
+  // one more, for a challenge; its number comes after all the others, and where it was left is not kept
+  add(x, z, a) { const p = { x, y: this.w.land(x, z), z }; this.w.collide(p, .5); this.at.push({ x: p.x, z: p.z, a, home: [p.x, p.z, a], extra: true }); const old = this.mesh, m = new THREE.InstancedMesh(old.geometry, old.material, this.at.length); m.castShadow = true; m.frustumCulled = false; this.w.group.add(m); old.removeFromParent(); old.dispose(); this.mesh = m; this.at.forEach((_, i) => this.set(i)); return this.at.length - 1; }
+  bring(i) { const s = this.at[i], [x, z, a] = s.home; Object.assign(s, { x, z, a, y: undefined, gone: false }); this.set(i); } // back to its place
+  moved() { const o = {}; this.at.forEach((s, i) => { if (s.m && !s.gone && !s.extra) o[i] = [+s.x.toFixed(1), +s.z.toFixed(1), +s.a.toFixed(2), +s.y.toFixed(1)]; }); return o; }
 }
 
 export class Pages {
@@ -79,6 +82,10 @@ export class Organ { // a little waltz of our own, louder as you come closer
 
 export class Horn { // two notes at once, like a car's; quieter and duller further away
   constructor(organ) { this.o = organ; this.last = 0; }
+  sfx(kind) { // short sounds of the challenges: [pitch, start, length]
+    const c = this.o.c; if (!c || !this.o.on) return; const n = { coin: [[988, 0, .09], [1319, .08, .3]], win: [[523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .39, .5]], end: [[523, 0, .16], [440, .16, .35]], bump: [[110, 0, .18], [82, .05, .25]], bad: [[311, 0, .2], [233, .18, .45]], click: [[2100, 0, .025], [1500, .07, .03]], tick: [[880, 0, .05]] }[kind], t = c.currentTime + .01;
+    for (const [f, s, l] of n) { const o = c.createOscillator(), g = c.createGain(); o.type = f < 200 ? 'square' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + s); g.gain.linearRampToValueAtTime(.12, t + s + .008); g.gain.exponentialRampToValueAtTime(.001, t + s + l); o.connect(g); g.connect(c.destination); o.start(t + s); o.stop(t + s + l + .02); }
+  }
   // d: metres away, pan: -1 left to 1 right, tone: 0..1, which car
   play(d, pan, tone) {
     const c = this.o.c; if (!c || !this.o.on || d > 90) return; const t = c.currentTime + .01; if (t - this.last < .22) return; this.last = t;

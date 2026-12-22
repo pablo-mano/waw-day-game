@@ -2,6 +2,8 @@
 
 A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centralna to a closed milk bar in Powiśle. Chapter 2 is a chase after a scattered recipe book in the Old Town. You can walk, ride the scooters parked around the city, take the metro (14 stations), or order a car with the Böber app (key T). A side quest leads to the 4th floor of the Snowflake office at Kasprzaka 4, for a coffee with Paweł Manowiecki.
 
+Four challenges can be played in any order from the menu or by walking up to whoever hands them out: a pierogi delivery by scooter before the bag goes cold, a photo hunt with riddles, the basilisk of the Old Town, and the Golden Duck’s hundred ducats. Each gives up to three stars, kept in the browser.
+
 ## Run it
 
 The game is a static site with no build step. Serve the `public` folder and open it on a computer with a keyboard and mouse:
@@ -20,6 +22,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
+- `public/challenges`: the four challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
