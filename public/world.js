@@ -2,6 +2,8 @@
 import * as THREE from './lib/three.module.min.js';
 import { Streets } from './streets.js';
 import { prepareMetro } from './metro/index.js';
+import { Ways } from './ways.js';
+import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
 
 export const X0 = -5280, Z0 = -2520, W = 7680, D = 5040, S = 20; // keep in step with tools/build_city.py
@@ -12,11 +14,14 @@ export const RW = [14, 14, 11, 9.5, 8, 6.5, 6, 5.5, 4, 6, 2.4, 1.8, 2.2, 2.4, 3,
 export const DRIVE = c => c >= 2 && c <= 6;
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+// the height of a flat piece of ground, given three corners [x, z, y]
+const plane = ([a, p, q], x, z) => { const d = (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]), u = ((x - a[0]) * (q[1] - a[1]) - (z - a[1]) * (q[0] - a[0])) / d, v = ((p[0] - a[0]) * (z - a[1]) - (p[1] - a[1]) * (x - a[0])) / d; return a[2] + (p[2] - a[2]) * u + (q[2] - a[2]) * v; };
+
 export class World {
   constructor() { this.group = new THREE.Group(); this.near = new Map(); this.uniforms = { time: { value: 0 } }; }
 
   async load(progress) {
-    const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points'];
+    const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points', 'wz'];
     let done = 0;
     const got = await Promise.all(names.map(async n => {
       const r = await fetch(`./data/${n}.json`);
@@ -26,23 +31,28 @@ export class World {
     names.forEach((n, i) => this[n] = got[i]);
     const pause = () => new Promise(r => setTimeout(r));
     this.pts = Object.fromEntries(this.points.map(p => [p.k, p.p]));
-    prepareLandmarks(this); prepareMetro(this); this.index(); progress(.68); await pause();
+    prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); prepareMetro(this); this.index(); progress(.68); await pause();
     this.graph(); progress(.76); await pause();
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); progress(.96); await pause();
     this.landmarks = buildLandmarks(this); progress(.98); await pause();
-    this.water(); this.buildBridges(); this.plants(); progress(1);
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); this.plants(); progress(1);
   }
 
   // ---------- lookups ----------
   h(i, j) { return this.terrain[Math.min(NZV - 1, Math.max(0, j))][Math.min(NXV - 1, Math.max(0, i))] / 10; }
   land(x, z) {
+    const low = this.ways?.low(x, z); if (low !== null && low !== undefined) return low; // a road in a cutting
+    return this.hill(x, z);
+  }
+  hill(x, z) {
     const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
     const p = this.h(i, j), q = this.h(i + 1, j), r = this.h(i, j + 1), s = this.h(i + 1, j + 1);
     return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b);
   }
   // height to stand on; y is where the walker is now, so that one can go over a bridge or under it
   height(x, z, y = -1e9) {
+    const under = this.ways?.find(x, z, y); if (under) return under.floor;
     let g = this.land(x, z);
     for (const s of this.brGrid.get(this.key(x, z)) || []) {
       const dx = s[3] - s[0], dz = s[5] - s[2], L = dx * dx + dz * dz || 1;
@@ -78,7 +88,7 @@ export class World {
     for (const o of this.buildings) { const b = box(o.r, 2, o); chunked(o, 'b', 2); if (!(o.m > 2.2)) this.put(this.bGrid, b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1, o); }
     for (const o of this.areas) { box(o.p[0], 2, o); chunked(o, 'a', 1); }
     for (const o of this.roads) {
-      box(o.p, 2, o); if (!o.b) chunked(o, 'r', 10);
+      box(o.p, 2, o); if (o.u) continue; if (!o.b) chunked(o, 'r', 10);
       if (o.c < 10 || o.c === 20) for (let i = 0; i + 3 < o.p.length; i += 2) {
         const s = [o.p[i] / 10, o.p[i + 1] / 10, o.p[i + 2] / 10, o.p[i + 3] / 10, o];
         this.put(this.rGrid, Math.min(s[0], s[2]) - 8, Math.min(s[1], s[3]) - 8, Math.max(s[0], s[2]) + 8, Math.max(s[1], s[3]) + 8, s);
@@ -86,7 +96,7 @@ export class World {
     }
     for (const o of this.bridges) for (let i = 0; i + 5 < o.p.length; i += 3) {
       const s = o.p.slice(i, i + 6).map(v => v / 10); s.push(o.w);
-      this.put(this.brGrid, Math.min(s[0], s[3]) - 8, Math.min(s[2], s[5]) - 8, Math.max(s[0], s[3]) + 8, Math.max(s[2], s[5]) + 8, s);
+      const m = Math.max(8, o.w / 2); this.put(this.brGrid, Math.min(s[0], s[3]) - m, Math.min(s[2], s[5]) - m, Math.max(s[0], s[3]) + m, Math.max(s[2], s[5]) + m, s);
     }
     const c = this.pts.crossing;
     for (let i = 0; i < c.length; i += 2) {
@@ -106,7 +116,9 @@ export class World {
     }
     return best;
   }
-  inside(x, z) {
+  // y, if given: how high one stands, for places under the houses
+  inside(x, z, y) {
+    if (y !== undefined && this.ways.find(x, z, y)) return null;
     for (const o of this.bGrid.get(this.key(x, z)) || []) {
       const b = o.box; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
       if (pip(o.r, x, z) && !(o.o || []).some(h => pip(h, x, z))) return o;
@@ -135,9 +147,10 @@ export class World {
   }
   // pushes a circle out of the walls
   collide(p, rad) {
+    if (this.ways.keep(p, rad)) return;
     for (let k = 0; k < 2; k++) for (const o of this.bGrid.get(this.key(p.x, p.z)) || []) {
       const b = o.box; if (p.x < b[0] - rad || p.x > b[2] + rad || p.z < b[1] - rad || p.z > b[3] + rad) continue;
-      if (p.y > o.y + o.h) continue;
+      if (p.y > o.y + o.h || p.y < o.from) continue;
       for (const r of [o.r, ...(o.o || [])]) for (let i = 0, n = r.length; i < n; i += 2) {
         const ax = r[i] / 10, az = r[i + 1] / 10, bx = r[(i + 2) % n] / 10, bz = r[(i + 3) % n] / 10, dx = bx - ax, dz = bz - az;
         const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
@@ -146,6 +159,9 @@ export class World {
       }
     }
   }
+
+  // is there something solid at this point, for the camera of somebody at y0
+  shut(x, y, z, y0) { return this.ways.shut(x, y, z, y0) ?? ((this.inside(x, z)?.h ?? -1) + y0 > y || this.land(x, z) > y - .25); }
 
   // ---------- route finding ----------
   graph() {
@@ -159,8 +175,8 @@ export class World {
   // oneway: keep to the direction of one-way streets
   net(use, cost, oneway = false) {
     const id = new Map(), nx = [], nz = [], adj = [], back = [], cls = [];
-    const node = (x, z, c) => { const k = (x + 30000) * 100000 + z + 30000; let n = id.get(k); if (n === undefined) { id.set(k, n = nx.length); nx.push(x / 10); nz.push(z / 10); adj.push([]); back.push([]); cls.push(c); } cls[n] = Math.min(cls[n], c); return n; };
-    for (const o of this.roads) if (use(o)) { const f = cost(o.c); for (let i = 0; i + 3 < o.p.length; i += 2) { const a = node(o.p[i], o.p[i + 1], o.c), b = node(o.p[i + 2], o.p[i + 3], o.c), l = Math.hypot(nx[a] - nx[b], nz[a] - nz[b]) * f; if (!oneway || o.d !== -1) { adj[a].push(b, l); back[b].push(a, l); } if (!oneway || o.d !== 1) { adj[b].push(a, l); back[a].push(b, l); } } }
+    const deep = new Set(), shallow = new Set(), node = (x, z, c) => { const k = (x + 30000) * 100000 + z + 30000; let n = id.get(k); if (n === undefined) { id.set(k, n = nx.length); nx.push(x / 10); nz.push(z / 10); adj.push([]); back.push([]); cls.push(c); } cls[n] = Math.min(cls[n], c); return n; };
+    for (const o of this.roads) if (use(o)) { const f = cost(o.c); for (let i = 0; i + 3 < o.p.length; i += 2) { const a = node(o.p[i], o.p[i + 1], o.c), b = node(o.p[i + 2], o.p[i + 3], o.c), l = Math.hypot(nx[a] - nx[b], nz[a] - nz[b]) * f; if (!oneway || o.d !== -1) { adj[a].push(b, l); back[b].push(a, l); } if (!oneway || o.d !== 1) { adj[b].push(a, l); back[a].push(b, l); } if (o.u) { deep.add(a); deep.add(b); } else shallow.add(a).add(b); } }
     // keep only the biggest connected piece
     const spread = (s, seen, ...links) => { const list = [s]; seen[s] = 1; for (let i = 0; i < list.length; i++) for (const l of links) for (let k = 0, a = l[list[i]]; k < a.length; k += 2) if (!seen[a[k]]) { seen[a[k]] = 1; list.push(a[k]); } return list; };
     const seen = new Uint8Array(nx.length); let keep = [];
@@ -168,7 +184,7 @@ export class World {
     // with one-way streets, of that only the part where a car can get from every point to every other
     if (oneway) for (let i = 0; i < keep.length; i++) { const s = keep[i * 7919 % keep.length], to = new Uint8Array(nx.length); spread(s, to, back); const l = spread(s, new Uint8Array(nx.length), adj).filter(n => to[n]); if (l.length > keep.length / 2) { keep = l; break; } }
     keep.sort((a, b) => a - b);
-    const grid = new Map(); for (const i of keep) this.put(grid, nx[i], nz[i], nx[i], nz[i], i);
+    const grid = new Map(); for (const i of keep) if (!deep.has(i) || shallow.has(i)) this.put(grid, nx[i], nz[i], nx[i], nz[i], i);
     return { nx, nz, adj, cls, grid };
   }
   node(x, z, net = this.walk, ok = null) {
@@ -241,7 +257,7 @@ export class World {
   ground() {
     const px = 4096, k = px / D, cv = Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: px }), g = cv.getContext('2d');
     g.fillStyle = '#aaa294'; g.fillRect(0, 0, cv.width, px);
-    this.paint(g, X0, Z0, k, { a: this.areas, r: this.roads.filter(o => !o.b), b: [], x: [] }, false);
+    this.paint(g, X0, Z0, k, { a: this.areas, r: this.roads.filter(o => !o.b && !o.u), b: [], x: [] }, false);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     this.baseMat = this.groundMat(tex); this.tiles = [];
     const seg = CH / S;
@@ -251,7 +267,9 @@ export class World {
         const x = x0 + a * S, z = z0 + b * S; pos.push(x, this.h(i * seg + a, j * seg + b), z);
         uv.push((x - X0) / W, 1 - (z - Z0) / D); uv1.push(a / seg, 1 - b / seg);
       }
-      const n = seg + 1; for (let b = 0; b < seg; b++) for (let a = 0; a < seg; a++) { const p = a + b * n; idx.push(p, p + n, p + 1, p + 1, p + n, p + n + 1); }
+      const n = seg + 1; for (let b = 0; b < seg; b++) for (let a = 0; a < seg; a++) {
+        const parts = this.ways.square(x0 + a * S, z0 + b * S, S); if (parts) { for (const [r, low] of parts) { const v = pos.length / 3; for (const [x, z] of r) { pos.push(x, low ? plane(low, x, z) : this.hill(x, z), z); uv.push((x - X0) / W, 1 - (z - Z0) / D); uv1.push((x - x0) / CH, 1 - (z - z0) / CH); } for (let q = 1; q + 1 < r.length; q++) idx.push(v, v + q + 1, v + q); } continue; }
+        const p = a + b * n; idx.push(p, p + n, p + 1, p + 1, p + n, p + n + 1); }
       const geo = new THREE.BufferGeometry(); geo.setIndex(idx);
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1, 2));
       geo.computeVertexNormals();
@@ -264,7 +282,7 @@ export class World {
     for (const [ks, c] of [[[0, 1, 2, 3, 4], '#c3d3a4'], [[9], '#8fb9d6']]) { m.fillStyle = c; for (const o of this.areas) if (ks.includes(o.k)) { m.beginPath(); o.p.forEach(T); m.fill('evenodd'); } }
     m.lineCap = m.lineJoin = 'round';
     for (const [t, c, w] of [[o => o.c > 8 && o.c < 16, '#fff', 1.8], [o => o.c === 20 || o.c === 21, '#a79d92', 1.5], [o => o.c < 9, '#c9bfae', o => RW[o.c] + 4], [o => o.c < 9, '#fff', o => RW[o.c] + 2]]) {
-      m.strokeStyle = c; for (const o of this.roads) if (t(o)) { m.lineWidth = (typeof w === 'number' ? w : w(o)) * mk; m.beginPath(); T(o.p); m.stroke(); }
+      m.strokeStyle = c; for (const o of this.roads) if (!o.u && t(o)) { m.lineWidth = (typeof w === 'number' ? w : w(o)) * mk; m.beginPath(); T(o.p); m.stroke(); }
     }
     m.fillStyle = '#cfc3b2'; for (const o of this.buildings) { m.beginPath(); T(o.r); (o.o || []).forEach(T); m.fill('evenodd'); }
     this.map = mc; this.mapK = mk;
@@ -413,10 +431,10 @@ export class World {
     for (const [x, z, w, d] of [[X0 - 5000, 0, 10000, 22000], [7400, 0, 10000, 22000]]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), far); f.rotation.x = -Math.PI / 2; f.position.set(x, x < 0 ? 24 : 5, z); this.group.add(f); }
   }
   buildBridges() {
-    const p = [], n = [], c = [], quad = (a, b, d, e, nn, col) => { for (const q of [a, b, d, a, d, e]) { p.push(...q); n.push(...nn); c.push(...col); } };
+    const p = [], n = [], c = [], quad = (a, b, d, e, nn, col) => { const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]), back = (u[1] * w[2] - u[2] * w[1]) * nn[0] + (u[2] * w[0] - u[0] * w[2]) * nn[1] + (u[0] * w[1] - u[1] * w[0]) * nn[2] < 0; for (const q of back ? [a, d, b, a, e, d] : [a, b, d, a, d, e]) { p.push(...q); n.push(...nn); c.push(...col); } };
     const asph = [.105, .103, .105], side = [.42, .4, .37], rail = [.05, .13, .1], walk = [.5, .47, .42];
     for (const o of this.bridges) {
-      const h = o.w / 2, q = o.p.map(v => v / 10), N = q.length / 3, L = [], R = [];
+      if (o.hide) continue; const h = o.w / 2, q = o.p.map(v => v / 10), N = q.length / 3, L = [], R = [];
       for (let i = 0; i < N; i++) {
         const a = Math.max(0, i - 1) * 3, b = Math.min(N - 1, i + 1) * 3, dx = q[b] - q[a], dz = q[b + 2] - q[a + 2], l = Math.hypot(dx, dz) || 1, ox = -dz / l, oz = dx / l;
         L.push([q[i * 3], q[i * 3 + 1] + .04, q[i * 3 + 2], ox, oz]); R.push(l);
@@ -437,7 +455,7 @@ export class World {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; this.group.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); m.castShadow = m.receiveShadow = true; this.group.add(m);
   }
 
   // ---------- trees and lamps ----------
@@ -496,7 +514,7 @@ export class World {
     if (Math.hypot(x - (this.cx ?? 1e9), z - (this.cz ?? 1e9)) < 40 && far === this.cf) return; Object.assign(this, { cx: x, cz: z, cf: far });
     for (const m of [...this.blocks, ...this.tiles]) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < far; }
   }
-  tick(t, x, z, range) { tickLandmarks(this, x, z); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); if (!this.detail(x, z)) this.grow(x, z, range); }
+  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); if (!this.detail(x, z)) this.grow(x, z, range); }
 }
 
 const NOISE = `
