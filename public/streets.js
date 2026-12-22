@@ -30,7 +30,7 @@ export class Streets {
     const id = new Map(), nx = [], nz = [], adj = [], M = .55; // M: how far people stray from the line
     const node = (x, z) => { const k = x + ',' + z; let n = id.get(k); if (n === undefined) { id.set(k, n = nx.length); nx.push(x / 10); nz.push(z / 10); adj.push([]); } return n; };
     for (const o of this.w.roads) {
-      if (o.x || ![9, 10, 11, 13, 14, 15].includes(o.c)) continue;
+      if (o.x || o.u || ![9, 10, 11, 13, 14, 15].includes(o.c)) continue;
       for (let i = 0; i + 3 < o.p.length; i += 2) {
         const [ax, az, bx, bz] = o.p.slice(i, i + 4).map(v => v / 10), L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / .8)); let ok = true, rail = 0;
         for (let k = 0; k <= n && ok; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (this.onRoad(x, z, M) && !this.zebra(x, z, .6)) ok = false; if (this.onRail(x, z)) rail += L / n; }
@@ -61,6 +61,6 @@ export class Streets {
     for (const e of all) { e.next = (from.get(e.b) || []).filter(q => q.b !== e.a && e.ux * q.ux + e.uz * q.uz > -.75); e.n = e.next.length; }
     // take out the ends that lead nowhere, one after another, so that no car runs out of road
     const dead = all.filter(e => !e.n); for (const e of dead) { e.dead = true; for (const q of into.get(e.a) || []) if (!q.dead && q.next.includes(e) && !--q.n) dead.push(q); }
-    this.grid = new Map(); for (const e of all) { if (e.dead) continue; e.next = e.next.filter(q => !q.dead); if (!e.o.b) push(this.grid, this.w.key(e.x, e.z), e); }
+    this.grid = new Map(); for (const e of all) { if (e.dead) continue; e.next = e.next.filter(q => !q.dead); if (!e.o.b && !e.o.u) push(this.grid, this.w.key(e.x, e.z), e); }
   }
 }

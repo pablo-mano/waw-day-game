@@ -176,7 +176,7 @@ const extrude = (pts, w, bevel = .06) => { const g = new THREE.ExtrudeGeometry(s
 
 export class Traffic {
   constructor(w, scene, nCars = 34) {
-    this.w = w; this.rails = w.roads.filter(o => o.c === 20);
+    this.w = w; this.rails = w.roads.filter(o => o.c === 20 && !o.u);
     const paint = merge([extrude([[-2.15, .32], [2.12, .32], [2.17, .62], [1.95, .84], [1.05, .95], [.5, 1.36], [-1.05, 1.42], [-1.85, .98], [-2.14, .92]], 1.76)]);
     const wheel = (x, z) => { const g = new THREE.CylinderGeometry(.32, .32, .22, 14); g.rotateZ(Math.PI / 2); g.translate(x, .32, z); return g; }, bx = (a, b, c, x, y, z) => { const g = new THREE.BoxGeometry(a, b, c); g.translate(x, y, z); return g; };
     const glass = extrude([[.98, .97], [.48, 1.31], [-1.02, 1.36], [-1.68, .99]], 1.79, .02);
@@ -214,7 +214,7 @@ export class Traffic {
   tick(dt, p, { player = null, folk = [], ride = null, honk = null } = {}) {
     const O = this.O, S = this.w.streets; dt = Math.min(dt, .05);
     const walkers = folk.filter(q => q.root.visible && (q.cross || q.asks)).map(q => ({ x: q.root.position.x, z: q.root.position.z, y: q.root.position.y, asks: q.asks }));
-    const me = player && S.onRoad(player.x, player.z) ? player : null, zebra = !!me && !!S.zebra(me.x, me.z, .8);
+    const me = player && (S.onRoad(player.x, player.z) || this.w.ways.find(player.x, player.z, player.y)?.o.road) ? player : null, zebra = !!me && !!S.zebra(me.x, me.z, .8);
     this.cars.forEach((f, i) => {
       const away = f.x === undefined ? 1e9 : Math.hypot(f.x - p.x, f.z - p.z);
       if (away > 360 && !this.spawnCar(f, p, this.warm ? 130 : 12, 340)) { f.x = undefined; O.position.set(0, -99, 0); O.updateMatrix(); this.a.setMatrixAt(i, O.matrix); this.b.setMatrixAt(i, O.matrix); return; }

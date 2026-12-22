@@ -141,7 +141,7 @@ export class VR {
   aim() {
     const h = this.hands.find(h => h.aim && h.src), { G, world, under } = this.g; this.arc.visible = this.ring.visible = !!h; this.jump = null; if (!h) return; if (G.mode !== 'play' || G.busy || G.car) { h.aim = null; this.arc.visible = this.ring.visible = false; return; }
     const [p, d] = this.ray(h), v = d.multiplyScalar(9.5), a = this.arc.geometry.attributes.position, flat = G.in || G.up || !!under()?.w; let end = null, n = 0;
-    for (let i = 0; i <= 40; i++) { if (!end) { if (i) { p.addScaledVector(v, .05); v.y -= 9.8 * .05; } const y = flat ? G.pos.y : world.height(p.x, p.z, G.pos.y + 1); if (p.y <= y || (!flat && world.inside(p.x, p.z))) { if (p.y <= y) p.y = y; else n = -1; end = p.clone(); } } a.setXYZ(i, p.x, p.y, p.z); }
+    for (let i = 0; i <= 40; i++) { if (!end) { if (i) { p.addScaledVector(v, .05); v.y -= 9.8 * .05; } const y = flat ? G.pos.y : world.height(p.x, p.z, G.pos.y + 1); if (p.y <= y || (!flat && world.inside(p.x, p.z, G.pos.y))) { if (p.y <= y) p.y = y; else n = -1; end = p.clone(); } } a.setXYZ(i, p.x, p.y, p.z); }
     a.needsUpdate = true; if (!end) { this.ring.visible = false; return; } const dx = end.x - G.pos.x, dz = end.z - G.pos.z, far = Math.hypot(dx, dz), ok = !n && far < (flat ? 5 : REACH) && far > .3 && !G.ride && (flat || (this.g.clear(G.pos.x, G.pos.z, end.x, end.z) && world.height(end.x, end.z, G.pos.y) > -.6));
     this.ring.position.copy(end); this.ring.position.y += .04; this.ring.material.color.set(ok ? '#ffd34d' : '#d42027'); this.arc.material.color.set(ok ? '#fff' : '#d42027'); if (ok) this.jump = { a: Math.atan2(dx, dz), d: far };
   }
