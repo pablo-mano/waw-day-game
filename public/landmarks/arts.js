@@ -34,6 +34,7 @@ export function zacheta(world, find) {
   k.block('stone', trim, G, 0, L, 17.4, 18, .3, -9); k.block('stone', wall, G, 0, L, 18, 19.4, .15, -9); k.block('stone', trim, G, -.5, L + .5, 19.4, 19.9, .9, -9);
   k.sign(letters('ARTIBUS', '#6b5a3c', 1024, 128, '600 104px Georgia, serif'), ...G.p(C, 18.7, .18), 9.6, 1.2, G.n);
   pediment(k, wall, trim, G, 0, L, 19.9, 4.3, .9, -9); k.gable('metal', zinc, [(P0 + P1) / 2, 23.6], [(P0 + P1) / 2, 14], L / 2, 19.9, 24.2, 'plaster', wall, .1);
+  k.face('stone', wall, [G.p(-.5, 19.95, .56), G.p(-.5, 20.3, .56), G.p(C, 24.65, .56), G.p(L + .5, 20.3, .56), G.p(L + .5, 19.95, .56)], G.N); // closes the slit under the slopes of the gable
   const fig = (s, h, x = 0, lean = 0) => { const p = G.p(s, 20.45, .62), q = G.p(s + lean, 20.45 + h * .78, .7); k.bar('stone', trim, p, q, h * .17, h * .13, 8); k.ball('stone', trim, q[0], q[1] + h * .13, q[2], h * .09, h * .11, h * .09, 8); if (x) k.bar('stone', trim, q, G.p(s + lean + x, 20.45 + h * .55, .75), .11, .08); }; // the allegory of art in the gable
   fig(C, 3); for (const e of [-1, 1]) { fig(C + e * 1.35, 2.4, e * .7); fig(C + e * 2.7, 1.9, -e * .7, -e * .2); fig(C + e * 4.1, 1.3, e * .6, -e * .5); k.bar('stone', trim, G.p(C + e * 4.4, 20.6, .65), G.p(C + e * 6, 20.55, .65), .2, .1); }
   for (const [u, v] of [[21.4, 22.2], [-19.3, 22.2]]) { k.box('stone', trim, u, S, v, 1.7, .8, 1.5); k.lathe('stone', trim, u, v, [[.35, S + .8], [.7, S + 1.5], [.55, S + 2], [.2, S + 2.3], [.3, S + 2.6], [0, S + 3.1]], 10); }
@@ -47,10 +48,9 @@ export function filharmonia(world, find) {
   const ring = [[-25.5, 35.4], [18, 35.5], [16, -20.4], [15.6, -22.5], [-26.2, -22.4], [-26.2, -8]], S = k.side(ring[1], ring[0]), E = k.side([15.8, -22.4], ring[1]), N = k.side([-26.2, -22.4], [15.6, -22.5]), W = k.side(ring[0], ring[4]);
   const long = win(5.4, 6.6, 2, { trim, sill: trim, tw: .25 }), attic = win(13.6, 1.7, 1.6, { trim }), ground = win(.9, 2.4, 1.6), opt = { mat: 'stone', col: wall, bay: 4, pad: 1.4, min: 6, pier: [1.15, .4, 4.8, 16], pierCol: trim };
   for (const w of [E, N, W]) { k.wall(w, -3, 4.3, [ground], { ...opt, col: base, pier: null }); k.wall(w, 4.3, H, [long, attic], opt); }
-  k.wall(S, 4.3, H, [long, attic], opt); k.block('stone', base, S, 0, 8.6, -3, 4.3, 0, -3); k.block('stone', base, S, 34.3, S.L, -3, 4.3, 0, -3); k.panel('stone', trim, S, 8.6, 34.3, -3, 4.3, -2.9); k.face('stone', trim, [S.p(8.6, 4, 0), S.p(34.3, 4, 0), S.p(34.3, 4, -3), S.p(8.6, 4, -3)], [0, -1, 0]); // the porch under the front
+  k.wall(S, 4.3, H, [long, attic], opt); k.block('stone', base, S, 0, 8.6, -3, 4.3, 0, -3); k.block('stone', base, S, 34.3, S.L, -3, 4.3, 0, -3); k.panel('stone', trim, S, 8.6, 34.3, -3, 4.3, -2.9); k.face('stone', trim, [S.p(8.6, 4.3, 0), S.p(34.3, 4.3, 0), S.p(34.3, 4.3, -3), S.p(8.6, 4.3, -3)], [0, -1, 0]); // the porch under the front
   for (let i = 0; i < 7; i++) { const s = 8.6 + 25.7 * (i + .5) / 7; k.block('bronze', '#4c3b2a', S, s - 1.1, s + 1.1, -1, 3.1, -2.8, -2.9); for (const e of [-.5, .5]) k.panel('glass', DARK, S, s + e - .4, s + e + .4, .4, 2.9, -2.77); if (i) { const q = 8.6 + 25.7 * i / 7; k.block('stone', trim, S, q - .45, q + .45, -3, 4.3, 0, -.9); } }
   const all = [ring[0], ring[1], [15.6, -22.5], [-26.2, -22.4]]; k.cornice('stone', trim, all, [[.3, 4.3, 4.8], [.5, 16, 16.5], [.95, 16.5, 17]]); k.cornice('stone', trim, grow(all, -.1), [[.25, H - .3, H]]); k.cap('metal', '#767c79', all, H - .2);
   k.prism('plaster', wall, rect(-17, -14, 8, 22), H - .2, 22.5); k.hip('metal', '#6d7571', rect(-17.5, -14.5, 8.5, 22.5), 22.5, 25, .4); // the roof of the concert hall
-  k.sign(letters('FILHARMONIA NARODOWA', '#5b4a30', 2048, 128, '600 96px Georgia, serif'), ...S.p(S.L / 2, 17.75, .1), 17, 1.06, S.n);
   return k.build(world.group), k;
 }
