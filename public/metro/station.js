@@ -8,7 +8,7 @@ const BODY = .33; // how far the middle of a person stays from a wall
 const PITCH = .4, SPEED = .62; // the length of an escalator's step, and metres a second
 const LOOKS = {
   m1: { wall: 'cream', floor: 'grey', ceil: 'panel', shaft: 'cream', trim: 'navy', bench: 'violet' },
-  m2: { wall: 'basalt', floor: 'granite', ceil: 'panel', shaft: 'milk', trim: 'yellow', bench: 'concrete' },
+  m2: { wall: 'basalt', floor: 'granite', ceil: 'panel', shaft: 'milk', trim: 'accent', bench: 'concrete' },
 };
 
 export class Station {
@@ -227,7 +227,7 @@ export class Station {
   // the way in on the street: parapets round the stairwell and a roof
   entrance(m, f) {
     const P = (s, t, y) => { const p = this.P(f, s, t, 0); p.y = y; return p; }, y = f.y0, o = f.open, W = f.w, k = .2, rim = y + 1, B = (s0, t0, s1, t1, a, b, mat) => m.hull([P(s0, t0, a), P(s1, t0, a), P(s1, t1, a), P(s0, t1, a), P(s0, t0, b), P(s1, t0, b), P(s1, t1, b), P(s0, t1, b)], mat);
-    for (const e of [-1, 1]) { m.face([P(0, e * W, y - f.k * 0 - .3), P(o, e * W, y - f.k * o - .02), P(o, e * W, rim), P(0, e * W, rim)], LOOKS[f.look].wall, P(o / 2, 0, y)); B(0, e * W, o + k, e * (W + k), y - .9, rim, 'pale'); B(-.02, e * (W - .03), o + k + .03, e * (W + k + .03), rim, rim + .06, 'steel'); }
+    for (const e of [-1, 1]) { m.face([P(0, e * (W - .015), y - .3), P(o, e * (W - .015), y - f.k * o - .02), P(o, e * (W - .015), rim), P(0, e * (W - .015), rim)], LOOKS[f.look].wall, P(o / 2, 0, y)); B(0, e * W, o + k, e * (W + k), y - .9, rim, 'pale'); B(-.02, e * (W - .03), o + k + .03, e * (W + k + .03), rim, rim + .06, 'steel'); }
     m.face([P(o, -W, y - f.k * o + f.clear - .02), P(o, W, y - f.k * o + f.clear - .02), P(o, W, rim), P(o, -W, rim)], 'pale', P(0, 0, y)); B(o, -W, o + k, W, y - .9, rim, 'pale'); B(o - .03, -W, o + k + .03, W, rim, rim + .06, 'steel');
     const L = o + .9, st = -.7, post = (s, t, h) => B(s - .07, t - .07, s + .07, t + .07, y - .3, y + h, 'steel');
     if (f.roof === 'flat') { for (const s of [0, o]) for (const e of [-1, 1]) post(s, e * (W + .1), 2.9); B(st, -W - .5, L, W + .5, y + 2.9, y + 3.1, 'dark'); B(st - .02, -W - .5, st + .04, W + .5, y + 2.75, y + 3.25, 'navy'); for (const e of [-1, 1]) m.face([P(.1, e * (W + .1), rim), P(o, e * (W + .1), rim), P(o, e * (W + .1), y + 2.9), P(.1, e * (W + .1), y + 2.9)], 'glass', P(1, 0, y)); }
@@ -236,7 +236,7 @@ export class Station {
         const T = e * out; for (const s of [st + .5, o + .2]) { post(s, e * (W + .1), hi - .35); }
         m.face([P(st, 0, y + lo), P(L, 0, y + lo), P(L, T, y + hi), P(st, T, y + hi)], 'tint', P(0, 0, y + 9)); m.face([P(st, T, y + hi), P(L, T, y + hi), P(L, T, y + 2.4), P(st, T, y + 2.4)], 'tint', P(0, 0, y));
         for (let i = 0; i < fan; i++) { const s = st + (L - st) * i / (fan - 1), r = .035; m.hull([P(s - r, 0, y + lo - .1), P(s + r, 0, y + lo - .1), P(s + r, T, y + hi - .1), P(s - r, T, y + hi - .1), P(s - r, 0, y + lo - .02), P(s + r, 0, y + lo - .02), P(s + r, T, y + hi - .02), P(s - r, T, y + hi - .02)], 'steel'); m.hull([P(s - r, T, y + 2.4), P(s + r, T, y + 2.4), P(s + r, T - e * .06, y + 2.4), P(s - r, T - e * .06, y + 2.4), P(s - r, T, y + hi), P(s + r, T, y + hi), P(s + r, T - e * .06, y + hi), P(s - r, T - e * .06, y + hi)], 'steel'); }
-        B(st, T - .04, L, T + .04, y + hi - .04, y + hi + .05, 'yellow');
+        B(st, T - .04, L, T + .04, y + hi - .04, y + hi + .05, 'accent');
       } B(st, -.09, L, .09, y + lo - .16, y + lo + .02, 'steel'); for (const s of [st + .5, o + .2]) for (const e of [-1, 1]) m.hull([P(s - .05, e * (W + .1), y + hi - .75), P(s + .05, e * (W + .1), y + hi - .75), P(s + .05, e * (W + .1), y + hi - .6), P(s - .05, e * (W + .1), y + hi - .6), P(s - .05, 0, y + lo - .25), P(s + .05, 0, y + lo - .25), P(s + .05, 0, y + lo - .1), P(s - .05, 0, y + lo - .1)], 'steel');
     }
     // the red M and the name

@@ -32,7 +32,7 @@ export class Under {
   front(id) { const s = this.get(id), f = s.flights.find(f => f.id === s.plan.main), p = s.city(...s.at(f, -2.4, 0)); p.y = this.world.height(p.x, p.z); const a = s.city(...s.at(f, 0, 0)); return { p, yaw: Math.atan2(p.x - a.x, p.z - a.z) }; }
 
   make(s) { // builds a station when the player first comes near
-    const m = { ...this.mats, tint: new THREE.MeshStandardMaterial({ color: s.plan.platforms.find(p => p.col)?.col || '#8fb4c8', transparent: true, opacity: .5, roughness: .08, side: THREE.DoubleSide, depthWrite: false }) };
+    const col = s.plan.platforms.find(p => p.col)?.col || '#8fb4c8', m = { ...this.mats, accent: new THREE.MeshStandardMaterial({ color: col, roughness: .35, envMap: this.env }), tint: new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: .5, roughness: .08, side: THREE.DoubleSide, depthWrite: false }) };
     s.build(this.scene, m, { quality: this.quality }); s.folk = this.people(s); s.group.visible = true; s.deep.visible = s.mid.visible = true; this.renderer.compile(s.group, this.cam, this.scene);
   }
   people(s) { // some wait on the platforms, some sit on the benches
