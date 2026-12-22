@@ -8,10 +8,11 @@ process.env.DATABASE_URL = url;
 const { POST } = await import('../api/reports.js'), db = new pg.Client({ connectionString: url });
 const bug = { kind: 'bug', message: 'The tram drives through a wall', lang: 'pl', context: { step: 'keys', x: 12.7, z: -3, graphics: 1, screen: '1920x1080', browser: 'Test', secret: 'no' } };
 const send = (body, { ip = '203.0.113.1', origin = 'https://game.test', type = 'application/json' } = {}) => POST(new Request('https://game.test/api/reports', { method: 'POST', headers: { host: 'game.test', 'content-type': type, 'x-real-ip': ip, ...(origin ? { origin } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
+let mails = [], answer = () => new Response('{}'); globalThis.fetch = async (u, o) => { mails.push({ u, ...o, body: JSON.parse(o.body) }); return answer(); }; // no real emails from the tests
 const rows = async t => (await db.query(`SELECT * FROM ${t}`)).rows;
 
 before(async () => { await db.connect(); await db.query('DROP TABLE IF EXISTS reports, report_limits'); });
-beforeEach(async () => { await db.query('DO $$ BEGIN IF to_regclass(\'reports\') IS NOT NULL THEN TRUNCATE reports, report_limits; END IF; END $$'); });
+beforeEach(async () => { mails = []; answer = () => new Response('{}'); Object.assign(process.env, { RESEND_API_KEY: 'test-key', REPORT_EMAIL_TO: 'owner@example.com', RESEND_EMAIL_DOMAIN: 'example.com', VERCEL_ENV: 'production' }); await db.query('DO $$ BEGIN IF to_regclass(\'reports\') IS NOT NULL THEN TRUNCATE reports, report_limits; END IF; END $$'); });
 after(() => db.end());
 
 test('parallel first reports create the tables and are saved', async () => {
@@ -35,3 +36,13 @@ test('bad requests are refused and save nothing', async () => {
   assert.equal((await send({ ...bug, website: 'spam' })).status, 201); assert.equal((await rows('reports')).length, 0);
 });
 test('control characters do not break saving', async () => { assert.equal((await send({ ...bug, message: 'zero \u0000 byte and \ud800 half' })).status, 201); assert.equal((await rows('reports'))[0].message, 'zero  byte and \ufffd half'); });
+test('each saved report is emailed once, as plain text', async () => {
+  await send({ kind: 'mission', title: 'Złota\nkaczka', message: '<b>Skarb</b> pod zamkiem', lang: 'pl', context: { step: 'keys', x: 0, z: 5, graphics: 0 } }); assert.equal(mails.length, 1); const [m] = mails, [r] = await rows('reports');
+  assert.deepEqual(m.body.to, ['owner@example.com']); assert.equal(m.body.from, 'Waw-Day <zgloszenia@example.com>'); assert.equal(m.body.subject, '[Waw-Day] Propozycja misji: Złota kaczka'); assert.equal(m.body.html, undefined); assert.match(m.body.text, /<b>Skarb<\/b> pod zamkiem/); assert.match(m.body.text, /x 0, z 5/); assert.match(m.body.text, /Grafika: niska/); assert.equal(m.headers['Idempotency-Key'], `waw-report-production-${r.id}`);
+  assert.ok(!JSON.stringify(m.body).includes('203.0.113'));
+});
+test('a report is saved also when the email fails or is not set up', async () => {
+  answer = () => { throw new Error('down'); }; assert.equal((await send(bug)).status, 201); answer = () => new Response('', { status: 500 }); assert.equal((await send(bug)).status, 201);
+  delete process.env.RESEND_API_KEY; mails = []; assert.equal((await send(bug)).status, 201); assert.equal(mails.length, 0); assert.equal((await rows('reports')).length, 3);
+});
+test('refused reports are not emailed', async () => { await send({ ...bug, message: 'short' }); for (let i = 0; i < 6; i++) await send(bug); assert.equal(mails.length, 5); });

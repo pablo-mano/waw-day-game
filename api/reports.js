@@ -1,6 +1,6 @@
-// Saves bug reports and mission ideas from the game's menu. It only writes: reading happens in the database console.
+// Saves bug reports and mission ideas from the game's menu and sends each one by email. Reading them all happens in the database console.
 import { createHmac } from 'node:crypto';
-import { attachDatabasePool } from '@vercel/functions';
+import { attachDatabasePool, waitUntil } from '@vercel/functions';
 import pg from 'pg';
 
 const MAX_BODY = 16384, PER_HOUR = 5, PER_DAY_ALL = 500; // the last one keeps a flood from filling the free database
@@ -61,16 +61,28 @@ async function save(report, who) {
     await c.query("SELECT pg_advisory_xact_lock(hashtext('waw-reports'))"); // one at a time, so the limits hold
     await c.query("DELETE FROM report_limits WHERE at < now() - interval '1 day'");
     const { rows: [n] } = await c.query("SELECT count(*)::int AS everyone, (count(*) FILTER (WHERE sender = $1 AND at > now() - interval '1 hour'))::int AS mine FROM report_limits", [who]);
-    if (n.mine >= PER_HOUR || n.everyone >= PER_DAY_ALL) { await c.query('ROLLBACK'); return false; }
+    if (n.mine >= PER_HOUR || n.everyone >= PER_DAY_ALL) { await c.query('ROLLBACK'); return null; }
     await c.query('INSERT INTO report_limits (sender) VALUES ($1)', [who]);
-    await c.query('INSERT INTO reports (env, kind, title, message, lang, context) VALUES ($1, $2, $3, $4, $5, $6)', [process.env.VERCEL_ENV || 'development', report.kind, report.title || null, report.message, report.lang, JSON.stringify(report.context)]);
-    await c.query('COMMIT'); return true;
+    const { rows: [{ id }] } = await c.query('INSERT INTO reports (env, kind, title, message, lang, context) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [process.env.VERCEL_ENV || 'development', report.kind, report.title || null, report.message, report.lang, JSON.stringify(report.context)]);
+    await c.query('COMMIT'); return id;
   } catch (e) { await c.query('ROLLBACK').catch(r => { bad = r; }); throw e; } finally { c.release(bad); }
 }
 async function createTables() {
   const c = await db().connect(); let bad;
   try { await c.query('BEGIN'); await c.query("SELECT pg_advisory_xact_lock(hashtext('waw-reports'))"); await c.query(SCHEMA); await c.query('COMMIT'); }
   catch (e) { await c.query('ROLLBACK').catch(r => { bad = r; }); throw e; } finally { c.release(bad); }
+}
+
+// plain text only, so nothing a player writes can become a link or markup of ours; a report whose email fails is still in the database
+async function email(id, { kind, title, message, lang, context: c }) {
+  const { RESEND_API_KEY: key, REPORT_EMAIL_TO: to, RESEND_EMAIL_DOMAIN: domain, VERCEL_ENV: env = 'development' } = process.env; if (!key || !to || !domain) return;
+  const first = [...message.replace(/\s+/g, ' ')], what = title || first.slice(0, 60).join('') + (first.length > 60 ? '…' : ''), name = kind === 'mission' ? 'Propozycja misji' : 'Błąd';
+  const facts = [['Zadanie', c.step], ['Miejsce na mapie', c.x === undefined || c.z === undefined ? '' : `x ${c.x}, z ${c.z}`], ['Grafika', ['niska', 'średnia', 'wysoka'][c.graphics]], ['Okno', c.screen], ['Przeglądarka', c.browser], ['Język gry', lang]].filter(f => f[1]).map(f => f.join(': '));
+  const text = [`${name} nr ${id}${env === 'production' ? '' : ` (${env})`}`, title, message, '--\nTekst powyżej napisał gracz. Uważaj na linki.', facts.join('\n'), 'Wszystkie zgłoszenia: https://vercel.com/pawel-6528s-projects/waw-day/stores (waw-day-reports, Data Editor, tabela reports)'].filter(Boolean).join('\n\n');
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `waw-report-${env}-${id}` }, body: JSON.stringify({ from: `Waw-Day <zgloszenia@${domain}>`, to: [to], subject: `[Waw-Day${env === 'production' ? '' : ' ' + env}] ${name}: ${what}`, text }) });
+    if (!r.ok) console.error('report', id, 'not emailed', r.status);
+  } catch (e) { console.error('report', id, 'not emailed', e.name); }
 }
 
 export async function POST(request) {
@@ -85,6 +97,7 @@ export async function POST(request) {
   const report = { kind, title, message, lang: data.lang === 'pl' ? 'pl' : 'en', context: context(data.context) }, who = sender(request);
   try {
     let saved; try { saved = await save(report, who); } catch (e) { if (e.code !== '42P01') throw e; await createTables(); saved = await save(report, who); } // 42P01: the tables are not there yet
-    return saved ? reply(201) : reply(429, 'limit');
+    if (saved === null) return reply(429, 'limit');
+    waitUntil(email(saved, report)); return reply(201); // the player does not wait for the email
   } catch (e) { console.error('report not saved', e.code || e.name); return reply(503, 'unavailable'); } // the text itself stays out of the logs
 }

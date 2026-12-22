@@ -37,6 +37,8 @@ To read them, open the database in Vercel and use its Query page:
 
 Nothing public can read them. Reports from preview deployments go to the same database with `env = 'preview'`. One address can send 5 an hour, and all players together 500 a day. The text comes from strangers, so treat it as plain text wherever you show it.
 
+Each new report is also emailed through Resend. That needs three environment variables in Vercel: `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`, which the Resend integration sets, and `REPORT_EMAIL_TO`, the address that gets the reports. Without them reports are only saved. The free Resend plan sends 100 emails a day; reports above that are still in the database.
+
 With the plain Python server above the form shows an error, because there is no function behind it. Test the function against an empty Postgres:
 
     npm install
