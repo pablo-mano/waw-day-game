@@ -192,7 +192,8 @@ export class VR {
     const { renderer, scene, world, sky, sun, G } = this.g; if (!this.head) return; this.place(dt); this.aim(); this.boards(dt); const l = LEVELS[this.level], out = sky.visible && world.group.visible, fog = scene.fog.density;
     if (world.group.visible) this.ground(); if (fog > 0) scene.fog.density = Math.max(fog, l.fog); const was = sky.visible; sky.visible = false; scene.background = out ? this.cube : null;
     // the sun hardly moves, so its shadows are drawn again only when they have to be
-    this.n = (this.n || 0) + 1; const p = sun.position; if (this.n % 5 === 0 || p.x !== this.sx || p.z !== this.sz || p.y !== this.sy) { this.sx = p.x; this.sy = p.y; this.sz = p.z; renderer.shadowMap.needsUpdate = true; }
+    this.n = (this.n || 0) + 1; this.shone ??= { p: V(1e9), t: V() }; const o = this.shone, moved = sun.position.distanceTo(o.p);
+    if (moved > .8 || this.n % 5 === 0) { o.p.copy(sun.position); o.t.copy(sun.target.position); renderer.shadowMap.needsUpdate = true; } else if (moved) { sun.position.copy(o.p); sun.target.position.copy(o.t); } // under the ground the light follows every step
     renderer.render(scene, this.eye); sky.visible = was; scene.background = null; scene.fog.density = fog; this.pace(dt, G);
   }
   pace(dt, G) { // too slow for a while: draw less, and remember it for the next time
