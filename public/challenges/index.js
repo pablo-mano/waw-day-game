@@ -1,11 +1,12 @@
 // The challenges around the city: one at a time, each with somebody who hands it out, its own rules and up to three stars.
 import { Pierogi } from './pierogi.js';
+import { Photos } from './photos.js';
 import * as X from './text.js';
 
 const NEAR = 2.9, GONE = 420; // how close one has to stand to talk, and how far away a chosen challenge is given up
 
 export class Challenges {
-  constructor(g) { this.g = g; this.all = [Pierogi].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
+  constructor(g) { this.g = g; this.all = [Pierogi, Photos].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
   best(c) { return this.g.store.get('ch', {})[c.id] || { stars: 0 }; }
   // from the menu: the player is put in front of the person who hands it out
   go(c) { this.stop(); this.going = c; return c.front; }
@@ -31,6 +32,9 @@ export class Challenges {
     if (this.going && Math.hypot(this.going.giver.p.x - p.x, this.going.giver.p.z - p.z) > GONE) { this.going = null; this.g.objective(); }
     if (this.on && playing) this.on.tick(dt, p);
   }
+  lower() { this.on?.lens?.(false); } // puts the camera away
+  zoom(d) { this.on?.zoom?.(d); }
+  drawn(canvas) { this.on?.drawn?.(canvas); }
   key(code) { return !!this.on?.key?.(code); }
 }
 export { X as words };
