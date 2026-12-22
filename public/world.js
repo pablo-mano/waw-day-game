@@ -112,6 +112,26 @@ export class World {
     }
     return null;
   }
+  chunk(x, z) { return this.chunks[Math.floor((x - X0) / CH) + Math.floor((z - Z0) / CH) * NX]; }
+  // is there grass underfoot: a park or a lawn, but not the road or path across it
+  grass(x, z) {
+    const c = this.chunk(x, z); if (!c || !c.a.some(o => o.k < 5 && x > o.box[0] && x < o.box[2] && z > o.box[1] && z < o.box[3] && o.p.reduce((n, r) => n ^ pip(r, x, z), 0))) return false;
+    return !this.nearHard(c, x, z);
+  }
+  nearHard(c, x, z) {
+    for (const o of c.r) {
+      if (o.c > 15) continue; const w = RW[o.c] / 2, b = o.box; if (x < b[0] - w || x > b[2] + w || z < b[1] - w || z > b[3] + w) continue;
+      for (let i = 0; i + 3 < o.p.length; i += 2) { const ax = o.p[i] / 10, az = o.p[i + 1] / 10, dx = o.p[i + 2] / 10 - ax, dz = o.p[i + 3] / 10 - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w) return true; }
+    }
+    return false;
+  }
+  // what can be heard here: trees around (0 to 1), metres to the river and to the nearest big street
+  surroundings(x, z) {
+    let n = 0; const T = this.chunk(x, z)?.tree || []; for (let i = 0; i < T.length; i += 2) if (Math.abs(T[i] - x) < 28 && Math.abs(T[i + 1] - z) < 28) n++;
+    let river = 1e9, road = 1e9; for (const r of [0, 15, 30, 50, 80, 120]) { for (let a = 0; a < 6.28 && river > 1e8; a += .524) if (this.land(x + Math.cos(a) * r, z + Math.sin(a) * r) < -.6) river = r; }
+    for (const r of [0, 20, 45, 80]) for (let a = 0; a < 6.28 && road > 1e8; a += .785) { const q = this.nearRoad(x + Math.cos(a) * r, z + Math.sin(a) * r, o => o.c <= 4); if (q) road = r + q.d; }
+    return { trees: Math.min(1, n / 14), river, road };
+  }
   // pushes a circle out of the walls
   collide(p, rad) {
     for (let k = 0; k < 2; k++) for (const o of this.bGrid.get(this.key(p.x, p.z)) || []) {
