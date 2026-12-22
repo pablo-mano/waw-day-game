@@ -8,7 +8,7 @@ float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`;
 
 // weathering for stone and plaster; blocks > 0 also draws the joints between stone blocks of that height
-function weathered(blocks, roughness = .88) {
+function weathered(blocks, roughness = .88, glow = 0) { // glow: for rooms and tunnels, where lamps light what the sun does not reach
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness });
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
@@ -17,9 +17,9 @@ function weathered(blocks, roughness = .88) {
         float n=vn(p*vec2(.5,.13))*.5+vn(p*vec2(2.3,1.1))*.3+vn(p*9.)*.2; diffuseColor.rgb*=.84+.3*n;
         ${blocks ? `if(abs(vLn.y)<.4){ vec2 q=p/vec2(${(blocks * 2.1).toFixed(2)},${blocks.toFixed(2)}); q.x+=.5*mod(floor(q.y),2.); vec2 w=fwidth(q),e=abs(fract(q)-.5);
           float l=max(smoothstep(.5-.012-w.x,.5,e.x),smoothstep(.5-.025-w.y,.5,e.y))*(1.-smoothstep(.12,.45,w.y));
-          diffuseColor.rgb*=(1.-.2*l)*(1.+(hh(floor(q))-.5)*.13*(1.-smoothstep(.2,.7,w.y))); }` : ''} }`);
+          diffuseColor.rgb*=(1.-.2*l)*(1.+(hh(floor(q))-.5)*.13*(1.-smoothstep(.2,.7,w.y))); }` : ''} }`); if (glow) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.8)*${glow.toFixed(2)};`);
   };
-  m.customProgramCacheKey = () => 'landmark' + blocks; return m;
+  m.customProgramCacheKey = () => 'landmark' + blocks + '/' + glow; return m;
 }
 function tiled() { // clay roof tiles
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
@@ -45,7 +45,7 @@ export const MAT = {
   stone: weathered(.95), plaster: weathered(0), brick: weathered(.16), tile: tiled(),
   metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .45 }),
   bronze: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .4 }),
-  glass: mirror(),
+  glass: mirror(), indoor: weathered(0, .8, .3), tiles: weathered(.6, .6, .3), lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
   lit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .2, emissive: '#ffc98c', emissiveIntensity: .1 }),
 };
 
