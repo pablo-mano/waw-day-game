@@ -5,12 +5,12 @@ import { clone } from './lib/SkeletonUtils.js';
 import { merge, X0, Z0, W, D } from './world.js';
 
 const tl = new THREE.TextureLoader();
-const tex = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+export const texture = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 export async function loadPerson(id) {
   const man = new THREE.LoadingManager(); man.setURLModifier(u => /\.(tga|png|jpg|bmp)$/i.test(u) ? 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' : u);
   const f = await new FBXLoader(man).loadAsync(`./models/${id}.fbx`);
-  const mats = {}; for (const k of ['body', 'head', 'opacity']) mats[k] = Object.assign(new THREE.MeshStandardMaterial({ map: tex(`./models/${id}_${k}.webp`), roughness: .8, ...(k === 'opacity' ? { alphaTest: .4, side: THREE.DoubleSide } : {}) }), { userData: { part: k } });
+  const mats = {}; for (const k of ['body', 'head', 'opacity']) mats[k] = Object.assign(new THREE.MeshStandardMaterial({ map: texture(`./models/${id}_${k}.webp`), roughness: .8, ...(k === 'opacity' ? { alphaTest: .4, side: THREE.DoubleSide } : {}) }), { userData: { part: k } });
   const drop = [];
   f.traverse(o => {
     if (!o.isMesh) return;

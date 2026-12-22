@@ -59,6 +59,6 @@ The map covers 7.7 by 5 km, from the west end of Kasprzaka to Praga. To change t
 
 - Map and buildings: © OpenStreetMap contributors, ODbL, with Microsoft and Esri Community Maps building data, through Overture Maps Foundation. The files in `public/data` are derived from this database and are available under the ODbL.
 - Terrain: Terrain Tiles (Mapzen, Tilezen), produced using Copernicus data and information funded by the European Union, EU-DEM layers.
-- People: Microsoft Rocketbox, MIT.
+- People: Microsoft Rocketbox, MIT. Paweł in the Snowflake office is put together from two of them; `tools/make_pawel.py` (needs `numpy pillow svgelements`) paints the textures, including the Snowflake logo on the shirt, which `OFFICE_LOGO` does not switch off.
 - three.js, MIT. fflate, MIT. Barlow font, SIL OFL 1.1 (in `public/fonts`).
 - Landmark models: made for this project in code, by eye from photographs; no photographs or third-party models are included. The Snowflake logo outline is from Simple Icons, CC0; the logo is a trademark of Snowflake Inc. The Warta and mBank signs are drawn by hand from photographs of the towers; the logos are trademarks of TUiR Warta S.A. and mBank S.A.

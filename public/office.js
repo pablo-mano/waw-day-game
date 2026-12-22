@@ -3,7 +3,7 @@
 // so from in here the windows look out on the real city.
 import * as THREE from './lib/three.module.min.js';
 import { merge } from './world.js';
-import { Person } from './actors.js';
+import { Person, texture } from './actors.js';
 import { picture } from './landmarks/kit.js';
 
 const HX = 8, HZ = 5.6, H = 3.05, FLOOR = 14.2; // half width, half depth and height of the room; the 4th floor above the ground
@@ -14,16 +14,47 @@ export const COFFEES = [ // [colour in the cup, height of the cup, radius]
 ];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// the red tracksuit top becomes a blue zip hoodie, and the hair a lighter brown than Mr Kazimierz's
-function restyle(src) {
-  const paint = (tex, f) => {
-    const m = tex.image, c = Object.assign(document.createElement('canvas'), { width: m.width, height: m.height }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) f(d.data, i); g.putImageData(d, 0, 0); const t = tex.clone(); t.source = new THREE.Source(c); t.needsUpdate = true; return t;
+// Paweł is put together from two Rocketbox avatars that share a skeleton: the head and legs of m013, the short-sleeved top and arms of m002.
+// The textures are made by tools/make_pawel.py; here come a fuller face and figure, a smile and round glasses.
+function makePawel(src, topSrc, frame) {
+  const q = new Person(src), one = V(1, 1, 1), bell = (v, m, w) => Math.exp(-(((v - m) / w) ** 2));
+  const cloth = (part, side) => new THREE.MeshStandardMaterial({ map: texture(`./models/pawel_${part}.webp`), roughness: .8, side });
+  q.root.updateMatrixWorld(true);
+  // a copy of a model's triangles for which keep(part, u, v, height) holds, reshaped. Coordinates are the model's own centimetres: x to the side, z up, -y to the front
+  const pick = (mesh, part, keep) => {
+    const from = mesh.geometry, mats = [mesh.material].flat(), at = from.attributes, ids = []; for (const r of from.groups) if (mats[r.materialIndex].userData.part === part) for (let i = r.start; i < r.start + r.count; i += 3) { const mean = (a, k) => (a.getComponent(i, k) + a.getComponent(i + 1, k) + a.getComponent(i + 2, k)) / 3; if (keep(mean(at.uv, 0) * 1024, (1 - mean(at.uv, 1)) * 1024, mean(at.position, 2))) ids.push(i, i + 1, i + 2); }
+    const geo = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(at)) { const n = a.itemSize, out = new a.array.constructor(ids.length * n); ids.forEach((id, i) => { for (let k = 0; k < n; k++) out[i * n + k] = a.array[id * n + k]; }); geo.setAttribute(name, new THREE.BufferAttribute(out, n, a.normalized)); }
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (part === 'head' && z > 146) { const jaw = bell(z, 161.5, 7), side = Math.min(1, Math.abs(x) / 5); x *= 1 + .24 * jaw * side + .07 * bell(z, 172, 9); if (z < 163 && y < -2) { const c = bell(z, 156.5, 4) * bell(x, 0, 7); y -= 1.1 * c; z -= .9 * c; } } // cheeks and chin
+      else if (part === 'body' && z > 84 && Math.abs(x) < 25) { const t = bell(z, 106, 17) * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 17, 25)); x *= 1 + .12 * t; y = y < 0 ? y - 4.5 * t * bell(x, 0, 15) : y * (1 + .06 * t); } // round the middle
+      p.setXYZ(i, x, y, z);
+    }
+    return geo;
   };
-  const hoodie = (p, i) => { const [r, g, b] = [p[i], p[i + 1], p[i + 2]]; if (r > 24 && r > g * 1.9 && r > b * 1.7) { const k = r / 150; p[i] = 22 * k; p[i + 1] = 92 * k; p[i + 2] = 146 * k; } };
-  const hair = (p, i) => { const l = p[i] + p[i + 1] + p[i + 2]; if (l > 12 && l < 190 && p[i] < p[i + 1] * 1.75) { const k = 1.45 * (1 - l / 420) + .12; p[i] *= k * 1.12; p[i + 1] *= k; p[i + 2] *= k * .9; } };
-  const done = new Map();
-  return mat => { if (!done.has(mat)) { const m = mat.clone(), u = mat.map; const kind = mat.userData.part; if (u.image?.width && kind) m.map = paint(u, kind === 'body' ? hoodie : hair); done.set(mat, m); } return done.get(mat); };
+  const find = r => { let m; r.traverse(o => { if (o.isSkinnedMesh) m ??= o; }); return m; }, base = find(q.root), top = find(topSrc), bones = {}; q.root.traverse(o => { if (o.isBone) bones[o.name] ??= o; });
+  const legs = (u, v, z) => z < 110 && v < 471 && (u < 311 || u > 713), add = (mesh, geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); base.parent.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(mesh.skeleton.bones.map(b => bones[b.name]), mesh.skeleton.boneInverses), mesh.bindMatrix); m.castShadow = true; m.frustumCulled = false; };
+  add(base, pick(base, 'head', () => true), cloth('head', THREE.FrontSide));
+  add(base, pick(base, 'body', (u, v, z) => legs(u, v, z) || z < 15), cloth('legs', THREE.DoubleSide)); // trousers and shoes
+  add(top, pick(top, 'body', (u, v, z) => !legs(u, v, z) && z > 20 && z < 152.5 && !(u > 462 && u < 562 && v > 438 && v < 516)), cloth('top', THREE.DoubleSide)); base.removeFromParent();
+  // the collar: a band round the neck, folded over, higher at the back and open at the front
+  { const pos = [], idx = [], N = 48, open = .1, mix = THREE.MathUtils.lerp;
+    for (let i = 0; i <= N; i++) {
+      const a = open + (Math.PI * 2 - open * 2) * i / N, back = (1 - Math.cos(a)) / 2, tip = Math.exp(-(((Math.min(a, Math.PI * 2 - a) - open) / .45) ** 2)), top = mix(151.2, 157.2, back);
+      for (const [r, z] of [[7.6, top - 4], [7.9, top - .3], [8.2, top], [8.6, top - .3], [mix(10.2, 9.5, back) + .7 * tip, top - 4.4 - 2 * tip]]) pos.push(...V(Math.sin(a) * r, .3 - Math.cos(a) * r, z).applyMatrix4(base.matrixWorld).toArray());
+      if (i < N) for (let k = 0; k < 4; k++) { const j = i * 5 + k; idx.push(j, j + 5, j + 1, j + 1, j + 5, j + 6); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#5aa6de', roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; q.bones.Spine2.b.attach(m); }
+  const cm = q.bones.Head.b.getWorldScale(one).x, move = (n, x, y, z) => { const e = q.bones[n]; if (!e) return; const w = e.b.getWorldPosition(V(0, 0, 0)).add(V(x, y, z).multiplyScalar(cm)); e.b.position.copy(e.b.parent.worldToLocal(w)); e.b.updateMatrixWorld(true); };
+  for (const [s, d] of [['L', 1], ['R', -1]]) { move(s + 'MouthCorner', d * 1.3, 1.35, -.55); move(s + 'Cheek', d * .3, .6, .3); move(s + 'Upperlip', d * .1, .22, 0); move(s + 'MouthBottom', d * .1, -.12, 0); move(s + 'EyeBlinkTop', 0, .26, 0); move(s + 'InnerEyebrow', 0, .3, 0); move(s + 'OuterEyebrow', 0, .25, 0); } move('MUpperLip', 0, .2, 0); move('MBottomLip', 0, -.4, 0);
+  // the glasses
+  const g = new THREE.Group(), eye = n => q.bones[n].b.getWorldPosition(V(0, 0, 0)), L = eye('LEye'), R = eye('REye'), mid = L.clone().add(R).multiplyScalar(.5), half = Math.abs(L.x - R.x) / 2 + .003, rad = .025, front = .038; g.position.copy(mid);
+  const rod = (a, b, r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), frame); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); };
+  for (const d of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(rad, .0021, 8, 32), frame); rim.position.set(d * half, -.001, front); rim.rotation.y = d * .1; g.add(rim); const hinge = V(d * (half + rad - .001), .006, front - .003), temple = V(d * .096, .006, front - .03); rod(hinge, temple, .0018); rod(temple, V(d * .11, .004, -.085), .0018); }
+  rod(V(-half + rad, .005, front + .001), V(half - rad, .005, front + .001), .0021); g.updateMatrixWorld(true); q.bones.Head.b.attach(g);
+  return q;
 }
 
 export class Office {
@@ -32,7 +63,7 @@ export class Office {
     const g = this.g = new THREE.Group(), c = Math.cos(spot.t), s = Math.sin(spot.t); g.position.set(spot.at[0] + MID[0] * c - MID[1] * s, spot.at[1] + FLOOR, spot.at[2] + MID[0] * s + MID[1] * c); g.rotation.y = -spot.t; g.visible = false; scene.add(g); g.updateMatrixWorld(true);
     this.turn = -spot.t; this.y = g.position.y; this.env = this.light(renderer); this.solid = []; this.sets = {}; this.steam = [];
     this.shell(logo); this.kitchen(); this.furniture(); this.build();
-    this.pawel = new Person(src.m024); const look = restyle(src); this.pawel.root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(look) : look(o.material); }); g.add(this.pawel.root);
+    this.pawel = makePawel(src.m013, src.m002, this.mat('#121214', .25)); g.add(this.pawel.root);
     this.mate = new Person(src.f001); this.mate.root.position.set(-3.4, 0, -3.35); g.add(this.mate.root);
     this.cups = [0, 1].map(() => { const cup = new THREE.Group(), white = this.mat('#f4f3ef', .3); const body = new THREE.Mesh(new THREE.CylinderGeometry(1, .78, 1, 20, 1, true), white); white.side = THREE.DoubleSide; const base = new THREE.Mesh(new THREE.CircleGeometry(.78, 20), white); base.rotation.x = Math.PI / 2; base.position.y = -.5; const top = new THREE.Mesh(new THREE.CircleGeometry(.95, 20), this.mat('#3a2013', .25)); top.rotation.x = -Math.PI / 2; const ear = new THREE.Mesh(new THREE.TorusGeometry(.38, .1, 6, 14), white); ear.position.set(1.15, 0, 0); cup.add(body, base, top, ear); cup.userData = { top }; body.castShadow = true; cup.visible = false; g.add(cup); return cup; });
     this.streams = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.005, .004, 1, 6), this.mat('#3a2013', .3)); m.visible = false; g.add(m); return m; });
