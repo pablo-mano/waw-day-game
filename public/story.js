@@ -18,7 +18,7 @@ export const T = {
   end2: ['Chapter 2 complete', 'Koniec rozdziału 2'], end2D: ['The book has two halves again, but both soups end with the same words: “serve in the striped bowls”. Nobody has seen those bowls since the river flooded the cellar. Chapter 3 will lead to the Vistula. Until then, the city is yours to explore.', 'Zeszyt znów ma dwie połowy, ale oba przepisy na zupę kończą się tak samo: „podawać w miskach w paski”. Nikt nie widział tych misek, odkąd Wisła zalała piwnicę. Rozdział 3 zaprowadzi cię nad rzekę. Do tego czasu możesz zwiedzać miasto.'],
   side1: ['Side quest: Coffee on the 4th floor', 'Zadanie poboczne: Kawa na 4. piętrze'], side1D: ['Take the lift at the Snowflake office on Kasprzaka and have a coffee with Paweł Manowiecki, Solution Engineer. Your place in the story is kept.', 'Wjedź windą w biurze Snowflake na Kasprzaka i wypij kawę z Pawłem Manowieckim, Solution Engineerem. Twoje miejsce w fabule zostaje zapisane.'],
   hSide: ['Side quest: somebody on the 4th floor of the Snowflake office would like a coffee with you. Go in through the main door.', 'Zadanie poboczne: na 4. piętrze biura Snowflake ktoś chętnie napije się z tobą kawy. Wejdź głównym wejściem.'], hSideEnd: ['Side quest complete: Coffee on the 4th floor. Stay as long as you like. The lift takes you back down.', 'Zadanie poboczne ukończone: Kawa na 4. piętrze. Zostań, ile chcesz. Winda zwiezie cię na dół.'],
-  goUp: ['Take the lift to the 4th floor', 'Wjedź windą na 4. piętro'], goOut: ['Take the lift down', 'Zjedź windą na dół'], which: ['What will you have?', 'Jaka kawa?'], whichD: ['The machine makes two at a time: one for you, one for Paweł.', 'Ekspres robi dwie naraz: jedną dla ciebie, drugą dla Pawła.'],
+  goUp: ['Take the lift to the 4th floor', 'Wjedź windą na 4. piętro'], goOut: ['Take the lift down', 'Zjedź windą na dół'], which: ['What will you have?', 'Jaka kawa?'], whichD: ['Paweł makes it for you and has the same.', 'Paweł zrobi ją dla ciebie i weźmie to samo.'],
   roam: ['Explore the city', 'Zwiedzaj miasto'], tripped: ['The fuse blows. Read the note and start again.', 'Wybiło korki. Przeczytaj kartkę i zacznij od nowa.'], pc: ['This version needs a keyboard and a mouse.', 'Ta wersja wymaga klawiatury i myszy.'], phoneT: ['Waw-Day needs a computer with a keyboard and a mouse. Open this page there to play. The download is about 9 MB.', 'Waw-Day wymaga komputera z klawiaturą i myszą. Otwórz tę stronę na komputerze, żeby zagrać. Gra pobiera około 9 MB.'], anyway: ['Load it anyway', 'Wczytaj mimo to'],
   report: ['Feedback', 'Zgłoszenia'], repBug: ['Report a bug', 'Zgłoś błąd'], repMission: ['Suggest a mission', 'Zaproponuj misję'], repWhat: ['What went wrong, and where?', 'Co poszło nie tak i gdzie?'], repTitle: ['Name of the mission', 'Nazwa misji'], repIdea: ['What happens in it?', 'Co się w niej dzieje?'],
   repNote: ['Sent with it: your browser and window size, graphics setting, objective and place on the map. Please leave out personal data.', 'Razem ze zgłoszeniem wysyłamy: przeglądarkę i rozmiar okna, ustawienie grafiki, zadanie i miejsce na mapie. Nie wpisuj danych osobowych.'],
@@ -72,37 +72,51 @@ export const TALK = {
  ],
 };
 
-// The side quest at Kasprzaka 4. The lines of `coffee` begin with one of `first`, by the coffee the player has made.
+// The side quest at Kasprzaka 4: Paweł makes the coffee and tells the story of Snowflake with the family's recipe book as the example.
+// The facts about Snowflake, checked on 2026-12-22 (the family part is invented):
+// founders, year, first office: https://en.wikipedia.org/wiki/Snowflake_Inc. and https://sifted.eu/articles/snowflake-cofounder-reviving-polish-startup-ecosystem
+// the name: https://www.snowflake.com/en/blog/behind-snowflakes-name/
+// storage apart from compute, all data together, simple to use: https://www.snowflake.com/en/blog/data-platform-ai-era/
+// live sharing, Horizon, Cortex AI, CoWork: https://www.snowflake.com/en/product/ and https://www.snowflake.com/en/product/ai/
+// customers: https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm (more than 15,000)
 const PM = 'Paweł Manowiecki';
 export const COFFEE = [['Espresso', 'Espresso'], ['Flat white', 'Flat white'], ['Filter coffee', 'Kawa przelewowa']];
+export const HOST = [PM, ['You are the guest, so I make the coffee. Have a look at the view in the meantime.', 'Gość nie robi kawy, od tego jestem ja. Popatrz sobie w tym czasie na widok.']]; // while the machine runs
 Object.assign(TALK, {
  pawel: [
   [PM, ['Hello, welcome to the 4th floor! I’m Paweł, Solution Engineer at Snowflake.', 'Cześć, witaj na 4. piętrze! Jestem Paweł, Solution Engineer w Snowflake.']],
   [PM, ['So you are the one with the milk bar in Powiśle. That calls for a proper coffee.', 'Czyli to ty przejmujesz bar mleczny na Powiślu. To wymaga porządnej kawy.']],
-  [PM, ['The machine is in the kitchen, near the lift. You choose, and I’ll have the same.', 'Ekspres stoi w kuchni, niedaleko windy. Ty wybierasz, a ja wezmę to samo.']],
+  [PM, ['Make yourself at home, I’ll make it. What would you like?', 'Rozgość się, ja zrobię. Na co masz ochotę?']],
  ],
  again: [
   [PM, ['The coffee is always on and the view is free. Greetings to your grandparents, both versions of the soup included.', 'Kawa jest zawsze, a widok za darmo. Pozdrów dziadków i obie wersje zupy.']],
  ],
  coffee: [
-  [PM, ['People ask what a Solution Engineer does. Somebody brings me a problem and ten spreadsheets, and we work out how it could be one thing that works.', 'Ludzie pytają, co robi Solution Engineer. Ktoś przynosi problem i dziesięć arkuszy, a my szukamy sposobu, żeby była z tego jedna działająca rzecz.']],
-  [PM, ['Take your grandparents. One from Radom, one from Opoczno, one soup, and each is sure theirs is the right version. In my work that is a normal Tuesday.', 'Weź swoich dziadków. Radom, Opoczno, jedna zupa i każde ma jedyną słuszną wersję. W mojej pracy to zwykły wtorek.']],
-  [PM, ['My advice: don’t delete either one. Keep both, write down who said what, and let the guests taste.', 'Moja rada: niczego nie kasuj. Zachowaj obie, zapisz, kto co powiedział, i daj gościom spróbować.']],
-  [PM, ['And look out of the window sometimes. The sun over Wola at this hour is better than any dashboard.', 'I czasem wyjrzyj przez okno. Słońce nad Wolą o tej porze jest lepsze niż każdy dashboard.']],
-  [PM, ['Thanks for the coffee. Come back whenever you like, the lift knows the way.', 'Dzięki za kawę. Wpadaj, kiedy chcesz, winda zna drogę.']],
+  [PM, ['You have two grandparents and one recipe book, and each is sure theirs is the right version. Companies come to me with exactly that, only with data.', 'Masz dwoje dziadków, jeden zeszyt i każde z nich ma jedyną słuszną wersję. Firmy przychodzą do mnie dokładnie z tym samym, tylko że z danymi.']],
+  [PM, ['Snowflake began in 2012 in San Mateo, California. Three co-founders, one of them a Pole, Marcin Żukowski, and one idea: a data platform built from scratch for the cloud.', 'Snowflake powstał w 2012 roku w San Mateo w Kalifornii. Trzech współzałożycieli, w tym Polak, Marcin Żukowski, i jeden pomysł: platforma danych zbudowana od zera dla chmury.']],
+  [PM, ['Why the name? Snowflakes are born in the clouds, each one is different, and the founding team loves winter in the mountains.', 'Skąd nazwa? Płatki śniegu rodzą się w chmurach, każdy jest inny, a zespół założycieli kocha zimę w górach.']],
+  [PM, ['The trick was to separate storage from computing. One pantry, many kitchens: Felek and Marysia cook from the same potatoes at the same time, and nobody waits for the stove.', 'Cały trik to oddzielić przechowywanie danych od obliczeń. Jedna spiżarnia, wiele kuchni: Felek i Marysia gotują z tych samych ziemniaków naraz i nikt nie czeka na palnik.']],
+  [PM, ['Tables, documents, notes in the margin: all in one place. You share the live data itself, so nobody works from an old photocopy of the recipe book.', 'Tabele, dokumenty, dopiski na marginesie: wszystko w jednym miejscu. Udostępniasz żywe dane, więc nikt nie pracuje na starej kserówce zeszytu.']],
+  [PM, ['Horizon Catalog looks after who may see what. Marysia can mask her secret ingredient from Felek, and the audit log shows who peeked.', 'Horizon Catalog pilnuje, kto co może zobaczyć. Marysia może zamaskować przed Felkiem tajny składnik, a dziennik audytu pokaże, kto zaglądał.']],
+  [PM, ['And AI comes to the data, not the data to AI. With Cortex AI, language models run inside Snowflake, next to your data and under the same rules.', 'A AI przychodzi do danych, a nie dane do AI. W Cortex AI modele językowe działają wewnątrz Snowflake, obok twoich danych i na tych samych zasadach.']],
+  [PM, ['In Snowflake CoWork you just ask, in plain words: “Which soup sells better when it rains, Radom or Opoczno?” You get an answer from data, not from a family legend.', 'W Snowflake CoWork pytasz zwykłym zdaniem: „Która zupa lepiej schodzi w deszcz, radomska czy opoczyńska?”. Dostajesz odpowiedź z danych, a nie z rodzinnej legendy.']],
+  [PM, ['That is the Data & AI Platform: data, analytics, AI and apps in one place. More than 15,000 customers use it. A milk bar in Powiśle would suit us nicely.', 'To jest właśnie Data & AI Platform: dane, analityka, AI i aplikacje w jednym miejscu. Korzysta z niej ponad 15 000 klientów. Bar mleczny z Powiśla bardzo by nam pasował.']],
+  [PM, ['End of pitch, finish your coffee. And don’t throw out either recipe: keep both and let the guests decide.', 'Koniec pitchu, dopij kawę. I nie wyrzucaj żadnego przepisu: zachowaj oba i niech goście zdecydują.']],
  ],
 });
 export const FIRST = [
-  [PM, ['Espresso. Short and to the point. If only every meeting were like that.', 'Espresso. Krótko i na temat. Gdyby każde spotkanie takie było.']],
-  [PM, ['Flat white. Coffee and milk in one cup and nobody argues. Your grandparents should see this.', 'Flat white. Kawa i mleko w jednej filiżance i nikt się nie kłóci. Dziadkowie powinni to zobaczyć.']],
-  [PM, ['Filter. The patient choice. Good things need a moment to run through.', 'Przelew. Wybór dla cierpliwych. Dobre rzeczy muszą chwilę pociec.']],
+  [PM, ['Here you are, espresso. Short and to the point, and I’ll try to be the same.', 'Proszę, espresso. Krótko i na temat, postaram się tak samo.']],
+  [PM, ['Here you are, flat white. Coffee and milk in one cup and nobody argues. Your grandparents should see this.', 'Proszę, flat white. Kawa i mleko w jednej filiżance i nikt się nie kłóci. Dziadkowie powinni to zobaczyć.']],
+  [PM, ['Here you are, filter coffee. The patient choice, so I have time for a story.', 'Proszę, przelew. Wybór dla cierpliwych, więc zdążę coś opowiedzieć.']],
 ];
 export const SIDE = { // what the panel says, by how far the side quest is
   go: { say: ['Side quest: go up to the 4th floor', 'Zadanie poboczne: wjedź na 4. piętro'], more: ['Snowflake office, Kasprzaka 4, main door', 'Biuro Snowflake, Kasprzaka 4, główne wejście'], to: 'office' },
   meet: { say: ['Meet Paweł Manowiecki', 'Poznaj Pawła Manowieckiego'], more: ['Solution Engineer at Snowflake, by the windows', 'Solution Engineer w Snowflake, przy oknach'], key: ['Talk to Paweł', 'Porozmawiaj z Pawłem'] },
-  brew: { say: ['Make two coffees', 'Zrób dwie kawy'], more: ['The machine is in the kitchen', 'Ekspres stoi w kuchni'], key: ['Use the coffee machine', 'Użyj ekspresu'] },
-  pour: { say: ['Make two coffees', 'Zrób dwie kawy'], more: ['Nearly ready', 'Już prawie'] },
-  carry: { say: ['Take the coffees to the table by the window', 'Zanieś kawy do stolika przy oknie'], more: ['Paweł is waiting', 'Paweł już czeka'], key: ['Sit down for coffee', 'Usiądź na kawę'] },
+  brew: { say: ['Tell Paweł which coffee you would like', 'Powiedz Pawłowi, jaką chcesz kawę'], more: ['Paweł makes it for you', 'Paweł ją dla ciebie zrobi'], key: ['Choose a coffee', 'Wybierz kawę'] },
+  make: { say: ['Paweł is making you a coffee', 'Paweł robi ci kawę'], more: ['Have a look around', 'Rozejrzyj się po biurze'] },
+  pour: { say: ['Paweł is making you a coffee', 'Paweł robi ci kawę'], more: ['Have a look around', 'Rozejrzyj się po biurze'] },
+  carry: { say: ['Your coffee is on its way', 'Kawa już idzie'], more: ['Go to the table by the window', 'Podejdź do stolika przy oknie'] },
+  ready: { say: ['Sit down at the table by the window', 'Usiądź przy stoliku przy oknie'], more: ['The coffee is on the table', 'Kawa stoi na stole'], key: ['Sit down for coffee', 'Usiądź na kawę'] },
   sit: { say: ['Have a coffee with Paweł', 'Wypij kawę z Pawłem'], more: ['Press E for the next line', 'Naciśnij E, żeby słuchać dalej'] },
   done: { say: ['Enjoy the view', 'Naciesz się widokiem'], more: ['The lift takes you back down', 'Winda zwiezie cię na dół'], key: ['Talk to Paweł', 'Porozmawiaj z Pawłem'] },
 };

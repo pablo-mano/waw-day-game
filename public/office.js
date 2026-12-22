@@ -104,7 +104,7 @@ export class Office {
   furniture() {
     // the table by the window, for two
     const [x, z] = TABLE; this.tube(.42, .42, .035, x, .735, z, '#c39a6c', 'gloss', 36); this.tube(.03, .03, .7, x, .37, z, '#2f3036', 'metal'); this.tube(.25, .26, .025, x, .015, z, '#2f3036', 'metal', 28); this.shade(1.3, 1.3, x, z, .5); this.chair(x - SEAT, z, Math.PI / 2, '#2a6f97'); this.chair(x + SEAT, z, -Math.PI / 2, '#2a6f97'); this.block(x, z, 2.2, .7);
-    this.stand = V(x + 2, 0, z - .9); this.sitAt = V(x + .3, 0, z - 1.1);
+    this.stand = V(x + 2, 0, z - .9); this.sitAt = V(x - .5, 0, z - 1.1); this.serveAt = V(x + .75, 0, z - .95); // where the guest sits down, and where Paweł puts the cups down
     // desks with a colleague at work
     const code = (rows, bars) => picture(640, 360, (c, w, h) => { c.fillStyle = '#0f1b26'; c.fillRect(0, 0, w, h); c.fillStyle = '#16293a'; c.fillRect(0, 0, w, 30); c.fillStyle = '#29b5e8'; c.fillRect(12, 9, 60, 12); c.font = '600 21px Barlow, sans-serif'; rows.forEach((r, i) => { c.fillStyle = /^(SELECT|FROM|GROUP|JOIN|ORDER)/.test(r) ? '#7fd4f2' : '#dfe7ec'; c.fillText(r, 24, 64 + i * 27); }); bars.forEach((b, i) => { c.fillStyle = i % 2 ? '#29b5e8' : '#7fd4f2'; c.fillRect(380 + i * 34, 330 - b * 2.3, 24, b * 2.3); }); });
     const screens = [code(['SELECT soup, city,', '       COUNT(*) AS bowls', 'FROM grandparents', 'GROUP BY soup, city', 'ORDER BY argument DESC;'], [50, 78, 40, 92, 66, 84, 100]), code(['SELECT line, station', 'FROM metro', 'JOIN scooters', '  USING (street);'], [90, 72, 84, 55, 61, 38, 47])];
@@ -134,14 +134,20 @@ export class Office {
   }
   outside(x, y, z) { const q = this.local({ x, y, z }); return Math.abs(q.x) > HX - .18 || Math.abs(q.z) > HZ - .18 || q.y > H - .2 || q.y < .12; }
 
-  // ---- the quest: meet, brew, pour, carry, sit, done ----
+  // ---- the quest: meet, brew (choosing), make (Paweł walks to the machine), pour, carry, ready, sit, done ----
   reset() { this.state = 'meet'; this.t = 0; this.cups.forEach(c => c.visible = false); this.streams.forEach(s => s.visible = false); this.pawel.root.position.copy(this.stand); this.pawel.root.rotation.y = Math.atan2(LIFT[0] - this.stand.x, LIFT[1] - this.stand.z); }
   stop() { // where the player can do something now: [point in the room, reach, what]
-    const p = this.pawel.root.position; return { meet: [p, 2, 'pawel'], brew: [this.brewAt, 1.3, 'machine'], carry: [this.sitAt, 1.9, 'sit'], done: [p, 1.7, 'again'] }[this.state];
+    const p = this.pawel.root.position; return { meet: [p, 2, 'pawel'], brew: [p, 2, 'order'], ready: [this.sitAt, 1.9, 'sit'], done: [p, 1.7, 'again'] }[this.state];
   }
-  pour(kind) { this.kind = kind; this.state = 'pour'; this.t = 0; const [col, h, r] = COFFEES[kind]; this.cups.forEach((c, i) => { c.scale.set(r, h, r); c.userData.top.material.color.set(col); c.position.copy(this.spouts[i]).y += h / 2; c.rotation.set(0, Math.PI / 2, 0); c.visible = true; this.streams[i].material.color.set(col); }); }
+  order(kind) { this.kind = kind; this.state = 'make'; }
+  pour() { this.state = 'pour'; this.t = 0; const kind = this.kind; const [col, h, r] = COFFEES[kind]; this.cups.forEach((c, i) => { c.scale.set(r, h, r); c.userData.top.material.color.set(col); c.position.copy(this.spouts[i]).y += h / 2; c.rotation.set(0, Math.PI / 2, 0); c.visible = true; this.streams[i].material.color.set(col); }); }
+  walk(dt, to, mode) { // Paweł walks to a place in the room; true when there
+    const r = this.pawel.root, dx = to.x - r.position.x, dz = to.z - r.position.z, l = Math.hypot(dx, dz), v = Math.min(1.5, .35 + l * 2), m = Math.min(l, v * dt); if (l > .02) { r.position.x += dx / l * m; r.position.z += dz / l * m; const a = Math.atan2(dx, dz) - r.rotation.y; r.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 7); }
+    this.pawel.tick(dt, l > .02 ? v : 0, mode); return l < .03;
+  }
+  setCups() { const h = COFFEES[this.kind][1]; this.cups.forEach((c, i) => { c.position.set(TABLE[0] + (i ? 1 : -1) * .2, .7525 + h / 2, TABLE[1] + (i ? -1 : 1) * .12); c.rotation.set(0, (i ? -1 : 1) * Math.PI / 2, 0); }); }
   sit() { this.state = 'sit'; this.t = 0; this.sip = [9, 4]; }
-  finish() { this.state = 'done'; const h = COFFEES[this.kind][1]; this.cups.forEach((c, i) => c.position.set(TABLE[0] + (i ? -.2 : .2), .7525 + h / 2, TABLE[1] + .05)); this.pawel.root.position.set(TABLE[0] + 1.75, 0, TABLE[1] - 1); }
+  finish() { this.state = 'done'; this.setCups(); this.pawel.root.position.set(TABLE[0] + 1.75, 0, TABLE[1] - 1); }
   // the picture while the two are sitting at the table
   view(cam) { const k = Math.sin(this.t * .12) * .35; cam.position.copy(this.world(V(TABLE[0] + .25 + k, 1.42, TABLE[1] - 2.55))); cam.lookAt(this.world(V(TABLE[0] + k * .25, 1.02, TABLE[1] + .2))); }
 
@@ -155,9 +161,14 @@ export class Office {
         const c = this.cups[i], rest = V(TABLE[0] - side * .2, table + h / 2, TABLE[1] + side * .12), hand = this.hold(q, V(0, .015, .035)); c.position.lerpVectors(rest, hand, THREE.MathUtils.smoothstep(up, 0, .25)); c.rotation.set(0, a, 0); c.rotateX(-.75 * THREE.MathUtils.smoothstep(up, .8, 1)); c.visible = true;
       }); return;
     }
-    P.tick(dt, 0, talking ? 'talk' : ''); const to = this.local(pos), d = Math.hypot(to.x - P.root.position.x, to.z - P.root.position.z); if (d < 4.5) { const a = Math.atan2(to.x - P.root.position.x, to.z - P.root.position.z) - P.root.rotation.y; P.root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4); }
+    if (this.state === 'make') { if (this.walk(dt, this.brewAt, '')) { this.pour(); return 'pour'; } return; }
+    if (this.state === 'carry') {
+      const there = this.walk(dt, this.serveAt, 'carry'); P.root.updateMatrixWorld(true); this.cups.forEach((c, i) => { c.position.copy(this.hold(P, V(0, .03, .05), i ? 'R' : 'L')); c.rotation.set(0, P.root.rotation.y, 0); });
+      if (there) { this.state = 'ready'; this.setCups(); return 'served'; } return;
+    }
+    if (this.state === 'pour') { const r = P.root; r.rotation.y += Math.atan2(Math.sin(Math.PI / 2 - r.rotation.y), Math.cos(Math.PI / 2 - r.rotation.y)) * Math.min(1, dt * 7); P.tick(dt, 0, ''); } else {
+    P.tick(dt, 0, talking ? 'talk' : ''); const to = this.local(pos), d = Math.hypot(to.x - P.root.position.x, to.z - P.root.position.z); if (d < 4.5) { const a = Math.atan2(to.x - P.root.position.x, to.z - P.root.position.z) - P.root.rotation.y; P.root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4); } }
     if (this.state === 'pour') { const k = Math.min(1, this.t / 3); this.streams.forEach((s, i) => { s.visible = k < 1; const c = this.spouts[i], y = c.y + h * (.12 + .7 * k), top = 1.28; s.scale.y = top - y; s.position.set(c.x, (top + y) / 2, c.z); }); this.cups.forEach(c => c.userData.top.position.y = -.4 + .75 * k); if (this.t > 3.5) { this.state = 'carry'; return 'poured'; } }
-    if (this.state === 'carry') { me.root.updateMatrixWorld(true); this.cups.forEach((c, i) => { c.position.copy(this.hold(me, V(0, .03, .05), i ? 'L' : 'R')); c.rotation.set(0, me.root.rotation.y - this.turn, 0); }); }
   }
   // the place in front of a hand, in the room's own frame
   hold(q, off, side = 'R') { const b = q.bones[side + 'Finger1'] || q.bones[side + 'Hand'], p = b.b.getWorldPosition(V(0, 0, 0)), r = q.root.getWorldQuaternion(new THREE.Quaternion()); return this.g.worldToLocal(p.add(off.clone().applyQuaternion(r))); }

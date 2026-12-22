@@ -14,9 +14,10 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 
 - `public/game.js`: player, camera, story flow, menus, minimap
 - `public/world.js`: ground, buildings, river, bridges, trees, route finding
+- `public/streets.js`: where the roadway is, the pavements and zebra crossings people use, and the lanes cars drive in
 - `public/landmarks`: hand-made models. `kit.js` has the building blocks (walls with windows, cornices, columns, roofs), `centre.js`, `oldtown.js`, `wola.js` and `rondo.js` the landmarks, `index.js` says which map blocks each one replaces
 - `public/actors.js`: people, cars, trams, scooter
-- `public/things.js`: parked scooters, recipe pages, barrel organ
+- `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
