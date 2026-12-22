@@ -1,13 +1,14 @@
 // The city: terrain, painted ground, buildings, water, bridges, trees, lamps, and the lookups the game needs.
 import * as THREE from './lib/three.module.min.js';
+import { Streets } from './streets.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
 
 export const X0 = -5280, Z0 = -2520, W = 7680, D = 5040, S = 20; // keep in step with tools/build_city.py
 const CH = 240, NX = W / CH, NZ = D / CH;
 const NXV = W / S + 1, NZV = D / S + 1;
 // road classes, in the order the data uses
-const RW = [14, 14, 11, 9.5, 8, 6.5, 6, 5.5, 4, 6, 2.4, 1.8, 2.2, 2.4, 3, 3];
-const DRIVE = c => c >= 2 && c <= 6;
+export const RW = [14, 14, 11, 9.5, 8, 6.5, 6, 5.5, 4, 6, 2.4, 1.8, 2.2, 2.4, 3, 3];
+export const DRIVE = c => c >= 2 && c <= 6;
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export class World {
@@ -127,25 +128,26 @@ export class World {
 
   // ---------- route finding ----------
   graph() {
-    this.drive = new Map(); // which roads and rails begin or end at a point
-    for (const o of this.roads) if (DRIVE(o.c) || o.c === 20) for (const e of [`${o.p[0]},${o.p[1]}`, `${o.p[o.p.length - 2]},${o.p[o.p.length - 1]}`]) { const k = (o.c === 20 ? 't' : 'd') + e; let a = this.drive.get(k); if (!a) this.drive.set(k, a = []); a.push(o); }
+    this.rail = new Map(); // which tram rails begin or end at a point
+    for (const o of this.roads) if (o.c === 20) for (const k of [`${o.p[0]},${o.p[1]}`, `${o.p[o.p.length - 2]},${o.p[o.p.length - 1]}`]) { let a = this.rail.get(k); if (!a) this.rail.set(k, a = []); a.push(o); }
     this.solid = []; // round obstacles the game puts in the way: [centre, radius]
     this.walk = this.net(o => !o.x && o.c >= 2 && o.c <= 15, c => c <= 4 ? 2 : c <= 6 ? 1.25 : c === 12 ? 1.2 : 1);
-    this.road = this.net(o => !o.x && o.c <= 8, c => c <= 6 ? 1 : 2.5);
+    this.road = this.net(o => !o.x && o.c <= 8, c => c <= 6 ? 1 : 2.5, true); this.streets = new Streets(this);
     Object.assign(this, { nx: this.walk.nx, nz: this.walk.nz, adj: this.walk.adj });
   }
-  net(use, cost) {
-    const id = new Map(), nx = [], nz = [], adj = [], cls = [];
-    const node = (x, z, c) => { const k = (x + 30000) * 100000 + z + 30000; let n = id.get(k); if (n === undefined) { id.set(k, n = nx.length); nx.push(x / 10); nz.push(z / 10); adj.push([]); cls.push(c); } cls[n] = Math.min(cls[n], c); return n; };
-    for (const o of this.roads) if (use(o)) { const f = cost(o.c); for (let i = 0; i + 3 < o.p.length; i += 2) { const a = node(o.p[i], o.p[i + 1], o.c), b = node(o.p[i + 2], o.p[i + 3], o.c), l = Math.hypot(nx[a] - nx[b], nz[a] - nz[b]) * f; adj[a].push(b, l); adj[b].push(a, l); } }
+  // oneway: keep to the direction of one-way streets
+  net(use, cost, oneway = false) {
+    const id = new Map(), nx = [], nz = [], adj = [], back = [], cls = [];
+    const node = (x, z, c) => { const k = (x + 30000) * 100000 + z + 30000; let n = id.get(k); if (n === undefined) { id.set(k, n = nx.length); nx.push(x / 10); nz.push(z / 10); adj.push([]); back.push([]); cls.push(c); } cls[n] = Math.min(cls[n], c); return n; };
+    for (const o of this.roads) if (use(o)) { const f = cost(o.c); for (let i = 0; i + 3 < o.p.length; i += 2) { const a = node(o.p[i], o.p[i + 1], o.c), b = node(o.p[i + 2], o.p[i + 3], o.c), l = Math.hypot(nx[a] - nx[b], nz[a] - nz[b]) * f; if (!oneway || o.d !== -1) { adj[a].push(b, l); back[b].push(a, l); } if (!oneway || o.d !== 1) { adj[b].push(a, l); back[a].push(b, l); } } }
     // keep only the biggest connected piece
-    const comp = new Int32Array(nx.length).fill(-1); let best = -1, size = 0;
-    for (let s = 0, c = 0; s < nx.length; s++) if (comp[s] < 0) {
-      const st = [s]; comp[s] = c; let n = 0;
-      while (st.length) { const a = st.pop(); n++; for (let i = 0; i < adj[a].length; i += 2) if (comp[adj[a][i]] < 0) { comp[adj[a][i]] = c; st.push(adj[a][i]); } }
-      if (n > size) { size = n; best = c; } c++;
-    }
-    const grid = new Map(); for (let i = 0; i < nx.length; i++) if (comp[i] === best) this.put(grid, nx[i], nz[i], nx[i], nz[i], i);
+    const spread = (s, seen, ...links) => { const list = [s]; seen[s] = 1; for (let i = 0; i < list.length; i++) for (const l of links) for (let k = 0, a = l[list[i]]; k < a.length; k += 2) if (!seen[a[k]]) { seen[a[k]] = 1; list.push(a[k]); } return list; };
+    const seen = new Uint8Array(nx.length); let keep = [];
+    for (let s = 0; s < nx.length; s++) if (!seen[s]) { const l = spread(s, seen, adj, back); if (l.length > keep.length) keep = l; }
+    // with one-way streets, of that only the part where a car can get from every point to every other
+    if (oneway) for (let i = 0; i < keep.length; i++) { const s = keep[i * 7919 % keep.length], to = new Uint8Array(nx.length); spread(s, to, back); const l = spread(s, new Uint8Array(nx.length), adj).filter(n => to[n]); if (l.length > keep.length / 2) { keep = l; break; } }
+    keep.sort((a, b) => a - b);
+    const grid = new Map(); for (const i of keep) this.put(grid, nx[i], nz[i], nx[i], nz[i], i);
     return { nx, nz, adj, cls, grid };
   }
   node(x, z, net = this.walk, ok = null) {

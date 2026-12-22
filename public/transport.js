@@ -83,10 +83,12 @@ export class Ride { // one car: coming, waiting, driving, leaving
     const f = this.w.height(x + Math.sin(this.a || 0) * 2, z + Math.cos(this.a || 0) * 2, this.y); this.g.position.set(x, this.y, z); this.pitch = (this.pitch || 0) + (Math.atan2(f - this.y, 2) * .8 - (this.pitch || 0)) * .12; this.g.rotation.set(-this.pitch, this.a || 0, 0, 'YXZ');
   }
   // moves the car; returns 'there' when it has reached the end of its lane
-  tick(dt, player) {
+  // folk: passers-by, whom it lets cross; honk: as for the other cars
+  tick(dt, player, folk = [], honk = null) {
     if (!this.state) return ''; this.t += dt; if (this.state === 'waiting') return '';
     const left = this.l.len - this.d, [a, b, c] = [this.point(this.d), this.point(this.d + 7), this.point(this.d + 15)], turn = Math.abs(Math.atan2(Math.sin(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1])), Math.cos(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]))));
-    let max = Math.min(this.state === 'riding' ? 17 : 12, 3 + left * .55); if (left > 16) max = Math.min(max, 17 - Math.min(12, turn * 13)); if (this.state !== 'riding') { const dx = player.x - this.x, dz = player.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0); if (dx * s + dz * k > 0 && dx * s + dz * k < 8 && Math.abs(dx * k - dz * s) < 1.6) max = 0; }
+    let max = Math.min(this.state === 'riding' ? 17 : 12, 3 + left * .55); if (left > 16) max = Math.min(max, 17 - Math.min(12, turn * 13)); if (this.state !== 'riding') { const dx = player.x - this.x, dz = player.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0); if (dx * s + dz * k > 0 && dx * s + dz * k < 8 && Math.abs(dx * k - dz * s) < 1.6) { max = 0; if (this.state === 'coming' && left < 14) this.hk = 1; this.hk = (this.hk || 0) - dt; if (honk && this.hk <= 0 && this.w.streets.onRoad(player.x, player.z)) { honk(this.x, this.z, .5); this.hk = 2.5; } } }
+    for (const q of folk) { if (!q.root.visible || !(q.cross || q.asks)) continue; const dx = q.root.position.x - this.x, dz = q.root.position.z - this.z, s = Math.sin(this.a || 0), k = Math.cos(this.a || 0), ah = dx * s + dz * k; if (ah > (q.asks ? 3 + this.v * .4 : 0) && ah < 8 + this.v * .6 && Math.abs(dx * k - dz * s) < (q.asks ? 4.5 : 3.2)) max = 0; }
     this.v += (max - this.v) * Math.min(1, dt * (max < this.v ? 3 : .9)); this.d = Math.min(this.l.len, this.d + this.v * dt); while (this.i < this.l.at.length - 1 && this.l.at[this.i] < this.d) this.i++; this.place();
     for (const f of this.tr.cars) { if (f.x === undefined) continue; const dx = f.x - this.x, dz = f.z - this.z, s = Math.sin(this.a), k = Math.cos(this.a), ah = dx * s + dz * k; if (ah > 0 && ah < 34 && Math.abs(dx * k - dz * s) < 2.4) f.x = undefined; }
     return left < 1.2 ? 'there' : '';
