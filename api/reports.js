@@ -1,7 +1,7 @@
 // Saves bug reports and mission ideas from the game's menu and sends each one by email. Reading them all happens in the database console.
 import { createHmac } from 'node:crypto';
-import { attachDatabasePool, waitUntil } from '@vercel/functions';
-import pg from 'pg';
+import { waitUntil } from '@vercel/functions';
+import { db, readBody, sameSite, transaction } from '../server/common.js';
 
 const MAX_BODY = 16384, PER_HOUR = 5, PER_DAY_ALL = 500; // the last one keeps a flood from filling the free database
 const SCHEMA = `
@@ -19,35 +19,15 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS reports_created_at ON reports (created_at);
   CREATE TABLE IF NOT EXISTS report_limits (sender text NOT NULL, at timestamptz NOT NULL DEFAULT now());`;
 
-let pool;
-function db() {
-  if (!pool) {
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000 });
-    pool.on('error', e => console.error('idle database connection', e.code));
-    attachDatabasePool(pool);
-  }
-  return pool;
-}
-
 const reply = (status, error) => Response.json(error ? { error } : { ok: true }, { status, headers: { 'Cache-Control': 'no-store' } });
 // no control characters, apart from line breaks where they are allowed
 const clean = (v, lines) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(lines ? /[^\P{Cc}\n]/gu : /\p{Cc}+/gu, lines ? '' : ' ').toWellFormed().trim() : '';
 const size = s => [...s].length;
 
-function sameSite(request) {
-  const origin = request.headers.get('origin');
-  try { return new URL(origin).host === request.headers.get('host'); } catch { return false; }
-}
 // the address is never stored: only a keyed hash of it, which changes every day and is deleted by the first report sent after a day
 function sender(request) {
   const ip = request.headers.get('x-real-ip') || 'unknown', day = new Date().toISOString().slice(0, 10);
   return createHmac('sha256', process.env.DATABASE_URL).update(`${day} ${ip}`).digest('base64url').slice(0, 22);
-}
-async function readBody(request) {
-  if (Number(request.headers.get('content-length')) > MAX_BODY) return null;
-  const parts = []; let n = 0;
-  for await (const part of request.body ?? []) { n += part.length; if (n > MAX_BODY) return null; parts.push(part); }
-  return Buffer.concat(parts).toString('utf8');
 }
 function context(c) { // only what is listed here gets saved
   const out = {}, text = (k, max) => { const v = clean(c?.[k]).slice(0, max).toWellFormed(); if (v) out[k] = v; }, num = k => { if (Number.isFinite(c?.[k])) out[k] = Math.round(c[k]); };
@@ -67,11 +47,7 @@ async function save(report, who) {
     await c.query('COMMIT'); return id;
   } catch (e) { await c.query('ROLLBACK').catch(r => { bad = r; }); throw e; } finally { c.release(bad); }
 }
-async function createTables() {
-  const c = await db().connect(); let bad;
-  try { await c.query('BEGIN'); await c.query("SELECT pg_advisory_xact_lock(hashtext('waw-reports'))"); await c.query(SCHEMA); await c.query('COMMIT'); }
-  catch (e) { await c.query('ROLLBACK').catch(r => { bad = r; }); throw e; } finally { c.release(bad); }
-}
+const createTables = () => transaction(async c => { await c.query("SELECT pg_advisory_xact_lock(hashtext('waw-reports'))"); await c.query(SCHEMA); });
 
 // plain text only, so nothing a player writes can become a link or markup of ours; a report whose email fails is still in the database
 async function email(id, { kind, title, message, lang, context: c }) {
@@ -88,7 +64,7 @@ async function email(id, { kind, title, message, lang, context: c }) {
 export async function POST(request) {
   if (!sameSite(request)) return reply(403, 'origin');
   if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return reply(415, 'type');
-  let data; try { const body = await readBody(request); if (body === null) return reply(413, 'size'); data = JSON.parse(body); } catch { return reply(400, 'invalid'); }
+  let data; try { const body = await readBody(request, MAX_BODY); if (body === null) return reply(413, 'size'); data = JSON.parse(body); } catch { return reply(400, 'invalid'); }
   if (!data || typeof data !== 'object') return reply(400, 'invalid');
   if (data.website) return reply(201); // a field people do not see; only bots fill it in
   const { kind } = data, mission = kind === 'mission', message = clean(data.message, true), title = mission ? clean(data.title) : '';

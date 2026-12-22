@@ -15,9 +15,11 @@ export class Scooters {
     for (const i of [...Array(18).keys(), ...Array.from({ length: 11 }, (_, k) => -1 - k)]) for (let j = 0; j < 19; j++) {
       const s = i * 31 + j * 7; for (let k = 0; k < 6; k++) { const x = -2300 + (i + rnd(s + k)) * 256, z = -2400 + (j + rnd(s + k + 50)) * 254, n = w.node(x, z); if (n < 0) continue; const nx = w.nx[n], nz = w.nz[n]; if (Math.hypot(nx - x, nz - z) > 120 || !free(nx, nz)) continue; const a = rnd(s) * 6.28, c = 1 + Math.floor(rnd(s + 9) * 3); for (let q = 0; q < c; q++) put(nx + Math.cos(a) * (1.4 + q * .75), nz - Math.sin(a) * (1.4 + q * .75), a + (rnd(s + q) - .5) * .2); break; }
     }
-    for (const k in saved) if (this.at[k]) Object.assign(this.at[k], { x: saved[k][0], z: saved[k][1], a: saved[k][2], y: saved[k][3], m: true });
+    this.first = this.at.map(s => ({ ...s })); this.put(saved);
     this.mesh = new THREE.InstancedMesh(model.geometry, model.material, this.at.length); this.mesh.castShadow = true; this.mesh.frustumCulled = false; w.group.add(this.mesh); this.o = new THREE.Object3D(); this.at.forEach((_, i) => this.set(i));
   }
+  put(saved) { for (const k in saved) if (this.first[k]) Object.assign(this.at[k], { x: saved[k][0], z: saved[k][1], a: saved[k][2], y: saved[k][3], m: true }); }
+  restore(saved) { this.first.forEach((s, i) => Object.assign(this.at[i], { ...s, y: undefined, m: false, gone: false })); this.put(saved); this.at.forEach((_, i) => this.set(i)); } // another saved game
   set(i) { const s = this.at[i], o = this.o; o.position.set(s.x, s.gone ? -99 : s.y ?? this.w.land(s.x, s.z), s.z); o.rotation.set(0, s.a, -.1, 'YXZ'); o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix); this.mesh.instanceMatrix.needsUpdate = true; }
   near(x, z, r = 2) { let b = -1; this.at.forEach((s, i) => { const d = Math.hypot(s.x - x, s.z - z); if (!s.gone && d < r) { r = d; b = i; } }); return b; }
   take(i) { this.held = i; this.at[i].gone = true; this.set(i); }
