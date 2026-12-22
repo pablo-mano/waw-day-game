@@ -9,11 +9,12 @@ import { Office, COFFEES } from './office.js';
 import * as S from './story.js';
 import { reportForm } from './report.js';
 import { Challenges, words as X } from './challenges/index.js';
+import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } } };
-let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', 1), sens = store.get('sens', 5);
+let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET ? 0 : 1), sens = store.get('sens', 5);
 const CH2 = S.STEPS.findIndex(s => s.id === 'square');
-Object.assign(S.T, X.T);
+Object.assign(S.T, X.T, VT);
 const t = a => a[lang], T = k => S.T[k][lang];
 
 // ---------- renderer, sky, sun ----------
@@ -139,29 +140,31 @@ function buildRoom() {
 // ---------- interface ----------
 const show = (id, on = true) => $(id).classList.toggle('on', on);
 function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); objective(); menu($('menu').dataset.p || 'main'); }
+let vr, canVR = false; // the headset, if there is one
 function menu(p) {
-  $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(inGame ? [['resume', resume]] : [...(G.started && G.step > 0 ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ['report', () => menu('report')], ...(inGame ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
+  $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && G.step > 0 ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f]) => { const b = document.createElement('button'); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
   if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
-  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
+  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (canVR && HEADSET && !vr?.on) el('p', 'warn', T('vrD')); else if (!HEADSET && matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
   if (p === 'chal') {
-    el('p', '', T('chalD')); el('p', 'sum', T('chalN').replace('{n}', chal.sum).replace('{m}', chal.all.length * 3)); for (const c of chal.all) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'), z = document.createElement('i'), n = chal.best(c); h.textContent = t(c.x.name); d.textContent = t(c.x.about); if (n.done) { starred(z, n.stars, n.heart); h.append(z); } b.append(h, d); b.onclick = () => beginChallenge(c); }
+    el('p', '', T('chalD')); el('p', 'sum', T('chalN').replace('{n}', chal.sum).replace('{m}', chal.all.length * 3)); for (const c of chal.all) { if (G.vr && c.flat) continue; const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'), z = document.createElement('i'), n = chal.best(c); h.textContent = t(c.x.name); d.textContent = t(c.x.about); if (n.done) { starred(z, n.stars, n.heart); h.append(z); } b.append(h, d); b.onclick = () => beginChallenge(c); }
     if (chal.on && inGame) { const b = el('button', 'go', T('quit')); b.onclick = () => { chal.stop(); resume(); }; }
   }
   if (p === 'report') reportForm(pane, T, lang, () => ({ step: G.started ? step().id : 'title', x: G.pos.x, z: G.pos.z, graphics: quality, screen: `${innerWidth}x${innerHeight}`, browser: navigator.userAgent }), () => { if ($('menu').dataset.p === 'report') menu('report'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
-  if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
+  if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
+  else if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
   if (p === 'credits') { const d = el('dl', 'cr'); d.innerHTML = S.CREDITS.map(([k, v]) => `<dt>${t(k)}</dt><dd>${Array.isArray(v) ? t(v) : v}</dd>`).join(''); }
 }
 function objective() { const s = quest(); if (!s) return; $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
 let hintT; function hint(k, ms = 7000) { $('hint').textContent = typeof k === 'string' ? T(k) : t(k); show('hint'); clearTimeout(hintT); hintT = setTimeout(() => show('hint', false), ms); }
 function paper(p, then) { G.mode = 'read'; sounds.play('paper'); document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
-function lock() { try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
+function lock() { if (G.vr) return; try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 function play() { G.mode = 'play'; lock(); }
 function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mode = 'talk'; }
 function pause() { if (G.mode !== 'play' && G.mode !== 'talk') return; G.back = G.mode; G.mode = 'pause'; document.exitPointerLock?.(); show('title'); show('hud', false); $('title').classList.add('pause'); menu('main'); $('nav').firstChild.focus(); }
@@ -179,6 +182,7 @@ function begin(cont, from = 0) {
   room.userData.power(G.step >= CH2); if (at === 'room') { enter(); show('hud'); play(); return; }
   leave(at); G.yaw = G.face = at === place.bar ? place.barYaw : at === place.start ? place.startYaw : G.yaw;
   if (cont || from) { show('hud'); play(); if (id === 'square') { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } return; }
+  if (G.vr) return endFilm(); // the flying camera would make the player sick
   G.film = { t: 0, i: 0, shots: SHOTS() }; G.mode = 'film'; show('hud', false); show('film'); lock();
 }
 function beginSide() { // straight to the door on Kasprzaka; the story stays where it is
@@ -319,9 +323,10 @@ function hear(dt) { // tells the sounds where the player is and what is around
 }
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
-  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), go = G.mode === 'play' && (f || r);
+  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + (vr?.f || 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (vr?.r || 0), go = G.mode === 'play' && (f || r);
   const top = G.ride ? 8.2 : !G.hands && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
-  if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
+  if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, G.vr && !G.ride ? 1 : dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
+  const hop = G.hop; G.hop = null; if (hop) { G.face = hop.a; G.v = hop.d / dt; } // a jump in VR: a very quick walk, so walls still count
   const n = Math.max(1, Math.ceil(G.v * dt / .25)), ox = G.pos.x, oz = G.pos.z;
   for (let i = 0; i < n; i++) {
     const px = G.pos.x, pz = G.pos.z; if (under.w) under.carry(G.pos, dt / n);
@@ -331,7 +336,7 @@ function movePlayer(dt) {
     else if (under.w) below(px, pz);
     else { world.collide(G.pos, .38); for (const [c, q] of place.solid) { const dx = G.pos.x - c.x, dz = G.pos.z - c.z, l = Math.hypot(dx, dz); if (l < q && l > 0) { G.pos.x = c.x + dx / l * q; G.pos.z = c.z + dz / l * q; } } if (world.land(G.pos.x, G.pos.z) < -.6 && world.height(G.pos.x, G.pos.z, G.pos.y) < -.6) { G.pos.x = ox; G.pos.z = oz; G.v = 0; } G.pos.x = Math.max(X0 + 30, Math.min(X0 + W - 30, G.pos.x)); G.pos.z = Math.max(Z0 + 30, Math.min(Z0 + D - 30, G.pos.z)); below(px, pz); }
   }
-  const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) { if (G.ride && G.v > 4.5) G.bump = G.v; G.v = Math.max(real, G.v * .8); }
+  const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) { if (G.ride && G.v > 4.5) G.bump = G.v; G.v = Math.max(real, G.v * .8); } if (hop) G.v = 0;
   const gy = G.in ? 0 : G.up ? office.y : under.w ? under.floor : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; const fell = G.vy < -2.5; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; if (fell) sounds.play('land'); }
   me.root.position.copy(G.pos); me.root.rotation.y = G.face; if (G.ride) { me.root.position.y += .17; scooter.visible = true; scooter.position.copy(G.pos); G.lean = (G.lean || 0) + (-(G.turn || 0) * .25 * Math.min(1, G.v / 5) - (G.lean || 0)) * Math.min(1, dt * 5); scooter.rotation.set(0, G.face, G.lean, 'YXZ'); me.root.rotation.set(0, G.face, G.lean, 'YXZ'); } else me.root.rotation.set(0, G.face, 0);
   const beat = Math.floor(me.ph / Math.PI - .5); me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.hands || '');
@@ -339,6 +344,7 @@ function movePlayer(dt) {
 }
 function camera(dt) {
   if (G.up && office.state === 'sit') return office.view(cam);
+  if (G.vr) return; // the head is the camera
   if (G.lens) { cam.position.set(G.pos.x, G.pos.y + 1.66, G.pos.z); const c = Math.cos(G.pitch); cam.lookAt(look.set(cam.position.x + Math.sin(G.yaw) * c, cam.position.y - Math.sin(G.pitch), cam.position.z + Math.cos(G.yaw) * c)); me.root.visible = false; return; } // looking through the photo camera
   const far = G.in ? 2 : G.up ? 2.6 : under.w ? 2.9 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
   const cp = Math.cos(G.pitch), dx = -Math.sin(G.yaw) * cp, dy = Math.sin(G.pitch), dz = -Math.cos(G.yaw) * cp, sx = -Math.cos(G.yaw) * .42, sz = Math.sin(G.yaw) * .42; look.set(G.pos.x + sx, G.pos.y + 1.55, G.pos.z + sz);
@@ -420,12 +426,12 @@ function trimmed() { // drops the part already walked
 const clock = new THREE.Clock(); let slow = 0;
 export function frame(dt) {
   G.time += dt; const c = $('view');
-  if (G.mode === 'title') { const a = G.time * .02 + 1.1; cam.position.set(-617 + Math.sin(a) * 520, 150, 643 + Math.cos(a) * 520); cam.lookAt(-617 - Math.cos(a) * 170, 105, 643 + Math.sin(a) * 170); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
+  if (G.mode === 'title' && !G.vr) { const a = G.time * .02 + 1.1; cam.position.set(-617 + Math.sin(a) * 520, 150, 643 + Math.cos(a) * 520); cam.lookAt(-617 - Math.cos(a) * 170, 105, 643 + Math.sin(a) * 170); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
   else if (G.film) {
     const f = G.film, s = f.shots[f.i]; f.t += dt; const e = THREE.MathUtils.smootherstep(f.t / s.d, 0, 1) * .5 + f.t / s.d * .5; cam.position.lerpVectors(s.a, s.b, e); cam.lookAt(look.lerpVectors(s.la, s.lb, e)); me.root.visible = true; me.tick(dt, 0);
     $('black').classList.toggle('on', f.t > s.d - .4); show('fT', f.i === 0 && f.t > 1.2); if (f.t > s.d) { f.t = 0; f.i++; if (f.i >= f.shots.length) { show('black', false); endFilm(); } } world.tick(G.time, cam.position.x, cam.position.z, RANGE);
   } else {
-    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else if (!(G.up && office.state === 'sit')) movePlayer(dt); if (G.up) served(office.tick(dt, me, G.pos, !!G.talk)); camera(dt); tasks(); minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
+    if (['play', 'talk', 'phone'].includes(G.mode)) { if (G.car) { me.root.visible = false; G.pos.set(ride.x, ride.y, ride.z); G.face = ride.a || 0; G.v = ride.v; } else if (!(G.up && office.state === 'sit')) movePlayer(dt); if (G.up) served(office.tick(dt, me, G.pos, !!G.talk)); camera(dt); tasks(); if (!G.vr || (G.time > (G.mapAt || 0) && (G.mapAt = G.time + .24))) minimap(); } if (!G.in) world.tick(G.time, G.pos.x, G.pos.z, RANGE);
     if (G.talk) { G.talk.t += dt; if (G.talk.t > Math.max(6.5, 1.5 + $('sL').textContent.length * .068) && !G.busy) say(); if (G.talk?.who) { const at = place[G.talk?.who + 'At'] || G.pos; let a = Math.atan2(G.pos.x - at.x, G.pos.z - at.z); G.face += Math.atan2(Math.sin(a + Math.PI - G.face), Math.cos(a + Math.PI - G.face)) * dt * 5; } }
   }
   if (!G.in && !['title', 'pause'].includes(G.mode) && !G.film && ride?.state) {
@@ -448,9 +454,13 @@ export function frame(dt) {
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
   hear(dt); $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!under?.w || !!G.car || chal.solo;
+  if (G.vr) return vr.render(dt);
   renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
-function loop() { const dt = Math.min(.06, clock.getDelta()); frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop); }
+function loop(time, xr) {
+  if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); vr.before(dt, xr); return frame(dt); } // the headset calls for its own frames
+  const dt = Math.min(.06, clock.getDelta()); frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
+}
 
 async function boot() {
   words(); setQuality(); const bar = v => $('bar').style.width = Math.round(v * 100) + '%';
@@ -468,10 +478,15 @@ async function boot() {
     chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     under.free(); leave(place.start); bar(1);
+    vr = new VR({ renderer, scene, cam, sky, sun, world, G, S, store, clear, ride: () => ride, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
+      quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET ? 0 : 1); if (o !== quality || q === null) setQuality(); },
+      started() { if (chal.on?.flat) chal.stop(); keys.clear(); renderer.setAnimationLoop(loop); organ.wake(); if (G.mode === 'title' || G.mode === 'pause') menu('main'); },
+      ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
+    canVR = await VR.can() && (HEADSET || !matchMedia('(pointer:coarse)').matches);
     G.mode = 'title'; show('load', false); show('title'); menu('main'); $('nav').firstChild.focus({ preventScroll: true }); loop();
   } catch (e) { console.error(e); $('lT').textContent = T('error'); }
 }
 // a phone has no way to play, so it does not download the city unless asked to
-const noMouse = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+window.WAW = { get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

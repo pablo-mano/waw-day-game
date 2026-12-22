@@ -15,10 +15,11 @@ import { Kompot } from './kompot.js';
 import { Fish } from './fish.js';
 import * as X from './text.js';
 
+const FLAT = ['photos', 'basilisk', 'kompot']; // these need a window: a viewfinder, or something carried in front of the player
 const NEAR = 2.9, GONE = 420; // how close one has to stand to talk, and how far away a chosen challenge is given up
 
 export class Challenges {
-  constructor(g) { this.g = g; this.all = [Pierogi, Photos, Basilisk, Duck, Soup, Tour, Donut, Race, Bench, Kompot, Doves, Whistle, Lost, Fish].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
+  constructor(g) { this.g = g; this.all = [Pierogi, Photos, Basilisk, Duck, Soup, Tour, Donut, Race, Bench, Kompot, Doves, Whistle, Lost, Fish].map(C => new C(g)); for (const c of this.all) c.flat = FLAT.includes(c.id); this.on = null; this.going = null; this.told = new Set(); }
   get sum() { return this.all.reduce((a, c) => a + this.best(c).stars, 0); }
   best(c) { return this.g.store.get('ch', {})[c.id] || { stars: 0 }; }
   // from the menu: the player is put in front of the person who hands it out
@@ -36,12 +37,12 @@ export class Challenges {
   get solo() { return !!this.on?.solo; } // no metro, car or office meanwhile
   can(p) { // what the E key does here
     if (this.on) return this.on.can(p);
-    for (const c of this.all) if (Math.hypot(c.giver.p.x - p.x, c.giver.p.z - p.z) < NEAR) return { label: c.x.key, run: () => this.g.talk(c.x.intro, c.giver, () => this.start(c)) };
+    for (const c of this.all) if (!(this.g.G.vr && c.flat) && Math.hypot(c.giver.p.x - p.x, c.giver.p.z - p.z) < NEAR) return { label: c.x.key, run: () => this.g.talk(c.x.intro, c.giver, () => this.start(c)) };
     return null;
   }
   dots() { return this.on ? this.on.dots() : this.all.map(c => c.giver.p); }
   tick(dt, p, playing) {
-    for (const c of this.all) { c.idle(dt, p); if (this.on || !playing) continue; const d = Math.hypot(c.giver.p.x - p.x, c.giver.p.z - p.z); if (d < 26 && !this.told.has(c)) { this.told.add(c); if (this.going !== c && !this.best(c).done) this.g.hint(c.x.near, 9000); } }
+    for (const c of this.all) { c.idle(dt, p); if (this.on || !playing || (this.g.G.vr && c.flat)) continue; const d = Math.hypot(c.giver.p.x - p.x, c.giver.p.z - p.z); if (d < 26 && !this.told.has(c)) { this.told.add(c); if (this.going !== c && !this.best(c).done) this.g.hint(c.x.near, 9000); } }
     if (this.going && Math.hypot(this.going.giver.p.x - p.x, this.going.giver.p.z - p.z) > GONE) { this.going = null; this.g.objective(); }
     if (this.on && playing) this.on.tick(dt, p);
   }
