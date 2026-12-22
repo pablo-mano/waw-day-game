@@ -2,6 +2,8 @@
 import { centralna, palace, tarasy, varso, lim, zlota } from './centre.js';
 import { lixa } from './wola.js';
 import { unit, mennica } from './rondo.js';
+import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
+import { walls, wallBlocks, barbakan } from './walls.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
 
@@ -15,11 +17,12 @@ const near = (o, x, z, r) => { const [a, b] = mid(o); return Math.hypot(a - x, b
 const REPLACED = {
   centralna: [-808, 967, 15, 90], palace: [-601, 638, 139, 170], varso: [-1008, 966, 205, 60, o => o.h > 13], lim: [-694, 1091, 140, 90], zlota: [-868, 705, 180, 40], castle: [-22.8, -1140.6, 12, 110], tarasy: [-770, 814, 105, 130], lixa: [-2637, 824, 20.8, 10],
   unit: [-1988, 814, 202, 60], mennica: [-1498, 514, 140, 12],
+  anna: [-41.5, -968.5, 10.9, 20], belfry: [-75.8, -998.6, 25, 4], katedra: [-93.8, -1266.2, 24, 32], krzyz: [121.8, -137.6, 10.9, 10], staszic: [230.2, -12.3, 14.2, 10], barbakan: [-328.5, -1460.6, 10, 20],
 };
 
 // small things are not drawn from further away than this
 const SMALL = { parasols: 420, mermaid: 420, column: 1200 };
-const COLUMN = [-112, -1085], MARKET = [-196, -1364];
+const COLUMN = [-112, -1085], MARKET = [-196, -1364], COPERNICUS = [208.3, -61.8];
 // a block that is only there to be walked round
 const solid = (world, [x, z], r, h) => ({ r: [[-r, -r], [r, -r], [r, r], [-r, r]].flatMap(([a, b]) => [Math.round((x + a) * 10), Math.round((z + b) * 10)]), h, y: world.land(x, z), g: -1, hide: -1 });
 
@@ -33,7 +36,7 @@ export function prepareLandmarks(world) {
   const cafe = o => near(o, ...MARKET, 34) && !o.hide; world.cafes = world.buildings.filter(cafe); world.buildings = world.buildings.filter(o => !cafe(o));
   // the houses whose front is on the square
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
-  world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5));
+  world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world));
 }
 // true if nothing stands between the middle of the house and the middle of the square
 function faces(o, all) {
@@ -46,7 +49,7 @@ const hidden = (world, name) => world.buildings.filter(o => o.hide === name);
 export function buildLandmarks(world) {
   const find = (name, x, z, h) => { let b = null, bd = 12; for (const o of world.buildings) if (o.hide === name && Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; b = o; } } if (!b) throw new Error(`${name} has no block at ${x}, ${z}`); return b; };
   const out = {}; world.props = [];
-  for (const [name, make] of Object.entries({ centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
+  for (const [name, make] of Object.entries({ centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
     if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
     const k = make(world, find); out[name] = k.tris; if (SMALL[name]) world.props.push([k.group, SMALL[name], ...MARKET]);
   }

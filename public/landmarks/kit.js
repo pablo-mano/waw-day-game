@@ -42,7 +42,7 @@ function mirror() {
   m.customProgramCacheKey = () => 'landmarkGlass'; return m;
 }
 export const MAT = {
-  stone: weathered(.95), plaster: weathered(0), brick: weathered(.3), tile: tiled(),
+  stone: weathered(.95), plaster: weathered(0), brick: weathered(.16), tile: tiled(),
   metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .45 }),
   bronze: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .4 }),
   glass: mirror(),
@@ -115,7 +115,17 @@ export class Kit {
     const P = (o, r, i) => { const c = Math.cos(i / n * Math.PI * 2) * r, s = Math.sin(i / n * Math.PI * 2) * r; return [0, 1, 2].map(k => o[k] + x[k] * c + y[k] * s); };
     for (let i = 0; i < n; i++) { const c = Math.cos((i + .5) / n * Math.PI * 2), s = Math.sin((i + .5) / n * Math.PI * 2); this.face(mat, col, [P(a, r0, i), P(a, r0, i + 1), P(b, r1, i + 1), P(b, r1, i)], [0, 1, 2].map(k => x[k] * c + y[k] * s)); }
   }
-  cap(mat, col, ring, y, up = 1) { const v = ring.map(p => new THREE.Vector2(p[0], p[1])); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) this.face(mat, col, t.map(i => [ring[i][0], y, ring[i][1]]), [0, up, 0]); }
+  // y can be a function of (u, v), for tops that follow the ground
+  cap(mat, col, ring, y, up = 1, holes = []) {
+    const V = r => r.map(p => new THREE.Vector2(p[0], p[1])), all = [ring, ...holes].flat(), Y = typeof y === 'function' ? y : () => y;
+    for (const t of THREE.ShapeUtils.triangulateShape(V(ring), holes.map(V))) this.face(mat, col, t.map(i => [all[i][0], Y(all[i][0], all[i][1]), all[i][1]]), [0, up, 0]);
+  }
+  // a pitched roof between a and b with gable walls; w is half the width, y0 the eaves, y1 the ridge
+  gable(mat, col, a, b, w, y0, y1, wall, wallCol, over = .5) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-d[1], d[0]], drop = (y1 - y0) / w * over;
+    for (const s of [-1, 1]) this.face(mat, col, [[a[0] + n[0] * s * (w + over), y0 - drop, a[1] + n[1] * s * (w + over)], [b[0] + n[0] * s * (w + over), y0 - drop, b[1] + n[1] * s * (w + over)], [b[0], y1, b[1]], [a[0], y1, a[1]]], [n[0] * s, 1, n[1] * s]);
+    if (wall) for (const [p, e] of [[a, -1], [b, 1]]) this.face(wall, wallCol, [[p[0] - n[0] * w, y0, p[1] - n[1] * w], [p[0] + n[0] * w, y0, p[1] + n[1] * w], [p[0], y1, p[1]]], [d[0] * e, 0, d[1] * e]);
+  }
   walls(mat, col, ring, y0, y1) { ring = ccw(ring); ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; this.face(mat, col, [[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], [b[1] - a[1], 0, a[0] - b[0]]); }); }
   prism(mat, col, ring, y0, y1, top = true) { this.walls(mat, col, ring, y0, y1); if (top) this.cap(mat, col, ring, y1); }
   // a moulding round the building: steps is a list of [how far out, from, to]
