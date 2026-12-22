@@ -41,3 +41,27 @@ export function stand(g, [x, z], yaw, { col, sign, who, tint }) {
   const p = new Someone(g, who, [x - s * .75, z - c * .75], yaw, tint), solid = [V(x, y, z), 1]; g.place.solid.push(solid);
   return { tick(dt, q) { o.visible = far(q, solid[0]) < 420; p.tick(dt, q); }, remove() { p.remove(); o.removeFromParent(); m.geometry.dispose(); m.material.dispose(); face.geometry.dispose(); face.material.dispose(); tex.dispose(); const i = g.place.solid.indexOf(solid); if (i >= 0) g.place.solid.splice(i, 1); } };
 }
+
+// walkable places around a point: from lo to hi metres away, at least gap metres apart, with room around them and off the road
+export function places(world, [x, z], lo, hi, n, gap, clear = 1.6) {
+  const w = world, all = []; for (let i = 0; i < w.nx.length; i++) {
+    const a = w.nx[i], b = w.nz[i], d = Math.hypot(a - x, b - z); if (d < lo || d > hi || w.streets.onRoad(a, b, 1.5) || w.streets.onRail(a, b) || w.land(a, b) < .5 || w.node(a, b) !== i) continue;
+    let ok = !w.solid.some(([c, r]) => Math.hypot(c.x - a, c.z - b) < r + clear); for (let k = 0; k < 6.28 && ok; k += .7) if (w.inside(a + Math.cos(k) * clear, b + Math.sin(k) * clear)) ok = false; if (ok) all.push([a, b]);
+  }
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  const out = []; for (; gap > 1 && out.length < n; gap *= .8) for (const p of all) { if (out.length >= n) break; if (out.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= gap)) out.push(p); } return out;
+}
+
+// builds one mesh out of simple coloured shapes
+export class Kit {
+  constructor() { this.list = []; this.cols = []; }
+  put(q, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); if (rz) q.rotateZ(rz); q.translate(x, y, z); this.list.push(q); this.cols.push(col); return this; }
+  box(w, h, d, col, ...at) { return this.put(new THREE.BoxGeometry(w, h, d), col, ...at); }
+  tube(a, b, h, col, ...at) { return this.put(new THREE.CylinderGeometry(a, b, h, 14), col, ...at); }
+  ball(a, b, c, col, ...at) { const q = new THREE.SphereGeometry(1, 12, 8); q.scale(a, b, c); return this.put(q, col, ...at); }
+  geometry() { return merge(this.list, this.cols); }
+  mesh(rough = .75) { const m = new THREE.Mesh(this.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough })); m.castShadow = m.receiveShadow = true; return m; }
+}
+export const drop = m => { m?.removeFromParent(); m?.traverse?.(o => { o.geometry?.dispose(); if (o.material) [o.material].flat().forEach(q => q.dispose()); }); }; // takes a mesh out of the city for good
+export const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+export const clock = t => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
