@@ -122,6 +122,11 @@ def flags(r):
     s=set()
     for f in (r['road_flags'] or [])+(r['rail_flags'] or []): s|=set(f['values'])
     return s
+def oneway(r): # 1: only along the line, -1: only against it, 0: both ways
+    for a in r['access_restrictions'] or []:
+        w=a['when'] or {}; b=a['between'] or [0,1]
+        if a['access_type']=='denied' and w.get('heading') and not w.get('mode') and not w.get('during') and b[1]-b[0]>=.5: return 1 if w['heading']=='backward' else -1
+    return 0
 for r in seg:
     if r['g'].geom_type!='LineString' or r['subtype']=='water': continue
     fl=flags(r)
@@ -142,6 +147,7 @@ for r in seg:
         if n:o['n']=n
         if blk:o['x']=1
         if 'is_bridge' in fl:o['b']=1
+        if o['c']<=8 and oneway(r):o['d']=oneway(r) # cars may only go this way
         roads.append(o)
 bridges=[]
 for c,ls in br.items():

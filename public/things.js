@@ -72,3 +72,15 @@ export class Organ { // a little waltz of our own, louder as you come closer
     while (this.t < now + .4) { const i = this.i++ % this.mel.length, n = this.mel[i]; if (n !== '-') { this.note(this.hz(n), this.t, q * .95, .5, 'square'); this.note(this.hz(n) * 2, this.t, q * .9, .22, 'triangle'); } const b = this.hz(this.bass[Math.floor(i / 3) % this.bass.length]); if (i % 3 === 0) this.note(b, this.t, q, .8, 'triangle'); else { this.note(b * 2, this.t, q * .5, .3, 'triangle'); this.note(b * 2 * 1.26, this.t, q * .5, .25, 'triangle'); this.note(b * 3, this.t, q * .5, .25, 'triangle'); } this.t += q; }
   }
 }
+
+export class Horn { // two notes at once, like a car's; quieter and duller further away
+  constructor(organ) { this.o = organ; this.last = 0; }
+  // d: metres away, pan: -1 left to 1 right, tone: 0..1, which car
+  play(d, pan, tone) {
+    const c = this.o.c; if (!c || !this.o.on || d > 90) return; const t = c.currentTime + .01; if (t - this.last < .22) return; this.last = t;
+    const g = c.createGain(), f = c.createBiquadFilter(), v = .2 / (1 + d / 14), beeps = tone > .6 ? [[0, .13], [.2, .45]] : [[0, .35 + tone * .7]]; f.type = 'lowpass'; f.frequency.value = Math.max(700, 3400 - d * 40); g.gain.value = 0;
+    for (const [s, l] of beeps) { g.gain.setValueAtTime(0, t + s); g.gain.linearRampToValueAtTime(v, t + s + .015); g.gain.setValueAtTime(v, t + s + l - .04); g.gain.linearRampToValueAtTime(0, t + s + l); }
+    const end = t + beeps[beeps.length - 1][0] + beeps[beeps.length - 1][1] + .05; for (const h of [1, 1.26]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = (345 + tone * 90) * h; o.connect(f); o.start(t); o.stop(end); }
+    f.connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination);
+  }
+}
