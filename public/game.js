@@ -183,7 +183,7 @@ function beginSide() { // straight to the door on Kasprzaka; the story stays whe
   chal.stop(); show('title', false); G.started = true; G.side = true; store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); const a = place.officeYaw; leave(V(place.office.x + Math.sin(a) * 11, 0, place.office.z + Math.cos(a) * 11)); G.yaw = G.face = a + Math.PI; G.pitch = 0; show('hud'); objective(); play();
 }
 function beginChallenge(c) { // in front of the person who hands it out; the story stays where it is
-  show('title', false); $('title').classList.remove('pause'); G.started = true; G.side = false; G.film = G.talk = null; show('sub', false); store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); if (G.car) { G.car = false; ride.leave(); show('skip', false); show('fast', false); } dismount(); jump(chal.go(c), c.look); show('hud'); objective(); play();
+  show('title', false); $('title').classList.remove('pause'); G.started = true; G.side = false; G.film = G.talk = null; show('sub', false); show('hint', false); store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); if (G.car) { G.car = false; ride.leave(); show('skip', false); show('fast', false); } dismount(); jump(chal.go(c), c.look); show('hud'); objective(); play();
 }
 function jump(p, yaw) { leave(p); G.yaw = G.face = yaw; G.pitch = .12; }
 const starred = (e, n, heart) => { e.className = 'stars'; e.textContent = '★'.repeat(n) + '☆'.repeat(3 - n) + (heart ? ' ♥' : ''); e.setAttribute('role', 'img'); e.setAttribute('aria-label', T('starsN').replace('{n}', n)); };
@@ -218,7 +218,7 @@ function phone(view, msg) {
   if (view === 'home') { el('div', 'clk', '16:' + String(20 + Math.floor(G.time / 60) % 40).padStart(2, '0')); el('div', 'city', 'Warszawa'); const b = el('button', 'app'); el('i', '', '', b).innerHTML = BEAVER; el('span', '', S.RIDE, b); b.onclick = () => phone('list'); b.focus({ preventScroll: true }); return; }
   const top = el('header'); el('i', '', '', top).innerHTML = BEAVER; el('b', '', S.RIDE, top); el('span', '', view === 'list' ? T('whereTo') : '', top);
   if (view === 'list') {
-    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !store.get('coffee', 0) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
+    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !store.get('coffee', 0) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal1')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
     list.forEach(({ r, d }, i) => { const b = el('button', 'dst' + (i === 0 && g0 && r[3] === t(quest().say) ? ' goal' : '')); const l = el('div', '', '', b); el('b', '', r[0], l); el('small', '', r[3] || `${minutes(d)} ${T('min')}`, l); el('em', '', price(d), b); b.onclick = () => { const w = S.DRIVERS[Math.floor(Math.random() * S.DRIVERS.length)]; if (!ride.order(G.pos, { x: r[1], z: r[2] })) return phone('list', T('noCar')); ride.who = w; ride.name = r[0]; ride.cost = price(ride.trip.len); phone('trip'); }; }); el('footer', '', T('pay')); return;
   }
   const w = el('div', 'drv'); el('i', '', ride.who[0][0], w); el('b', '', `${ride.who[0]} ${ride.state === 'waiting' ? '' : T('coming')}`, w); el('span', 'plate', ride.who[1], w); el('p', '', ride.state === 'waiting' ? T('waiting') : T('comingD')); const q = el('div', 'dst'), l = el('div', '', '', q); el('b', '', ride.name, l); el('small', '', `${(ride.trip.len / 1000).toFixed(1).replace('.', lang ? ',' : '.')} km`, l); el('em', '', ride.cost, q); el('footer', '', T('pay')); const c = el('button', 'cancel', T('cancel')); c.onclick = () => { ride.leave(); phone('list'); };
@@ -306,7 +306,7 @@ const honk = (x, z, tone) => { const dx = x - G.pos.x, dz = z - G.pos.z, d = Mat
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
   const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), go = G.mode === 'play' && (f || r);
-  const top = G.ride ? 8.2 : (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
+  const top = G.ride ? 8.2 : !G.hands && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
   if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
   const n = Math.max(1, Math.ceil(G.v * dt / .25)), ox = G.pos.x, oz = G.pos.z;
   for (let i = 0; i < n; i++) {
@@ -318,7 +318,7 @@ function movePlayer(dt) {
   const real = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, 1e-3); if (real < G.v * .5) { if (G.ride && G.v > 4.5) G.bump = G.v; G.v = Math.max(real, G.v * .8); }
   const gy = G.in ? 0 : G.up ? office.y : world.height(G.pos.x, G.pos.z, G.pos.y); if (keys.has('Space') && G.mode === 'play' && G.pos.y <= gy + .02 && !G.ride) G.vy = 4.3; G.vy -= 12 * dt; G.pos.y += G.vy * dt; if (G.pos.y <= gy || (G.vy <= 0 && G.pos.y - gy < .35)) { G.pos.y = gy; G.vy = 0; }
   me.root.position.copy(G.pos); me.root.rotation.y = G.face; if (G.ride) { me.root.position.y += .17; scooter.visible = true; scooter.position.copy(G.pos); G.lean = (G.lean || 0) + (-(G.turn || 0) * .25 * Math.min(1, G.v / 5) - (G.lean || 0)) * Math.min(1, dt * 5); scooter.rotation.set(0, G.face, G.lean, 'YXZ'); me.root.rotation.set(0, G.face, G.lean, 'YXZ'); } else me.root.rotation.set(0, G.face, 0);
-  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : '');
+  me.tick(dt, G.ride ? 0 : real > .1 ? G.v : 0, G.ride ? 'ride' : G.hands || '');
 }
 function camera(dt) {
   if (G.up && office.state === 'sit') return office.view(cam);
@@ -427,7 +427,7 @@ async function boot() {
     oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ);
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
-    chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, lang: () => lang, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k),
+    chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k),
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     leave(place.start); bar(1);
     G.mode = 'title'; show('load', false); show('title'); menu('main'); $('nav').firstChild.focus({ preventScroll: true }); loop();

@@ -1,12 +1,14 @@
 // The challenges around the city: one at a time, each with somebody who hands it out, its own rules and up to three stars.
 import { Pierogi } from './pierogi.js';
 import { Photos } from './photos.js';
+import { Basilisk } from './basilisk.js';
+import { Duck } from './duck.js';
 import * as X from './text.js';
 
 const NEAR = 2.9, GONE = 420; // how close one has to stand to talk, and how far away a chosen challenge is given up
 
 export class Challenges {
-  constructor(g) { this.g = g; this.all = [Pierogi, Photos].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
+  constructor(g) { this.g = g; this.all = [Pierogi, Photos, Basilisk, Duck].map(C => new C(g)); this.on = null; this.going = null; this.told = new Set(); }
   best(c) { return this.g.store.get('ch', {})[c.id] || { stars: 0 }; }
   // from the menu: the player is put in front of the person who hands it out
   go(c) { this.stop(); this.going = c; return c.front; }
@@ -15,7 +17,7 @@ export class Challenges {
   // over: stars, title, text and what else the panel shows
   finish(r) {
     const c = this.on, was = this.best(c), all = this.g.store.get('ch', {}); this.stop();
-    all[c.id] = { ...was, ...r.keep, done: true, stars: Math.max(was.stars, r.stars) }; this.g.store.set('ch', all);
+    all[c.id] = { ...was, ...r.keep, done: r.stars > 0 || !!was.done, stars: Math.max(was.stars, r.stars) }; this.g.store.set('ch', all);
     this.g.sfx(r.stars > 1 ? 'win' : 'end'); this.g.result({ ...r, again: () => { this.g.jump(c.front, c.look); this.start(c); } });
   }
   // the objective while a challenge runs or is on the way, else null: the story's own objective stands

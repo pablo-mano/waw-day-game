@@ -1,6 +1,6 @@
 // The words of the challenges. Every text is [English, Polish].
 export const T = {
-  chal: ['Challenges', 'Wyzwania'], chalD: ['Do them in any order. Your place in the story is kept.', 'W dowolnej kolejności. Twoje miejsce w fabule zostaje zapisane.'], quit: ['Give up the challenge', 'Przerwij wyzwanie'], again: ['Try again', 'Jeszcze raz'], on: ['Carry on', 'Dalej'],
+  chal: ['Challenges', 'Wyzwania'], chalD: ['Do them in any order. Your place in the story is kept.', 'W dowolnej kolejności. Twoje miejsce w fabule zostaje zapisane.'], chal1: ['Challenge', 'Wyzwanie'], quit: ['Give up the challenge', 'Przerwij wyzwanie'], again: ['Try again', 'Jeszcze raz'], on: ['Carry on', 'Dalej'],
   starsN: ['Stars: {n} of 3', 'Gwiazdki: {n} z 3'], busy: ['Not during this challenge. You can give it up in the menu.', 'Nie w trakcie tego wyzwania. Możesz je przerwać w menu.'],
 };
 
@@ -55,4 +55,47 @@ export const PHOTOS = {
   end: ['Five new postcards', 'Pięć nowych pocztówek'], sum: ['{n} of 15 stars.', '{n} z 15 gwiazdek.'],
   over: [['Mr Stefan puts them at the back of the rack. “For the connoisseurs.”', 'Pan Stefan wkłada je z tyłu stojaka. „Dla koneserów”.'], ['Mr Stefan puts them in the middle of the rack, next to the trolleybuses.', 'Pan Stefan wkłada je na środek stojaka, obok trolejbusów.'], ['Mr Stefan takes the trolleybuses down. After forty years.', 'Pan Stefan zdejmuje trolejbusy. Po czterdziestu latach.']],
   tip: ['For more stars, get the whole sight in the middle and guess without hints.', 'Po więcej gwiazdek: całość na środku kadru i zgadywanie bez podpowiedzi.'],
+};
+
+const A = ['Antek the glazier', 'Szklarz Antek'];
+export const BASILISK = {
+  name: ['The basilisk of Krzywe Koło', 'Bazyliszek z Krzywego Koła'], about: ['Old Town. Something with a rooster’s head walks the lanes, and nobody may meet its eyes. You get a mirror.', 'Stare Miasto. Po uliczkach chodzi coś z głową koguta i nikt nie może spojrzeć mu w oczy. Dostajesz lustro.'],
+  go: ['Challenge: talk to Antek the glazier', 'Wyzwanie: porozmawiaj ze szklarzem Antkiem'], where: ['He is on Krzywe Koło, behind the Old Town Market Square', 'Stoi na Krzywym Kole, za Rynkiem Starego Miasta'], key: ['Talk to Antek', 'Porozmawiaj z Antkiem'],
+  near: ['Challenge nearby: Antek the glazier has locked his shop and will not say why.', 'Wyzwanie w pobliżu: szklarz Antek zamknął zakład i nie chce powiedzieć dlaczego.'],
+  intro: [
+    [A, ['Quiet. It is out again. It used to live in a cellar on this street, guarding treasure, and it looked at people until they were stone.', 'Cicho. Znowu wylazł. Kiedyś siedział w piwnicy przy tej ulicy, pilnował skarbu i patrzył na ludzi, aż kamienieli.']],
+    [A, ['The old story says a mirror finished it. Somebody must have dropped the mirror.', 'Legenda mówi, że załatwiło go lustro. Widocznie ktoś to lustro upuścił.']],
+    [A, ['Take mine. Three good looks at itself should do. It hears running feet, so walk. And bring the frame back, it is oak.', 'Weź moje. Trzy porządne spojrzenia na siebie powinny wystarczyć. Słyszy, jak ktoś biegnie, więc idź spokojnie. I oddaj ramę, bo dębowa.']],
+  ],
+  how: ['The green light on the ground is its look. Keep out of it, or hold Q to raise the mirror and face the beast. The mirror goes dull after a few seconds: let go of Q to polish it.', 'Zielone światło na ziemi to jego wzrok. Omijaj je albo przytrzymaj Q, żeby unieść lustro, i stań przodem do bestii. Po kilku sekundach lustro matowieje: puść Q, żeby je przetrzeć.'],
+  say: ['Show the basilisk its own face', 'Pokaż bazyliszkowi jego własną twarz'], count: ['Reflections:', 'Odbicia:'], keys: ['Q: mirror', 'Q: lustro'], mirror: ['Mirror', 'Lustro'], empty: ['let go of Q', 'puść Q'], fear: ['You are turning to stone', 'Kamieniejesz'], reflect: ['It sees itself', 'Widzi siebie'], closer: ['Too far for the mirror. Go closer.', 'Za daleko na lustro. Podejdź bliżej.'],
+  hits: [['One! It did not like that. It has run off, and now it is in a bad mood.', 'Raz! Nie spodobało mu się. Uciekł i teraz jest w złym humorze.'], ['Two! Its feathers are going grey. Once more.', 'Dwa! Pióra mu szarzeją. Jeszcze raz.'], ['Three! It has looked too long.', 'Trzy! Zapatrzył się.']],
+  fell: ['Antek has chipped the stone off you. “Once more, and do not look it in the eye.”', 'Antek odkuł cię z kamienia. „Jeszcze raz, i nie patrz mu w oczy”.'], end: ['The basilisk is stone', 'Bazyliszek jest z kamienia'],
+  over: [['Antek has a sore wrist from all the chiselling, but the lanes are safe.', 'Antka boli ręka od odkuwania, ale uliczki są bezpieczne.'], ['Antek only had to chisel you out once. For the Old Town that is a good result.', 'Antek odkuwał cię tylko raz. Jak na Stare Miasto to dobry wynik.'], ['Not a chip on you. Antek is putting the statue in his window, with its back to the street, just in case.', 'Ani odprysku. Antek stawia posąg w witrynie, tyłem do ulicy, na wszelki wypadek.']],
+  tip: ['For more stars, wait round a corner with the mirror polished and walk, do not run.', 'Po więcej gwiazdek: poczekaj za rogiem z czystym lustrem i idź, zamiast biec.'],
+};
+
+const K = ['The Golden Duck', 'Złota Kaczka'], O = ['Old soldier', 'Stary żołnierz'];
+export const DUCK = {
+  name: ['The Golden Duck', 'Złota Kaczka'], about: ['Nowy Świat and Powiśle. A hundred ducats to spend by sunset, to the last one, and only on yourself.', 'Nowy Świat i Powiśle. Sto dukatów do wydania przed zachodem słońca, co do jednego i tylko na siebie.'],
+  go: ['Challenge: find the Golden Duck', 'Wyzwanie: znajdź Złotą Kaczkę'], where: ['Her pond is by Ostrogski Castle, near Tamka', 'Jej staw jest przy Zamku Ostrogskich, niedaleko Tamki'], key: ['Talk to the Golden Duck', 'Porozmawiaj ze Złotą Kaczką'],
+  near: ['Challenge nearby: something golden is quacking by Ostrogski Castle.', 'Wyzwanie w pobliżu: przy Zamku Ostrogskich kwacze coś złotego.'],
+  intro: [
+    [K, ['Quack. I mean: welcome, mortal. I am an enchanted princess. I used to live under the castle, but it is damp there.', 'Kwa. To znaczy: witaj, śmiertelniku. Jestem zaklętą księżniczką. Mieszkałam pod zamkiem, ale tam jest wilgoć.']],
+    [K, ['Here are a hundred ducats. Spend them all by sunset, to the last one, and you will be rich for life.', 'Masz tu sto dukatów. Wydaj wszystkie przed zachodem słońca, co do jednego, a będziesz opływać w bogactwa.']],
+    [K, ['One condition: everything for yourself. You share with nobody. Not one ducat.', 'Jeden warunek: wszystko na siebie. Z nikim się nie dzielisz. Ani jednym dukatem.']],
+  ],
+  list: ['The duck’s price list', 'Cennik od Kaczki'], rules: ['Seven stands, each sells one thing. Your purchases must come to exactly 100 ducats. A stand takes its goods back if you change your mind.', 'Siedem stoisk, każde sprzedaje jedną rzecz. Zakupy muszą kosztować dokładnie 100 dukatów. Jeśli zmienisz zdanie, stoisko przyjmie zwrot.'], keys: ['Press L to read this again. The sun waits while you read.', 'Klawisz L pokaże cennik jeszcze raz. Gdy czytasz, słońce czeka.'],
+  items: [['Boots', 'Buty'], ['Hat', 'Kapelusz'], ['Perfume', 'Perfumy'], ['Umbrella', 'Parasol'], ['Book', 'Książka'], ['Balloon', 'Balon'], ['Doughnut', 'Pączek']],
+  streets: [['Nowy Świat', 'Nowy Świat'], ['Foksal', 'Foksal'], ['Smolna', 'Smolna'], ['Kopernika', 'Kopernika'], ['Tamka', 'Tamka'], ['by the University', 'przy Uniwersytecie'], ['Ordynacka', 'Ordynacka']],
+  how: ['The stands are orange dots on your map. Take a scooter, the sun is quick.', 'Stoiska to pomarańczowe kropki na mapie. Weź hulajnogę, słońce się spieszy.'],
+  say: ['Spend exactly 100 ducats on yourself', 'Wydaj na siebie dokładnie 100 dukatów'], back: ['Show the duck what you have bought', 'Pokaż Kaczce, co masz'], rest: ['Ducats left:', 'Zostało dukatów:'], press: ['L: price list', 'L: cennik'], buy: ['Buy', 'Kup'], undo: ['Return', 'Zwróć'], show: ['Show your purchases', 'Pokaż zakupy'], give: ['Give the soldier a ducat', 'Daj żołnierzowi dukata'],
+  poor: ['Not enough ducats. You can return something at its stand.', 'Za mało dukatów. Możesz coś zwrócić na stoisku.'], undone: ['Returned. The ducats are back in your pocket.', 'Zwrócone. Dukaty wracają do kieszeni.'], zero: ['Exactly a hundred! Back to the duck before the sun sets.', 'Równo sto! Wracaj do Kaczki, zanim zajdzie słońce.'],
+  said: [['They pinch, but they shine.', 'Cisną, ale jak błyszczą.'], ['Very elegant. You will hit every door frame.', 'Bardzo elegancki. Zahaczy o każdą futrynę.'], ['It smells of lilac and a little of trouble.', 'Pachnie bzem i trochę kłopotami.'], ['Sunny all day. But it is Warsaw, so wait.', 'Cały dzień słońce. Ale to Warszawa, poczekaj.'], ['A guide to Warsaw. The metro has two stations in it.', 'Przewodnik po Warszawie. Metro ma w nim dwie stacje.'], ['It pulls towards the Vistula.', 'Ciągnie w stronę Wisły.'], ['With rose jam. It is gone before you have paid.', 'Z różą. Znika, zanim zapłacisz.']],
+  sunset: ['Until sunset', 'Do zachodu słońca'], late: ['The sun has set', 'Słońce zaszło'], overLate: ['The ducats turn into dry leaves. The duck shrugs, which looks odd on a duck.', 'Dukaty zamieniają się w suche liście. Kaczka wzrusza ramionami, co u kaczki wygląda dziwnie.'],
+  tip: ['Plan the whole list first: two different ones come to exactly 100.', 'Najpierw zaplanuj całą listę: są dwie różne, które dają równo 100.'],
+  end: ['A hundred ducats, and all for you', 'Sto dukatów i wszystko dla ciebie'], over: ['The duck counts it twice and keeps her word. You are rich, well dressed, and there is nobody to share the doughnut with.', 'Kaczka liczy dwa razy i dotrzymuje słowa. Masz bogactwo, piękne rzeczy i nikogo, z kim można by podzielić się pączkiem.'], other: ['The legend ends differently. Somebody near the pond could tell you how.', 'Legenda kończy się inaczej. Ktoś niedaleko stawu wie jak.'],
+  soldier: [[O, ['A ducat for a bowl of soup? Thank you, kind heart. I have not eaten since yesterday.', 'Dukat na miskę zupy? Dziękuję, dobre serce. Od wczoraj nic nie jadłem.']], [O, ['The duck will be cross. But listen to an old man: it is not gold that makes people happy, only good health, honest work and somebody to eat soup with.', 'Kaczka się obrazi. Ale posłuchaj starego: szczęścia nie daje złoto, tylko zdrowie, uczciwa praca i ktoś, z kim można zjeść zupę.']]],
+  kindNote: ['The stars are for shopping. The heart is for the soup.', 'Gwiazdki są za zakupy. Serce jest za zupę.'],
+  endKind: ['A good heart', 'Dobre serce'], overKind: ['The gold is gone, and so is the duck’s good mood. The soldier asks where one can get a decent soup around here. You happen to know a milk bar in Powiśle.', 'Złoto zniknęło, a z nim dobry humor Kaczki. Żołnierz pyta, gdzie tu dają porządną zupę. Tak się składa, że znasz pewien bar mleczny na Powiślu.'],
 };
