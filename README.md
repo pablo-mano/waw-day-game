@@ -4,7 +4,7 @@ A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centra
 
 ## Run it
 
-It is a static site with no build step. Serve the `public` folder and open it on a computer with a keyboard and mouse:
+The game is a static site with no build step. Serve the `public` folder and open it on a computer with a keyboard and mouse:
 
     python3 -m http.server -d public 8000
 
@@ -19,9 +19,26 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/things.js`: parked scooters, recipe pages, barrel organ
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
+- `public/report.js`: the form for bug reports and mission ideas in the menu
+- `api/reports.js`: the Vercel Function that saves them in the database
 - `public/data`: the city, made by the scripts in `tools`
 
 The icon, link preview and analytics addresses in `public/index.html` point to waw-day.vercel.app. Change them if the game gets its own domain.
+
+## Bug reports and mission ideas
+
+The menu item "Feedback" sends to `/api/reports`, which saves to a Neon Postgres database (`waw-day-reports` in the Vercel project's Storage tab, Frankfurt). Vercel provides `DATABASE_URL`; it is never in the repository or in the browser. The function makes its tables on the first report.
+
+To read them, open the database in Vercel and use its Query page:
+
+    SELECT id, created_at, kind, title, message, context FROM reports WHERE env = 'production' ORDER BY id DESC;
+
+Nothing public can read them. Reports from preview deployments go to the same database with `env = 'preview'`. One address can send 5 an hour, and all players together 500 a day. The text comes from strangers, so treat it as plain text wherever you show it.
+
+With the plain Python server above the form shows an error, because there is no function behind it. Test the function against an empty Postgres:
+
+    npm install
+    TEST_DATABASE_URL=postgres://localhost/waw_test npm test
 
 ## Rebuild the city data
 
