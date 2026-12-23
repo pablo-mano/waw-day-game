@@ -37,7 +37,7 @@ export class Stream {
     const keep = this.w.kit || {}; o.run?.return?.(); o.run = null;
     o.g?.traverse(m => {
       if (m.isInstancedMesh) m.dispose(); if (m.geometry && !Object.values(keep).includes(m.geometry)) m.geometry.dispose();
-      for (const t of [m.material].flat()) if (t && !t.vertexColors && !Object.values(keep).includes(t)) for (const k of ['map', 'emissiveMap']) t[k]?.dispose(); // pictures come back by themselves if something else still uses them
+      for (const t of [m.material].flat()) if (t && !t.vertexColors && !Object.values(keep).includes(t)) for (const k of ['map', 'emissiveMap', 'bumpMap']) t[k]?.dispose(); // pictures come back by themselves if something else still uses them
     });
     o.g?.removeFromParent(); if (o.props.length) this.w.props = this.w.props.filter(p => !o.props.includes(p)); Object.assign(o, { g: null, props: [], on: false }); this.w.cf = null; if (o.plain) o.plain.visible = true;
   }

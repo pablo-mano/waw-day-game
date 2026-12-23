@@ -13,6 +13,7 @@ import { reportForm } from './report.js';
 import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
 import { Intro, SPOTS } from './intro.js';
+import { Fountains } from './fountains.js';
 import { NIGHT, DAWN } from './light.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 
@@ -65,7 +66,7 @@ $('view').addEventListener('webglcontextrestored', () => location.reload()); // 
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, park, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.at || place[s.to] || null; // where in the city it leads
 
@@ -270,7 +271,7 @@ function phone(view, msg) {
   if (view === 'home') { el('div', 'clk', '16:' + String(20 + Math.floor(G.time / 60) % 40).padStart(2, '0')); el('div', 'city', 'Warszawa'); const b = el('button', 'app'); el('i', '', '', b).innerHTML = BEAVER; el('span', '', S.RIDE, b); b.onclick = () => phone('list'); b.focus({ preventScroll: true }); return; }
   const top = el('header'); el('i', '', '', top).innerHTML = BEAVER; el('b', '', S.RIDE, top); el('span', '', view === 'list' ? T('whereTo') : '', top);
   if (view === 'list') {
-    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !store.get('coffee', 0) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal1')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
+    if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !(r[5] && store.get(r[5], 0)) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal1')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
     list.forEach(({ r, d }, i) => { const b = el('button', 'dst' + (i === 0 && g0 && r[3] === t(quest().say) ? ' goal' : '')); const l = el('div', '', '', b); el('b', '', r[0], l); el('small', '', r[3] || `${minutes(d)} ${T('min')}`, l); el('em', '', price(d), b); b.onclick = () => { const w = S.DRIVERS[Math.floor(Math.random() * S.DRIVERS.length)]; if (!ride.order(G.pos, { x: r[1], z: r[2] })) return phone('list', T('noCar')); ride.who = w; ride.name = r[0]; ride.cost = price(ride.trip.len); phone('trip'); }; }); el('footer', '', T('pay')); return;
   }
   const cv = el('canvas', 'way'); cv.width = 572; cv.height = 340; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', T('tripMap')); G.wayAt = 0; delete ride.view; tripMap(0);
@@ -311,6 +312,7 @@ const ACT = {
   metro() { openMetro(metro.near(G.pos)); },
   train() { sounds.play('tap'); openMetro(metro.at[under.w.st.id]); },
   car() { dismount(); fade(board2); },
+  park() { if (park.on) park.stop(); else { park.begin(); hint('hPark', 9000); } },
   letter() { paper(S.LETTER, () => { next(); setTimeout(() => hint('hScoot', 9000), 1500); }); },
   halina() { talk('halina', 'halina', next); },
   kazimierz() { talk('kazimierz', 'kazimierz', next); },
@@ -451,10 +453,11 @@ function tasks() {
   if (!can && !G.in) { const c = chal.can(G.pos); if (c) { can = 'chal'; label = c.label; G.does = c.run; } }
   if (door < 2.6 && !G.ride && can !== 'car' && !chal.solo) { can = 'lift'; label = S.T.goUp; }
   if (called()) p = ride; // the ordered car has come: the pin and the route lead to it
+  if (!can && !G.in && !chal.on && !G.ride) { if (park.on ? park.state === 'show' : park.near(G.pos)) { can = 'park'; label = park.on ? S.T.parkEnd : S.T.parkGo; } }
   if (!can && !G.in && !chal.solo && metro.near(G.pos)) { can = 'metro'; label = metro.near(G.pos).deep ? S.T.goQuick : S.T.goDown; }
   if (!can && !G.in && !chal.solo && world.zoo.near(G.pos)) { can = 'zoo'; label = ZOO.board; }
   if (!G.in && !G.toldZoo && G.mode === 'play' && !chal.solo && world.zoo.has(G.pos.x, G.pos.z)) { G.toldZoo = true; hint(ZOO.hint[0], 11000); }
-  if (can !== G.can || can === 'chal') { G.can = can; $('kT').textContent = can ? t(label) : ''; } show('key', !!can && G.mode === 'play');
+  if (can !== G.can || can === 'chal' || can === 'park') { G.can = can; $('kT').textContent = can ? t(label) : ''; } show('key', !!can && G.mode === 'play');
   if (!G.in) { G.near = G.ride ? -1 : scooters.near(G.pos.x, G.pos.z); if (G.near >= 0 && !can && G.mode === 'play') { $('kK').textContent = 'F'; $('kT').textContent = T('takeS'); show('key'); G.can = undefined; } else $('kK').textContent = 'E'; } else $('kK').textContent = 'E';
   if (s.pages) { const d = p ? Math.hypot(p.x - G.pos.x, p.z - G.pos.z) : 1e9; if (d < 14 && !G.toldChase) { G.toldChase = true; hint('hChase'); } if (d < 7 && G.ride && G.time > (G.offAt || 0)) { G.offAt = G.time + 9; hint('hOff'); } }
   pin.visible = !!p && !!s.room === G.in && G.mode === 'play'; if (pin.visible) { pin.position.set(p.x, (G.in ? 0 : world.height(p.x, p.z)) + (G.in ? 2 : 3.1) + Math.sin(G.time * 2.4) * .12, p.z); const k = Math.max(G.in ? .35 : .6, Math.min(40, cam.position.distanceTo(pin.position) * .045)); pin.scale.set(k, k, 1); if (!G.in && k > .8) pin.position.y += k; }
@@ -478,7 +481,7 @@ function minimap() {
   c.restore(); c.font = '700 15px Barlow, sans-serif'; const s = quest(), p = called() ? ride : target(s); if (p) { let dx = (p.x - G.pos.x) * z, dy = (p.z - G.pos.z) * z; const a = G.yaw + Math.PI; let x = dx * Math.cos(a) - dy * Math.sin(a) + w / 2, y = dx * Math.sin(a) + dy * Math.cos(a) + h * .62; x = Math.max(14, Math.min(w - 14, x)); y = Math.max(14, Math.min(h - 14, y)); c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.stroke(); }
   you(c, w, h);
   if (G.route.length > 1) { const r = trimmed(); let d = Math.hypot(r[0][0] - G.pos.x, r[0][1] - G.pos.z); for (let i = 1; i < r.length; i++) d += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); $('dist').textContent = d > 950 ? (d / 1000).toFixed(1).replace('.', lang ? ',' : '.') + ' km' : Math.round(d / 10) * 10 + ' m'; } else $('dist').textContent = '';
-  for (const [q, r, col] of [[scooters.at, 5, '#1b62c4'], [[...Object.values(metro.at).filter(m => !m.deep).map(m => m.p), ...under.ways], 9, '#7a1f8a'], ...(place.office ? [[[place.office], 9, '#29b5e8']] : []), ...(ride.state && ride.state !== 'leaving' && !G.car ? [[[ride], 10, '#12a08a']] : []), ...(s.pages ? [[pages.left(), 8, '#e8a200']] : []), [chal.dots(), 9, '#f07a1c']]) for (const o of q) { const dx = (o.x - G.pos.x) * z, dy = (o.z - G.pos.z) * z, a = G.yaw + Math.PI; if (o.gone || dx * dx + dy * dy > 120000) continue; c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(dx * Math.cos(a) - dy * Math.sin(a) + w / 2, dx * Math.sin(a) + dy * Math.cos(a) + h * .62, r, 0, 7); c.fill(); c.stroke(); }
+  for (const [q, r, col] of [[scooters.at, 5, '#1b62c4'], [[...Object.values(metro.at).filter(m => !m.deep).map(m => m.p), ...under.ways], 9, '#7a1f8a'], ...(place.office ? [[[place.office], 9, '#29b5e8']] : []), ...(ride.state && ride.state !== 'leaving' && !G.car ? [[[ride], 10, '#12a08a']] : []), ...(s.pages ? [[pages.left(), 8, '#e8a200']] : []), [chal.dots(), 9, '#f07a1c'], [park.at ? [park.at] : [], 9, '#2a9fd8']]) for (const o of q) { const dx = (o.x - G.pos.x) * z, dy = (o.z - G.pos.z) * z, a = G.yaw + Math.PI; if (o.gone || dx * dx + dy * dy > 120000) continue; c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(dx * Math.cos(a) - dy * Math.sin(a) + w / 2, dx * Math.sin(a) + dy * Math.cos(a) + h * .62, r, 0, 7); c.fill(); c.stroke(); }
   const near = world.nearRoad(G.pos.x, G.pos.z, o => !!o.n && o.c !== 20); if (near && G.time > (G.nameAt || 0)) { G.nameAt = G.time + .6; $('street').textContent = near.s[4].n; }
   if (world.zoo.has(G.pos.x, G.pos.z)) $('street').textContent = t(ZOO.here);
 }
@@ -520,6 +523,7 @@ export function frame(dt) {
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
   const due = ride?.state === 'coming' ? eta() : ''; if ($('telE').textContent !== due) $('telE').textContent = due;
+  if (G.mode !== 'load') { const out = !front && !G.in && !G.up && !G.film && !under?.w && G.mode !== 'metro', q = G.mode === 'pause'; park?.tick(q ? 0 : dt, out && !G.car && !chal.on ? G.pos : null); park?.hear(G.pos, G.yaw, out && !q); }
   hear(dt); $('tel').hidden = G.mode !== 'play' || G.in || G.up || !!under?.w || !!G.car || chal.solo;
   if (G.vr) return vr.render(dt);
   renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
@@ -538,7 +542,7 @@ async function boot() {
     scooter = makeScooter(); scooter.visible = false; scene.add(scooter); me = new Person(src.m013); scene.add(me.root); barFront(); stall(); buildRoom();
     const [sx, sz] = openSpot(S.PLACES.start, 2); place.start = V(sx, world.height(sx, sz), sz); const r = world.route(sx, sz, place.halina.x, place.halina.z), q = r[Math.min(6, r.length - 1)] || [sx + 1, sz]; place.startYaw = Math.atan2(q[0] - sx, q[1] - sz); G.face = G.yaw = place.startYaw;
     pin = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, fog: false, toneMapped: false, map: canvasTex(128, 160, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 62, 54, .7, Math.PI - .7, true); g.lineTo(64, 154); g.closePath(); g.fill(); g.fillStyle = '#d42027'; g.beginPath(); g.arc(64, 62, 45, .72, Math.PI - .72, true); g.lineTo(64, 140); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 60, 17, 0, 7); g.fill(); }) })); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
-    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world);
+    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world); park = new Fountains({ scene, sun, hemi, SUN, world, sounds, organ, dark: v => $('dip').style.opacity = v });
     under = new Under({ scene, renderer, world, cam, lines: S.LINES, names: Object.fromEntries(S.STATIONS), src: [src.f001, src.m002, src.f005, src.m024], quality });
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid, under); place.solid.push(...world.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); guests = new Guests(world, world.group, Person, [src.f001, src.m002, src.m024, src.f005], [6, 11, 14][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
@@ -556,5 +560,5 @@ async function boot() {
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { saves, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

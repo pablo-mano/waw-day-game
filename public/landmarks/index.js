@@ -19,11 +19,13 @@ import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
 import { nozyk, nozykBlocks } from './nozyk.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
+import { kazimierz, studnia, rynek, nowemiastoBlocks } from './nowemiasto.js';
 import { norblin, norblinBlocks, norblinReplaced } from './norblin.js';
 import { mpw, mpwBlocks, mpwReplaced } from './powstanie.js';
 import { elektrownia, elektrowniaBlocks, elektrowniaSolids } from './elektrownia.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { prepareLibrary, library, plantLibrary } from './buw.js';
+import { levelPark, fountainBlocks } from '../fountains.js';
 import { prepareKoszyki, koszyki } from './koszyki.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { around } from '../world.js';
@@ -51,6 +53,7 @@ const REPLACED = {
   ujazdow: [1074.7, 2001, 8.8, 45], ujazdowLab: [1066.9, 2067.3, 9, 5],
   zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
+  kazimierz: [-421.8, -1746.7, 17.5, 20], klasztor: [-381, -1718.7, 10.9, 5], klasztorN: [-417.9, -1761.7, 8, 5], klasztorE: [-407.8, -1751.8, 8, 5], klasztorG: [-392.3, -1737.4, 8, 5],
   florian: [1074.6, -1587.9, 35, 45],
   magdalena: [1243.75, -1925.7, 4.3, 5], ...koneserBlocks,
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
@@ -60,9 +63,9 @@ const REPLACED = {
 };
 
 // where the landmarks stand that replace no blocks: x, z, half their size. A new one needs a line here
-const AT = { column: [-112, -1085, 4], mermaid: [-196, -1364, 4], parasols: [-196, -1364, 35], kopernik: [208, -62, 4], walls: [-300, -1300, 200], brama: [150, -256, 12], palma: [400, 628, 25], syrena: [1164, -307, 25] };
+const AT = { column: [-112, -1085, 4], mermaid: [-196, -1364, 4], parasols: [-196, -1364, 35], kopernik: [208, -62, 4], walls: [-300, -1300, 200], brama: [150, -256, 12], palma: [400, 628, 25], syrena: [1164, -307, 25], studnia: [-461.5, -1691.5, 6] };
 // blocks whose name does not begin with the name of their landmark; names that end with - are beginnings
-const PART = { market: 'houses', cinema: 'museum', planetarium: 'naukowe', 'uw-': 'campus', 'ep-': 'elektrownia' };
+const PART = { market: 'houses', nowemiasto: 'rynek', cinema: 'museum', planetarium: 'naukowe', 'uw-': 'campus', 'ep-': 'elektrownia' };
 const OTHERS = ['john', 'metro', 'zoo', 'poniatowski']; // these are drawn elsewhere
 const NOW = ['lixa']; // the game needs to know where its office is from the start
 
@@ -74,6 +77,7 @@ const solid = (world, [x, z], r, h) => ({ r: [[-r, -r], [r, -r], [r, r], [-r, r]
 
 // before the city is built: marks the blocks that a landmark replaces
 export function prepareLandmarks(world) {
+  levelPark(world);
   prepareLibrary(world); prepareKoszyki(world);
   for (const [name, [x, z, h, r, ok]] of Object.entries(REPLACED)) {
     let one = null, bd = 6; for (const o of world.buildings) if (Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; one = o; } } if (!one) { console.warn('landmark not in the map data:', name); continue; }
@@ -89,6 +93,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...koneserSolids(world));
   world.buildings.push(...campusSolids(world));
   world.buildings.push(...pwBlocks(world)); openArcades(world);
+  world.buildings.push(...nowemiastoBlocks(world), ...fountainBlocks(world));
   world.buildings.push(...museumBlocks(world));
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
@@ -122,6 +127,7 @@ export function buildLandmarks(world) {
     syrena,
     polin, getto, krasinski,
     muzeum, palma,
+    kazimierz, studnia, rynek,
     campus, elektrownia,
     mpw,
     zacheta, filharmonia,
