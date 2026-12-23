@@ -7,7 +7,7 @@ from shapely import STRtree
 from PIL import Image
 from scipy.ndimage import gaussian_filter, minimum_filter
 LON0,LAT0=21.015,52.2375; KX=111320*math.cos(math.radians(LAT0)); KZ=111250
-X0,X1,Z0,Z1=-5280,2400,-2520,2520
+X0,X1,Z0,Z1=-5280,2400,-3000,2520
 def pr(g): return shapely.transform(g,lambda a: np.stack([(a[:,0]-LON0)*KX, -(a[:,1]-LAT0)*KZ],1))
 B=box(X0,Z0,X1,Z1)
 def load(t):
