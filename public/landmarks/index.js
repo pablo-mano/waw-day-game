@@ -3,6 +3,7 @@ import { centralna, palace, tarasy, varso, lim, zlota } from './centre.js';
 import { polin, getto, polinBlocks } from './polin.js';
 import { krasinski, PILLARS } from './krasinski.js';
 import { lixa } from './wola.js';
+import { ujazdow, ujazdowBlocks } from './ujazdow.js';
 import { unit, mennica } from './rondo.js';
 import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
 import { teatr, grob, prezydencki, bristol, brama, ostrogski, mirowska, squareBlocks } from './squares.js';
@@ -16,6 +17,7 @@ import { muzeum, palma, muzeumBlocks } from './muzeum.js';
 import { syrena, syrenaBlocks } from './syrena.js';
 import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
+import { nozyk, nozykBlocks } from './nozyk.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { kazimierz, studnia, rynek, nowemiastoBlocks } from './nowemiasto.js';
 import { norblin, norblinBlocks, norblinReplaced } from './norblin.js';
@@ -47,12 +49,14 @@ const REPLACED = {
   ...mpwReplaced,
   ...elektrowniaBlocks,
   sejm: [890.6, 1362.6, 26.5, 90], sejmEast: [983, 1296.5, 9.8, 110], sejmSenate: [1018.9, 1329.8, 14, 5], sejmPass1: [974.6, 1334.8, 9.8, 5], sejmPass2: [999.6, 1332, 9.8, 5], sejmLink: [894, 1391.7, 9.8, 5], sejmHouse: [898, 1418.3, 22.5, 60],
+  ujazdow: [1074.7, 2001, 8.8, 45], ujazdowLab: [1066.9, 2067.3, 9, 5],
   zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
   kazimierz: [-421.8, -1746.7, 17.5, 20], klasztor: [-381, -1718.7, 10.9, 5], klasztorN: [-417.9, -1761.7, 8, 5], klasztorE: [-407.8, -1751.8, 8, 5], klasztorG: [-392.3, -1737.4, 8, 5],
   florian: [1074.6, -1587.9, 35, 45],
   magdalena: [1243.75, -1925.7, 4.3, 5], ...koneserBlocks,
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
+  nozyk: [-949.3, 160.5, 18, 5], nozykEast: [-931.1, 157.6, 17.8, 5],
   koszykiE: [-219.3, 1691.8, 24.1, 5], koszykiW: [-320.8, 1686.2, 24.1, 5], koszykiS: [-280.1, 1749.5, 24.1, 5], koszykiDom: [-239.5, 1740.5, 7.6, 5], // the offices round Hala Koszyki, and the old house behind it
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
@@ -77,6 +81,7 @@ export function prepareLandmarks(world) {
   // the houses whose front is on the square
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
+  world.buildings.push(...ujazdowBlocks(world));
   world.buildings.push(...koneserSolids(world));
   world.buildings.push(...campusSolids(world));
   world.buildings.push(...pwBlocks(world)); openArcades(world);
@@ -84,7 +89,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...museumBlocks(world));
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
-  world.buildings.push(...sejmBlocks(world));
+  world.buildings.push(...sejmBlocks(world), ...nozykBlocks(world));
   world.buildings.push(...norblinBlocks(world));
   world.buildings.push(...artsBlocks(world)); elektrowniaSolids(world);
   world.buildings.push(...mpwBlocks(world));
@@ -105,8 +110,10 @@ export function buildLandmarks(world) {
     ...(world.library ? { buw: library } : {}),
     ...(world.koszyki ? { koszyki } : {}),
     florian,
+    ujazdow,
     magdalena, koneser, kordegarda,
     sejm,
+    nozyk,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
