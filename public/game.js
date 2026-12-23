@@ -10,6 +10,8 @@ import * as S from './story.js';
 import { reportForm } from './report.js';
 import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
+import { Intro } from './intro.js';
+import { NIGHT, DAWN } from './light.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
@@ -28,17 +30,19 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 9
 scene.fog = new THREE.FogExp2(haze, .00034);
 const SUN = new THREE.Vector3(-.70, .55, .50).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 } },
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 sun;uniform float t;
+  fragmentShader: `varying vec3 d;uniform vec3 sun;uniform float t,night,dawn;
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
     vec3 c=mix(vec3(.80,.64,.45),vec3(.36,.52,.70),smoothstep(0.,.42,y));c=mix(c,vec3(.17,.33,.58),smoothstep(.3,1.,y));
-    c+=vec3(1.,.62,.28)*(pow(s,6.)*.28+pow(s,60.)*.5);
-    if(v.y>.015){vec2 p=v.xz/(v.y+.12)*1.5+t*.004;float q=fb(p),e=fb(p+sun.xz*.22);float a=smoothstep(.5,.78,q)*smoothstep(.015,.16,v.y);vec3 cl=mix(vec3(.60,.53,.52),vec3(1.12,.98,.82),clamp(.55+(q-e)*2.6,0.,1.));c=mix(c,cl,a*.85);}
-    c+=vec3(14.,10.,6.)*smoothstep(.99985,.99995,s);
+    { float e=pow(s*.5+.5,2.); vec3 q=mix(mix(vec3(.62,.36,.36),vec3(1.1,.50,.26),e),mix(vec3(.24,.30,.50),vec3(.52,.42,.50),e),smoothstep(0.,.3,y)); q=mix(q,vec3(.10,.18,.42),smoothstep(.2,.9,y)); c=mix(c,q,dawn); c=mix(c,vec3(.012,.022,.06)+q*vec3(.16,.17,.24),night*.92); }
+    c+=vec3(1.,.62,.28)*(pow(s,6.)*.28+pow(s,60.)*.5)*(1.-.8*night);
+    if(v.y>.015){vec2 p=v.xz/(v.y+.12)*1.5+t*.004;float q=fb(p),e=fb(p+sun.xz*.22);float a=smoothstep(.5,.78,q)*smoothstep(.015,.16,v.y);vec3 cl=mix(vec3(.60,.53,.52),vec3(1.12,.98,.82),clamp(.55+(q-e)*2.6,0.,1.));cl=mix(cl,cl*vec3(1.05,.66,.6),dawn)*(1.-.88*night);c=mix(c,cl,a*.85);}
+    if(night>.01&&v.y>.05){vec2 g=vec2(atan(v.z,v.x)*70.,v.y*90.),i=floor(g);c+=vec3(.8,.85,1.)*night*night*step(.985,h(i))*smoothstep(.16,.0,length(fract(g)-.5))*smoothstep(.05,.3,v.y);}
+    c+=vec3(14.,10.,6.)*smoothstep(.99985,.99995,s)*smoothstep(-.02,.0,v.y);
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -48,6 +52,7 @@ const sun = new THREE.DirectionalLight('#ffd9a8', 5.6), hemi = new THREE.Hemisph
 Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006; sun.shadow.normalBias = .035;
 const world = new World(), room = new THREE.Group(); scene.add(world.group); room.visible = false; scene.add(room);
 let RANGE = 900;
+const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); } };
 function setQuality() {
   const q = quality; renderer.setPixelRatio(Math.min(devicePixelRatio, [.8, 1.25, 2][q])); RANGE = [420, 900, 1500][q];
   const m = [1024, 2048, 4096][q], r = [55, 85, 110][q]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); resize();
@@ -57,7 +62,7 @@ addEventListener('resize', resize);
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, under, train, ride, office, traffic, crowd, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.at || place[s.to] || null; // where in the city it leads
 
@@ -143,11 +148,12 @@ function buildRoom() {
 
 // ---------- interface ----------
 const show = (id, on = true) => $(id).classList.toggle('on', on);
-function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); objective(); menu($('menu').dataset.p || 'main'); }
+function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); named(); objective(); menu($('menu').dataset.p || 'main'); }
+let sight = null; function named(name) { if (name) sight = name; if (sight) $('iP').textContent = $('where').textContent = t(sight); } // the place behind the menu
 let vr, canVR = false; // the headset, if there is one
 function menu(p) {
-  if (p !== 'save') closePanel(); $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); location.reload(); }]] : [])];
-  const nav = $('nav'); nav.replaceChildren(...items.map(([k, f]) => { const b = document.createElement('button'); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
+  if (p !== 'save') closePanel(); $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); try { sessionStorage.setItem('waw.menu', 1); } catch { } location.reload(); }]] : [])];
+  const nav = $('nav'); nav.replaceChildren(...items.map(([k, f], i) => { const b = document.createElement('button'); b.style.setProperty('--i', i); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
   if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
   if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (canVR && HEADSET && !vr?.on) el('p', 'warn', T('vrD')); else if (!HEADSET && matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
@@ -182,7 +188,27 @@ function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mod
 function pause() { if (G.mode !== 'play' && G.mode !== 'talk') return; keepPlace(); G.back = G.mode; G.mode = 'pause'; document.exitPointerLock?.(); show('title'); show('hud', false); $('title').classList.add('pause'); menu('main'); $('nav').firstChild.focus(); }
 function next() { G.step = Math.min(S.STEPS.length - 1, G.step + 1); store.set('step', G.step); G.route = []; G.routeAt = 0; G.can = null; objective(); $('obj').animate?.([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 350, easing: 'ease-out' }); }
 
-// ---------- the film at the start ----------
+// ---------- before the game: the day in Warsaw, then the menu ----------
+function opening() {
+  intro = new Intro({ scene, world, cam, SUN, sun, hemi, crowd, traffic, scooters, src, place, pages,
+    plate(name, h) { if (name) named(name); if (h !== null) { const m = Math.round(h * 12) * 5, s = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if ($('iH').textContent !== s) $('iH').textContent = s; } },
+    dark: v => $('dip').style.opacity = v, done: cut => front(cut) });
+  let back = false; try { back = !!sessionStorage.getItem('waw.menu'); sessionStorage.removeItem('waw.menu'); } catch { } // straight from the game to the menu: no film
+  G.mode = 'title'; intro.start(!back); intro.prepare(RANGE); frame(0); show('load', false); if (intro.film) show('intro'); else front(true);
+}
+function front(cut) { // the sign with the clock grows into the sign of the game and goes to its place above the menu
+  const a = $('iS').getBoundingClientRect(), e = $('title'), sign = e.querySelector('.sign'); show('intro', false); e.classList.toggle('enter', !cut); show('title'); menu(saves.choice ? 'save' : 'main'); $('nav').firstChild.focus({ preventScroll: true }); if (cut || !sign.animate) return;
+  const b = sign.getBoundingClientRect(), to = (x, y, k) => `translate(${x - b.left - b.width / 2}px,${y - b.top - b.height / 2}px) scale(${k})`, big = Math.min(2, innerWidth * .8 / b.width);
+  sign.animate([{ transform: to(a.left + a.width / 2, a.top + a.height / 2, a.width / b.width), easing: 'cubic-bezier(.2,.9,.25,1)' }, { transform: to(innerWidth / 2, innerHeight * .46, big), offset: .3 }, { transform: to(innerWidth / 2, innerHeight * .46, big), offset: .62, easing: 'cubic-bezier(.6,0,.2,1)' }, { transform: 'none' }], { duration: 2600, fill: 'backwards' });
+}
+$('intro').onclick = () => intro?.skip();
+// when nobody touches anything for a while, the list of chapters steps aside and leaves the city to look at
+let touched = 0; for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focusin']) addEventListener(e, () => { touched = performance.now(); $('title').classList.remove('idle'); }, { passive: true });
+function aside() { // where the menu ends, in pixels from the left
+  const idle = !intro.film && $('menu').dataset.p === 'main' && performance.now() - touched > 12000; $('title').classList.toggle('idle', idle); return $(idle ? 'nav' : 'pane').getBoundingClientRect().right;
+}
+
+// ---------- the film at the start of the story ----------
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHOTS = () => { const s = place.start; return [
   { d: 7.5, a: V(1500, 95, -420), b: V(1130, 80, -160), la: V(-300, 75, 420), lb: V(-450, 85, 500) },
@@ -192,7 +218,7 @@ function begin(cont, from = 0) {
   chal.stop();  if (!cont) { G.step = from; store.set('step', from); pages.reset([]); store.set('pages', []); store.drop('at'); } show('title', false); $('title').classList.remove('pause'); G.started = true; G.route = []; objective(); organ.wake();
   const id = step().id, at = ['note', 'power'].includes(id) ? 'room' : { bar: place.halina, square: place.bar, pages: place.kazimierz, sort: place.kazimierz, free: place.kazimierz }[id] || place.start;
   room.userData.power(G.step >= CH2); if (at === 'room') { enter(); show('hud'); play(); return; }
-  const back = cont && store.get('at', null); if (back && !world.inside(back[0], back[1])) { jump(V(back[0], 0, back[1]), back[3]); G.pos.y = world.height(back[0], back[1], back[2]); show('hud'); play(); return; }
+  const back = cont && store.get('at', null); if (back && !world.inside(back[0], back[1], back[2])) { jump(V(back[0], 0, back[1]), back[3]); G.pos.y = world.height(back[0], back[1], back[2]); show('hud'); play(); return; }
   leave(at); G.yaw = G.face = at === place.bar ? place.barYaw : at === place.start ? place.startYaw : G.yaw;
   if (cont || from) { show('hud'); play(); if (id === 'square') { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } return; }
   if (G.vr) return endFilm(); // the flying camera would make the player sick
@@ -312,6 +338,7 @@ function fade(f) { G.busy = true; show('black'); setTimeout(() => { f(); setTime
 // ---------- input ----------
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea') && e.code !== 'Escape') return; // typing in the report form
+  if (intro?.film) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Shift.*|Control.*|Alt.*|Meta.*)$/.test(e.code)) return; e.preventDefault(); return intro.skip(); }
   if (e.repeat && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return; keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.mode === 'play') e.preventDefault();
   if (G.mode === 'film' && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); return endFilm(); }
   if (G.mode === 'talk' && ['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); if (G.talk && !G.busy) say(); return; }
@@ -456,7 +483,8 @@ function trimmed() { // drops the part already walked
 const clock = new THREE.Clock(); let slow = 0;
 export function frame(dt) {
   G.time += dt; const c = $('view');
-  if (G.mode === 'title' && !G.vr) { const a = G.time * .02 + 1.1; cam.position.set(-617 + Math.sin(a) * 520, 150, 643 + Math.cos(a) * 520); cam.lookAt(-617 - Math.cos(a) * 170, 105, 643 + Math.sin(a) * 170); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
+  const front = G.mode === 'title' && !G.vr; if (intro?.on && !front) { intro.leave(); shade([55, 85, 110][quality]); }
+  if (front) { if (!intro.on) intro.start(false); intro.tick(dt, G.time, { x: innerWidth, y: innerHeight, left: aside() }, RANGE); shade(intro.wide); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
   else if (G.film) {
     const f = G.film, s = f.shots[f.i]; f.t += dt; const e = THREE.MathUtils.smootherstep(f.t / s.d, 0, 1) * .5 + f.t / s.d * .5; cam.position.lerpVectors(s.a, s.b, e); cam.lookAt(look.lerpVectors(s.la, s.lb, e)); me.root.visible = true; me.tick(dt, 0);
     $('black').classList.toggle('on', f.t > s.d - .4); show('fT', f.i === 0 && f.t > 1.2); if (f.t > s.d) { f.t = 0; f.i++; if (f.i >= f.shots.length) { show('black', false); endFilm(); } } world.tick(G.time, cam.position.x, cam.position.z, RANGE);
@@ -475,12 +503,12 @@ export function frame(dt) {
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
   if (G.in || G.mode === 'pause') organ?.tick(1e3);
   if (!G.in && G.mode !== 'pause') {
-    const p = G.mode === 'title' || G.film ? cam.position : G.pos; if (traffic && !under.deep) traffic.tick(dt, G.mode === 'title' ? { x: cam.position.x, z: cam.position.z } : p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up || under.w ? null : G.pos, folk: crowd.p, ride, honk }); if (G.mode !== 'title') if (!under.deep) crowd?.tick(dt, G.pos, [...place.solid, ...under.solid], (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(G.pos.x - place.halinaAt?.x, G.pos.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
-    const kd = Math.hypot(G.pos.x - place.kazimierzAt.x, G.pos.z - place.kazimierzAt.z); if (kd < 90) { const chat = G.talk?.who === 'kazimierz'; kazimierz.tick(dt, 0, chat ? 'talk' : ''); if (!chat) { const q = G.time * 5; place.crank.rotation.x = q; kazimierz.set('RUpperArm', -.55 + Math.sin(q) * .12, kazimierz.drop * .9); kazimierz.set('RForearm', -.95 + Math.cos(q) * .16); } }
+    const p = front ? intro.focus : G.mode === 'title' || G.film ? cam.position : G.pos, at = front ? p : G.pos; if (traffic && !under.deep) traffic.tick(dt, p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up || under.w ? null : G.pos, folk: crowd.p, ride, honk }); if ((front ? intro.shot.near : G.mode !== 'title') && !under.deep) crowd?.tick(dt, at, [...place.solid, ...under.solid], (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(at.x - place.halinaAt?.x, at.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
+    const kd = Math.hypot(at.x - place.kazimierzAt.x, at.z - place.kazimierzAt.z); if (kd < 90) { const chat = G.talk?.who === 'kazimierz'; kazimierz.tick(dt, 0, chat ? 'talk' : ''); if (!chat) { const q = G.time * 5; place.crank.rotation.x = q; kazimierz.set('RUpperArm', -.55 + Math.sin(q) * .12, kazimierz.drop * .9); kazimierz.set('RForearm', -.95 + Math.cos(q) * .16); } }
     organ.tick(G.mode === 'title' || G.film || G.talk || under.w ? 1e3 : kd);
     pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { sounds.play('page'); store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
     const r = sun.shadow.camera.right, tx = 2 * r / sun.shadow.mapSize.x; tmp.set(-Math.sin(G.yaw) * -r * .45, 0, Math.cos(G.yaw) * r * .45); const cx = p.x + (G.mode === 'title' || G.film ? 0 : tmp.x), cz = p.z + (G.mode === 'title' || G.film ? 0 : tmp.z);
-    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time; if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
+    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, front ? p.y : G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time + (intro?.clouds || 0); if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
   }
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
@@ -491,7 +519,7 @@ export function frame(dt) {
 }
 function loop(time, xr) {
   if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); vr.before(dt, xr); return frame(dt); } // the headset calls for its own frames
-  const dt = Math.min(.06, clock.getDelta()); frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
+  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
 }
 
 async function boot() {
@@ -516,10 +544,10 @@ async function boot() {
       ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
     canVR = await VR.can() && (HEADSET || !matchMedia('(pointer:coarse)').matches);
     await synced; if (G.renew) renew();
-    G.mode = 'title'; show('load', false); show('title'); menu(saves.choice ? 'save' : 'main'); $('nav').firstChild.focus({ preventScroll: true }); loop();
+    opening(); clock.getDelta(); loop();
   } catch (e) { console.error(e); $('lT').textContent = T('error'); }
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { saves, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { saves, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }
