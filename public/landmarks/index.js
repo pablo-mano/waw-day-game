@@ -17,6 +17,7 @@ import { syrena, syrenaBlocks } from './syrena.js';
 import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
+import { norblin, norblinBlocks, norblinReplaced } from './norblin.js';
 import { mpw, mpwBlocks, mpwReplaced } from './powstanie.js';
 import { elektrownia, elektrowniaBlocks, elektrowniaSolids } from './elektrownia.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
@@ -40,6 +41,7 @@ const REPLACED = {
   teatr: [-280, -636.5, 36, 160], grob: [-252.1, -384, 4.7, 5], prezydencki: [107.5, -628, 9.9, 80], bristol: [76, -545.6, 27.4, 5], ostrogski: [543.4, 113.5, 10.9, 5], mirowska: [-1057.5, -184.5, 10.9, 5],
   narodowy: [2094, -219, 46.2, 260, o => o.h > 14.6], naukowe: [933, -478.9, 6.6, 90], planetarium: [980.8, -501, 6.6, 30], spire: [-2107.2, 592, 180, 20],
   ...campusBlocks,
+  ...norblinReplaced,
   ...mpwReplaced,
   ...elektrowniaBlocks,
   sejm: [890.6, 1362.6, 26.5, 90], sejmEast: [983, 1296.5, 9.8, 110], sejmSenate: [1018.9, 1329.8, 14, 5], sejmPass1: [974.6, 1334.8, 9.8, 5], sejmPass2: [999.6, 1332, 9.8, 5], sejmLink: [894, 1391.7, 9.8, 5], sejmHouse: [898, 1418.3, 22.5, 60],
@@ -78,6 +80,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
   world.buildings.push(...sejmBlocks(world));
+  world.buildings.push(...norblinBlocks(world));
   world.buildings.push(...artsBlocks(world)); elektrowniaSolids(world);
   world.buildings.push(...mpwBlocks(world));
   world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
@@ -107,6 +110,7 @@ export function buildLandmarks(world) {
     campus, elektrownia,
     mpw,
     zacheta, filharmonia,
+    norblin,
     centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
     if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
     const k = make(world, find); out[name] = k.tris; if (SMALL[name]) world.props.push([k.group, SMALL[name], ...MARKET]);
