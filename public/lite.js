@@ -13,6 +13,7 @@ export class Lite {
     if (fog > 0) scene.fog.density = Math.max(fog, l.haze); cam.far = l.far; cam.updateProjectionMatrix(); s.autoUpdate = false; if (cast !== !!l.shadow) sun.castShadow = !!l.shadow;
     // between two drawings of the shadows the sun stays where it was, or they would slide along with the player
     const moved = sun.position.distanceTo(this.p); if (!l.shadow || moved > 20 || ++this.n % l.shadow === 0) { this.p.copy(sun.position); this.t.copy(sun.target.position); s.needsUpdate = true; } else if (moved) { sun.position.copy(this.p); sun.target.position.copy(this.t); }
+    renderer.info.render.frame++; // three.js poses people once for each number of this counter, and a picture without shadows after one with them has the same number: they would be drawn where they were before
     renderer.render(scene, cam); scene.fog.density = fog; cam.far = far; cam.updateProjectionMatrix(); s.autoUpdate = true; this.pace(dt, G);
   }
   pace(dt, G) {

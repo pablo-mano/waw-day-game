@@ -17,14 +17,14 @@ import { Fountains } from './fountains.js';
 import { Daylight, NIGHT, DAWN, MOON, END, HOUR, filled, beam } from './light.js';
 import { Phone, appRow } from './phone.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
-import { Touch, HANDY, WORDS, HELP } from './touch.js';
+import { Touch, HANDY, WORDS, HELP, tapped } from './touch.js';
 import { Lite } from './lite.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
 let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
 const CH2 = S.STEPS.findIndex(s => s.id === 'square');
 Object.assign(S.T, X.T, VT);
-let touch; const t = a => a[lang], T = k => (touch?.on && !G.vr && WORDS[k] || S.T[k])[lang];
+let touch; const t = a => touch?.on && !G.vr ? tapped(a[lang], lang) : a[lang], T = k => (touch?.on && !G.vr && WORDS[k] || S.T[k])[lang];
 const saves = new Saves({ store, steps: S.STEPS.map(s => s.id), playing: () => G.mode !== 'load' && G.mode !== 'title',
   changed() { if ($('menu').dataset.p === 'save') menu('save'); else if (saves.choice && G.mode === 'title') menu('save'); else if (saves.choice && G.mode === 'play') hint('hSave', 9000); },
   applied() { if (G.mode === 'load') G.renew = true; else if (G.mode === 'title') renew(); else { location.reload(); return true; } } }); // in the middle of a game it is simplest to start the page again
@@ -158,13 +158,14 @@ function buildRoom() {
 
 // ---------- interface ----------
 const show = (id, on = true) => $(id).classList.toggle('on', on);
-function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); appRow($('dApps'), T, 'div'); named(); objective(); menu($('menu').dataset.p || 'main'); }
+function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); appRow($('dApps'), T, 'div'); named(); objective(); menu($('menu').dataset.p || 'main', $('menu').classList.contains('deep')); }
 let sight = null; function named(name) { if (name) sight = name; if (sight) $('iP').textContent = $('where').textContent = t(sight); } // the place behind the menu
 let vr, canVR = false; // the headset, if there is one
-function menu(p) {
-  if (p !== 'save') closePanel(); $('menu').dataset.p = p; const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main')]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); try { sessionStorage.setItem('waw.menu', 1); } catch { } location.reload(); }]] : [])];
+function menu(p, deep = p !== 'main') { // deep: the player has chosen something; a narrow screen then shows only that, with a way back
+  if (p !== 'save') closePanel(); if ($('menu').dataset.p !== p || $('menu').classList.contains('deep') !== deep) $('title').scrollTop = 0; $('menu').dataset.p = p; for (const e of [$('menu'), $('title')]) e.classList.toggle('deep', deep); const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main', true)]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); try { sessionStorage.setItem('waw.menu', 1); } catch { } location.reload(); }]] : [])];
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f], i) => { const b = document.createElement('button'); b.style.setProperty('--i', i); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
+  el('button', 'up', '‹ ' + T('back')).onclick = () => menu('main');
   if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
   if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (canVR && HEADSET && !vr?.on) el('p', 'warn', T('vrD')); else if (HANDY) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
@@ -547,7 +548,7 @@ async function boot() {
   } catch (e) { console.error(e); $('lT').textContent = T('error'); }
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
-touch = new Touch({ G, pause, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
+touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
 // playing by touch is being tried out: on the public site a phone still gets a notice, and does not download the city unless asked to
 const noMouse = HANDY && location.hostname === 'waw-day.vercel.app';
 window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
