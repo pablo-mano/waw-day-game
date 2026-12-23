@@ -16,6 +16,7 @@ const CODE = { E: 'KeyE', F: 'KeyF', T: 'KeyT', L: 'KeyL', H: 'KeyH', R: 'KeyR',
 
 export const TEXT = {
   vr: ['Play in VR', 'Graj w VR'], vrD: ['Walk around the city with a headset and its controllers.', 'Chodź po mieście w goglach, z kontrolerami.'], vrNo: ['VR did not start. Try once more.', 'Nie udało się włączyć VR. Spróbuj jeszcze raz.'], vrOut: ['Leave VR', 'Wyjdź z VR'],
+  vrPhone: ['Press T for your phone, with the map, Böber and your messages. You can also look for a red M and take the metro.', 'Naciśnij T, żeby wyjąć telefon z mapą, Böberem i wiadomościami. Możesz też znaleźć czerwone M i jechać metrem.'],
   vrWalk: ['Left stick: walk. Right stick: turn left or right. Push the right stick forward to aim a jump and let go.', 'Lewa gałka: chodzenie. Prawa gałka na boki: obrót. Pchnij prawą gałkę do przodu, wyceluj skok i puść.'], vrRun: ['Hold a grip to run. The map is on your left hand.', 'Przytrzymaj Grip, żeby biec. Mapę masz na lewej ręce.'],
 };
 const HELP = [[['Left stick', 'Lewa gałka'], ['Walk', 'Chodzenie']], [['Right stick', 'Prawa gałka'], ['Turn, or push forward to jump ahead', 'Obrót, a pchnięta do przodu: skok na odległość']], [['Trigger', 'Spust'], ['Choose on a board, or jump ahead', 'Wybór na tablicy albo skok na odległość']], [['Grip', 'Grip'], ['Run', 'Bieg']], [['A', 'A'], ['Talk, read, use', 'Rozmawiaj, czytaj, użyj']], [['B', 'B'], ['Scooter: get on or off', 'Hulajnoga: wsiądź lub zsiądź']], [['X', 'X'], ['Phone', 'Telefon']], [['Y', 'Y'], ['Pause', 'Pauza']]];
@@ -54,13 +55,13 @@ export class VR {
     } catch (e) { console.error(e); if (this.on) this.leave(); this.g.failed(); } finally { this.busy = false; }
   }
   start() {
-    const { world, renderer, scene, S, G } = this.g; document.documentElement.classList.add('vr'); this.words = [S.T.hWalk, S.T.hRun]; S.T.hWalk = TEXT.vrWalk; S.T.hRun = TEXT.vrRun;
+    const { world, renderer, scene, S, G } = this.g; document.documentElement.classList.add('vr'); this.words = [S.T.hWalk, S.T.hRun, S.T.hPhone]; S.T.hPhone = TEXT.vrPhone; S.T.hWalk = TEXT.vrWalk; S.T.hRun = TEXT.vrRun;
     this.rig.position.copy(G.pos); this.turn = null; this.yaw = null; this.sat = null; this.car = undefined; renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { if (this.sat) this.sat = 'new'; }); this.head = null; this.lift = null; this.slow = 0; this.count = 0; this.key = null; this.sig = {}; this.jump = null; renderer.shadowMap.autoUpdate = false; world.group.add(this.flat); this.flatSig = ''; scene.add(this.rig);
     this.g.started(); this.apply();
   }
   leave() { // also when the headset itself ends it
     if (!this.on) return; this.on = false; const { world, renderer, scene, S, G } = this.g; G.vr = false; this.f = this.r = 0; for (const c of [...this.down.keys()]) this.press(c, false);
-    document.documentElement.classList.remove('vr'); if (this.words) [S.T.hWalk, S.T.hRun] = this.words; this.words = null; renderer.shadowMap.autoUpdate = true; renderer.xr.enabled = false; this.flat.removeFromParent(); world.tiles.forEach(m => m.visible = true); world.cf = null; this.rig.removeFromParent(); this.cab?.g.removeFromParent(); this.g.ride().g.visible = !!this.g.ride().state; this.g.sun.castShadow = true; this.session = null; $('keysVR').classList.remove('on'); this.g.quality(null); this.g.ended();
+    document.documentElement.classList.remove('vr'); if (this.words) [S.T.hWalk, S.T.hRun, S.T.hPhone] = this.words; this.words = null; renderer.shadowMap.autoUpdate = true; renderer.xr.enabled = false; this.flat.removeFromParent(); world.tiles.forEach(m => m.visible = true); world.cf = null; this.rig.removeFromParent(); this.cab?.g.removeFromParent(); this.g.ride().g.visible = !!this.g.ride().state; this.g.sun.castShadow = true; this.session = null; $('keysVR').classList.remove('on'); this.g.quality(null); this.g.ended();
   }
 
   // ---------- made once ----------
