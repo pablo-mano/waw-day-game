@@ -9,6 +9,7 @@ export const PIEROGI = {
   name: ['Hot pierogi', 'Gorące pierogi'], about: ['Powiśle. Take four orders round by scooter before the bag goes cold.', 'Powiśle. Rozwieź hulajnogą cztery zamówienia, zanim torba wystygnie.'],
   go: ['Challenge: talk to Mrs Zosia', 'Wyzwanie: porozmawiaj z panią Zosią'], where: ['Her pierogi stand is near the University Library', 'Jej stoisko z pierogami jest przy Bibliotece Uniwersyteckiej'], key: ['Talk to Mrs Zosia', 'Porozmawiaj z panią Zosią'],
   near: ['Challenge nearby: Mrs Zosia needs somebody fast on a scooter.', 'Wyzwanie w pobliżu: pani Zosia szuka kogoś szybkiego na hulajnodze.'],
+  sms: ['Four orders, one bag and nobody to carry it. Can you ride a scooter? I am by the University Library. Quickly, it is getting cold.', 'Cztery zamówienia, jedna torba i nikogo do rozwożenia. Umiesz jeździć hulajnogą? Stoję przy Bibliotece Uniwersyteckiej. Szybko, bo stygnie.'],
   intro: [
     [Z, ['You ride that thing? Good. Four orders, one bag, and my nephew has gone to the seaside.', 'Jeździsz tym czymś? Świetnie. Cztery zamówienia, jedna torba, a siostrzeniec pojechał nad morze.']],
     [Z, ['The angler on the boulevard, the student at the University gate, the cellist on Okólnik, and Mr Leon on Foksal. You choose the order.', 'Wędkarz na bulwarze, studentka przy bramie Uniwersytetu, wiolonczelistka na Okólniku i pan Leon na Foksal. Kolejność wybierasz ty.']],
@@ -28,6 +29,7 @@ export const PHOTOS = {
   name: ['Postcards from Warsaw', 'Pocztówki z Warszawy'], about: ['City centre and Old Town. Solve five riddles and photograph what they are about. Keep the postcards.', 'Śródmieście i Stare Miasto. Rozwiąż pięć zagadek i zrób zdjęcie temu, o czym mówią. Pocztówki możesz zachować.'],
   go: ['Challenge: talk to Mr Stefan', 'Wyzwanie: porozmawiaj z panem Stefanem'], where: ['He sells postcards near the Palace of Culture', 'Sprzedaje pocztówki koło Pałacu Kultury'], key: ['Talk to Mr Stefan', 'Porozmawiaj z panem Stefanem'],
   near: ['Challenge nearby: Mr Stefan is looking for a photographer.', 'Wyzwanie w pobliżu: pan Stefan szuka fotografa.'],
+  sms: ['I need five new postcards. I have the riddles, I have no photographer. I am near the Palace of Culture.', 'Potrzebuję pięciu nowych pocztówek. Zagadki mam, fotografa nie. Stoję koło Pałacu Kultury.'],
   intro: [
     [S, ['Forty years I have sold postcards here. The newest one still has trolleybuses on it.', 'Czterdzieści lat sprzedaję tu pocztówki. Na najnowszej są jeszcze trolejbusy.']],
     [S, ['I need five new ones. I will not tell you what of, that would be too easy. I will tell you riddles.', 'Potrzebuję pięciu nowych. Nie powiem, co na nich ma być, bo to za łatwe. Powiem zagadkami.']],
@@ -62,6 +64,7 @@ export const BASILISK = {
   name: ['The basilisk of Krzywe Koło', 'Bazyliszek z Krzywego Koła'], about: ['Old Town. Something with a rooster’s head walks the lanes, and nobody may meet its eyes. You get a mirror.', 'Stare Miasto. Po uliczkach chodzi coś z głową koguta i nikt nie może spojrzeć mu w oczy. Dostajesz lustro.'],
   go: ['Challenge: talk to Antek the glazier', 'Wyzwanie: porozmawiaj ze szklarzem Antkiem'], where: ['He is on Krzywe Koło, behind the Old Town Market Square', 'Stoi na Krzywym Kole, za Rynkiem Starego Miasta'], key: ['Talk to Antek', 'Porozmawiaj z Antkiem'],
   near: ['Challenge nearby: Antek the glazier has locked his shop and will not say why.', 'Wyzwanie w pobliżu: szklarz Antek zamknął zakład i nie chce powiedzieć dlaczego.'],
+  sms: ['On Krzywe Koło it is better not to look anybody in the eye. Come to me, I have a mirror. I am not writing any more than that.', 'Na Krzywym Kole lepiej nikomu nie patrzeć w oczy. Przyjdź do mnie, mam lustro. Więcej nie napiszę.'],
   intro: [
     [A, ['Quiet. It is out again. It used to live in a cellar on this street, guarding treasure, and it looked at people until they were stone.', 'Cicho. Znowu wylazł. Kiedyś siedział w piwnicy przy tej ulicy, pilnował skarbu i patrzył na ludzi, aż kamienieli.']],
     [A, ['The old story says a mirror finished it. Somebody must have dropped the mirror.', 'Legenda mówi, że załatwiło go lustro. Widocznie ktoś to lustro upuścił.']],
@@ -80,6 +83,7 @@ export const DUCK = {
   name: ['The Golden Duck', 'Złota Kaczka'], about: ['Nowy Świat and Powiśle. A hundred ducats to spend by sunset, to the last one, and only on yourself.', 'Nowy Świat i Powiśle. Sto dukatów do wydania przed zachodem słońca, co do jednego i tylko na siebie.'],
   go: ['Challenge: find the Golden Duck', 'Wyzwanie: znajdź Złotą Kaczkę'], where: ['Her pond is by Ostrogski Castle, near Tamka', 'Jej staw jest przy Zamku Ostrogskich, niedaleko Tamki'], key: ['Talk to the Golden Duck', 'Porozmawiaj ze Złotą Kaczką'],
   near: ['Challenge nearby: something golden is quacking by Ostrogski Castle.', 'Wyzwanie w pobliżu: przy Zamku Ostrogskich kwacze coś złotego.'],
+  sms: ['Quack. I have a hundred ducats to give away. The pond by Ostrogski Castle. Please do not feed me.', 'Kwa. Mam sto dukatów do oddania. Staw przy Zamku Ostrogskich. Proszę mnie nie dokarmiać.'],
   intro: [
     [K, ['Quack. I mean: welcome, mortal. I am an enchanted princess. I used to live under the castle, but it is damp there.', 'Kwa. To znaczy: witaj, śmiertelniku. Jestem zaklętą księżniczką. Mieszkałam pod zamkiem, ale tam jest wilgoć.']],
     [K, ['Here are a hundred ducats. Spend them all by sunset, to the last one, and you will be rich for life.', 'Masz tu sto dukatów. Wydaj wszystkie przed zachodem słońca, co do jednego, a będziesz opływać w bogactwa.']],
@@ -105,6 +109,7 @@ export const SOUP = {
   name: ['Grandma’s shopping', 'Zakupy babci Marysi'], about: ['Hala Mirowska. Grandma dictates her soup over the phone, once and quickly. Buy the right five things.', 'Hala Mirowska. Babcia dyktuje zupę przez telefon, raz i szybko. Kup właściwe pięć rzeczy.'],
   go: ['Challenge: talk to Mrs Krystyna', 'Wyzwanie: porozmawiaj z panią Krystyną'], where: ['She stands in front of the Hala Mirowska market hall', 'Stoi przed Halą Mirowską'], key: ['Talk to Mrs Krystyna', 'Porozmawiaj z panią Krystyną'],
   near: ['Challenge nearby: Mrs Krystyna is holding a phone at arm’s length. Somebody in it is dictating.', 'Wyzwanie w pobliżu: pani Krystyna trzyma telefon daleko od ucha. Ktoś w nim dyktuje.'],
+  sms: ['Your grandmother has been on the phone since eight, dictating a soup. Come to Hala Mirowska before she changes her mind again.', 'Twoja babcia wisi na telefonie od ósmej i dyktuje zupę. Przyjdź pod Halę Mirowską, zanim znowu zmieni zdanie.'],
   intro: [
     [KR, ['There you are! Marysia has been on the line since eight. From the sanatorium. Between two rounds of bridge.', 'No nareszcie! Marysia wisi na telefonie od ósmej. Z sanatorium. Między jednym robrem a drugim.']],
     [KR, ['She has bought from me for forty years and never once finished a sentence without changing her mind. Listen well, because she says it once.', 'Czterdzieści lat u mnie kupuje i ani razu nie skończyła zdania bez zmiany zdania. Słuchaj uważnie, bo mówi raz.']],
@@ -125,6 +130,7 @@ export const WHISTLE = {
   name: ['The whistling lawn', 'Coś piszczy w trawie'], about: ['Saxon Garden. Mr Walenty has lost three things, and all of them whistle. Find them by ear.', 'Ogród Saski. Pan Walenty zgubił trzy rzeczy i każda piszczy. Znajdź je na słuch.'],
   go: ['Challenge: talk to Mr Walenty', 'Wyzwanie: porozmawiaj z panem Walentym'], where: ['He is in the Saxon Garden, looking under a bench', 'Jest w Ogrodzie Saskim i zagląda pod ławkę'], key: ['Talk to Mr Walenty', 'Porozmawiaj z panem Walentym'],
   near: ['Challenge nearby: something is whistling in the grass and Mr Walenty cannot hear it.', 'Wyzwanie w pobliżu: coś piszczy w trawie, a pan Walenty tego nie słyszy.'],
+  sms: ['I have lost three things in the Saxon Garden. They whistle, I am told. Do not ring me, I will not hear it.', 'Zgubiłem trzy rzeczy w Ogrodzie Saskim. Podobno piszczą. Nie dzwoń, i tak nie usłyszę.'],
   intro: [
     [WA, ['Chess with Felek? Every Sunday, on that bench! He took an hour over each move and called it precision.', 'Szachy z Felkiem? W każdą niedzielę, na tej ławce! Nad każdym ruchem siedział godzinę i mówił, że to precyzja.']],
     [WA, ['What? No, not a mirror, my hearing aid! It has fallen out. It whistles when nobody is wearing it, so they say. I would not know.', 'Co? Nie lusterko, tylko aparat słuchowy! Wypadł mi. Podobno piszczy, kiedy nikt go nie nosi. Ja tam nie słyszę.']],
@@ -144,6 +150,7 @@ export const RACE = {
   name: ['The Royal Route race', 'Wyścig Traktem Królewskim'], about: ['From Nowy Świat to Castle Square, by scooter, against a courier who knows every kerb.', 'Z Nowego Światu na plac Zamkowy, hulajnogą, z kurierem, który zna każdy krawężnik.'],
   go: ['Challenge: talk to Bartek the courier', 'Wyzwanie: porozmawiaj z kurierem Bartkiem'], where: ['He is waiting near Nowy Świat', 'Czeka niedaleko Nowego Światu'], key: ['Talk to Bartek', 'Porozmawiaj z Bartkiem'],
   near: ['Challenge nearby: Bartek the courier says nobody is faster. He says it to everybody.', 'Wyzwanie w pobliżu: kurier Bartek twierdzi, że nikt nie jest szybszy. Mówi to każdemu.'],
+  sms: ['I hear you ride a scooter. Nowy Świat to Castle Square, who is first? I am waiting. I am good at everything except waiting.', 'Podobno jeździsz hulajnogą. Z Nowego Światu na plac Zamkowy, kto pierwszy? Czekam. Umiem wszystko oprócz czekania.'],
   intro: [
     [BA, ['So you carry Mrs Zosia’s pierogi? Cute. I carry sushi, and sushi has no patience.', 'To ty wozisz pierogi pani Zosi? Urocze. Ja wożę sushi, a sushi nie ma cierpliwości.']],
     [BA, ['From here to Castle Square. Kings rode this way in carriages and took half a day over it. I need four minutes.', 'Stąd na plac Zamkowy. Królowie jeździli tędy karetą i schodziło im pół dnia. Mnie schodzą cztery minuty.']],
@@ -162,6 +169,7 @@ export const BENCH = {
   name: ['The bench that forgot its tunes', 'Ławka, która zapomniała melodii'], about: ['Krakowskie Przedmieście. A Chopin bench has lost its memory. Play three old tunes back to it by ear.', 'Krakowskie Przedmieście. Ławka chopinowska straciła pamięć. Zagraj jej trzy stare melodie ze słuchu.'],
   go: ['Challenge: talk to Mrs Klara', 'Wyzwanie: porozmawiaj z panią Klarą'], where: ['She is by the black bench on Krakowskie Przedmieście', 'Stoi przy czarnej ławce na Krakowskim Przedmieściu'], key: ['Talk to Mrs Klara', 'Porozmawiaj z panią Klarą'],
   near: ['Challenge nearby: Mrs Klara is scolding a bench.', 'Wyzwanie w pobliżu: pani Klara robi wymówki ławce.'],
+  sms: ['A Chopin bench on Krakowskie Przedmieście has lost its memory. I need somebody with a good ear. Clean hands, please.', 'Ławka chopinowska na Krakowskim Przedmieściu straciła pamięć. Potrzebuję kogoś z dobrym słuchem. Proszę umyć ręce.'],
   intro: [
     [KL, ['I taught the piano for fifty years. Your grandmother’s fingers were hopeless, but her humming was very good.', 'Pięćdziesiąt lat uczyłam gry na pianinie. Babcia Marysia miała palce do niczego, za to nuciła pięknie.']],
     [KL, ['The benches on this route play Chopin when you press the button. This one got wet, and now it cannot get through a nursery rhyme.', 'Ławki na tym szlaku grają Chopina, gdy nacisnąć guzik. Ta zamokła i teraz nie potrafi nawet piosenki dla dzieci.']],
@@ -181,6 +189,7 @@ export const LOST = {
   name: ['Mr Ignacy’s lost property', 'Rzeczy znalezione pana Ignacego'], about: ['By metro all over the city. Four riddles, fourteen stations and four things left on a train.', 'Metrem po całym mieście. Cztery zagadki, czternaście stacji i cztery rzeczy zostawione w pociągu.'],
   go: ['Challenge: talk to Mr Ignacy', 'Wyzwanie: porozmawiaj z panem Ignacym'], where: ['He is by the Świętokrzyska metro entrance', 'Jest przy wejściu do metra Świętokrzyska'], key: ['Talk to Mr Ignacy', 'Porozmawiaj z panem Ignacym'],
   near: ['Challenge nearby: Mr Ignacy drove the metro for years and has now lost everything on it.', 'Wyzwanie w pobliżu: pan Ignacy przez lata prowadził metro, a teraz wszystko w nim pogubił.'],
+  sms: ['Four things left in the metro, four riddles and one retired driver. I am at the entrance to Świętokrzyska station.', 'Cztery rzeczy zostawione w metrze, cztery zagadki i jeden emerytowany maszynista. Czekam przy wejściu do stacji Świętokrzyska.'],
   intro: [
     [IG, ['I drove the metro from the first day, in 1995. In all those years I never left anything behind. I retired, and look.', 'Prowadziłem metro od pierwszego dnia, od 1995 roku. Przez te wszystkie lata niczego nie zostawiłem. Poszedłem na emeryturę i proszę.']],
     [IG, ['A flask, a cap, a whistle and my first timetable. Somebody honest has put each into a lost property box, at four different stations.', 'Termos, czapka, gwizdek i mój pierwszy rozkład jazdy. Ktoś uczciwy wrzucił je do skrzynek rzeczy znalezionych, na czterech różnych stacjach.']],
@@ -205,6 +214,7 @@ export const TOUR = {
   name: ['The trip from Radom', 'Wycieczka z Radomia'], about: ['Old Town. Five pensioners have strolled off, and the coach leaves in eleven minutes. They follow you, but they do not run.', 'Stare Miasto. Piątka emerytów się rozeszła, a autokar odjeżdża za jedenaście minut. Pójdą za tobą, ale biegać nie będą.'],
   go: ['Challenge: talk to Mrs Bożena', 'Wyzwanie: porozmawiaj z panią Bożeną'], where: ['She holds an orange umbrella near Castle Square', 'Trzyma pomarańczowy parasol niedaleko placu Zamkowego'], key: ['Talk to Mrs Bożena', 'Porozmawiaj z panią Bożeną'],
   near: ['Challenge nearby: a guide with an orange umbrella is counting to five and stopping at nought.', 'Wyzwanie w pobliżu: przewodniczka z pomarańczowym parasolem liczy do pięciu i kończy na zerze.'],
+  sms: ['I have lost five pensioners from Radom and my coach leaves in eleven minutes. Orange umbrella, near Castle Square. Help!', 'Zgubiłam pięcioro emerytów z Radomia, a za jedenaście minut mam autokar. Pomarańczowy parasol, niedaleko placu Zamkowego. Pomocy!'],
   intro: [
     [BO, ['I said: we stay together. I said it in Radom, I said it on the motorway. I turned round to show them the column, and they were gone.', 'Mówiłam: trzymamy się razem. Mówiłam w Radomiu, mówiłam na trasie. Odwróciłam się, żeby pokazać im kolumnę, i już ich nie było.']],
     [BO, ['Five people. They all know your grandfather, so be ready for stories. He repaired something for each of them.', 'Pięć osób. Wszyscy znają twojego dziadka, więc przygotuj się na opowieści. Każdemu coś kiedyś naprawił.']],
@@ -225,6 +235,7 @@ export const DONUT = {
   name: ['The case of the last doughnut', 'Sprawa ostatniego pączka'], about: ['Around Nowy Świat. Five suspects, one of them lies. Find out who ate the last doughnut with rose jam.', 'Okolice Nowego Światu. Pięcioro podejrzanych, jedno kłamie. Ustal, kto zjadł ostatniego pączka z różą.'],
   go: ['Challenge: talk to Mrs Aniela', 'Wyzwanie: porozmawiaj z panią Anielą'], where: ['Her cake shop is just off Nowy Świat', 'Jej cukiernia jest tuż przy Nowym Świecie'], key: ['Talk to Mrs Aniela', 'Porozmawiaj z panią Anielą'],
   near: ['Challenge nearby: Mrs Aniela has drawn a chalk line round an empty plate.', 'Wyzwanie w pobliżu: pani Aniela obrysowała kredą pusty talerzyk.'],
+  sms: ['Somebody has eaten the last doughnut with rose jam. Five suspects, and one of them is lying. My cake shop is just off Nowy Świat. I have not touched the plate.', 'Ktoś zjadł ostatniego pączka z różą. Pięcioro podejrzanych i jedno kłamie. Cukiernia przy Nowym Świecie. Talerzyka nie ruszam.'],
   intro: [
     [AN, ['It lay here. The last one, with rose jam. I had put it aside for Mrs Halina, for forty years of patience with your grandparents.', 'Leżał tutaj. Ostatni, z różą. Odłożony dla pani Haliny, za czterdzieści lat cierpliwości do twoich dziadków.']],
     [AN, ['I turned round to get a box. One moment! Five people were at the counter, and all five are still in the street.', 'Odwróciłam się po pudełko. Moment! Przy ladzie stało pięć osób i cała piątka jeszcze kręci się po ulicy.']],
@@ -254,6 +265,7 @@ export const DOVES = {
   name: ['An aria for fourteen pigeons', 'Aria na czternaście gołębi'], about: ['By the Grand Theatre. The soprano sings only when there are no pigeons at her feet. Keep them out of the circle.', 'Przy Teatrze Wielkim. Sopranistka śpiewa tylko wtedy, gdy nie ma gołębi pod nogami. Trzymaj je poza kręgiem.'],
   go: ['Challenge: talk to Madame Jadwiga', 'Wyzwanie: porozmawiaj z panią Jadwigą'], where: ['She is rehearsing outside the Grand Theatre', 'Ma próbę na dworze, przy Teatrze Wielkim'], key: ['Talk to Madame Jadwiga', 'Porozmawiaj z panią Jadwigą'],
   near: ['Challenge nearby: Madame Jadwiga has an audience of fourteen. All of them are pigeons.', 'Wyzwanie w pobliżu: pani Jadwiga ma czternastoosobową publiczność. Same gołębie.'],
+  sms: ['I am singing outside the Grand Theatre for fourteen pigeons. They do not applaud. Please come and do something about it.', 'Śpiewam przed Teatrem Wielkim dla czternastu gołębi. Nie klaszczą. Proszę przyjść i coś z tym zrobić.'],
   intro: [
     [JA, ['They are repainting the rehearsal room, so I am rehearsing here. Fresh air, they said. Nobody mentioned the pigeons.', 'Malują salę prób, więc ćwiczę tutaj. Świeże powietrze, mówili. O gołębiach nikt nie wspomniał.']],
     [JA, ['I dropped one roll. One! Since then they think it is a buffet.', 'Upuściłam jedną bułkę. Jedną! Od tej pory myślą, że to bufet.']],
@@ -271,6 +283,7 @@ export const KOMPOT = {
   name: ['Kompot on a tray', 'Kompot na tacy'], about: ['New Town. Carry six full glasses down the street to a thirsty trumpeter, and do not spill.', 'Nowe Miasto. Zanieś ulicą sześć pełnych szklanek spragnionemu trębaczowi i nie rozlej.'],
   go: ['Challenge: talk to Mrs Lodzia', 'Wyzwanie: porozmawiaj z panią Lodzią'], where: ['She is on the New Town, near Freta street', 'Jest na Nowym Mieście, przy Freta'], key: ['Talk to Mrs Lodzia', 'Porozmawiaj z panią Lodzią'],
   near: ['Challenge nearby: Mrs Lodzia has kompot, a tray and a bad knee.', 'Wyzwanie w pobliżu: pani Lodzia ma kompot, tacę i chore kolano.'],
+  sms: ['Six glasses of kompot, one tray and one bad knee. I am on the New Town, near Freta. I could use a steady hand.', 'Sześć szklanek kompotu, jedna taca i jedno chore kolano. Jestem na Nowym Mieście, przy Freta. Przyda mi się pewna ręka.'],
   intro: [
     [LO, ['Rhubarb and strawberry. Marysia puts in cloves, and then she wonders why people drink water.', 'Rabarbar z truskawką. Marysia dodaje goździki, a potem się dziwi, że ludzie piją wodę.']],
     [LO, ['Mr Tadeusz has been playing the trumpet by the Barbican since noon. For six, because the rest of the band overslept. He is as dry as a biscuit.', 'Pan Tadeusz od południa gra na trąbce przy Barbakanie. Za sześciu, bo reszta orkiestry zaspała. Wyschło mu w gardle na wiór.']],
@@ -289,6 +302,7 @@ export const FISH = {
   name: ['The President of the Vistula', 'Prezydent z Wisły'], about: ['The Vistula boulevards. A catfish that nobody has ever pulled out, a rod and a lot of patience.', 'Bulwary wiślane. Sum, którego nikt jeszcze nie wyciągnął, wędka i dużo cierpliwości.'],
   go: ['Challenge: talk to Mr Heniek', 'Wyzwanie: porozmawiaj z panem Heńkiem'], where: ['He is by the water on the Vistula boulevards', 'Siedzi nad wodą na bulwarach wiślanych'], key: ['Talk to Mr Heniek', 'Porozmawiaj z panem Heńkiem'],
   near: ['Challenge nearby: Mr Heniek is whispering to the river.', 'Wyzwanie w pobliżu: pan Heniek szepcze do Wisły.'],
+  sms: ['The catfish is awake. Vistula boulevards, right by the water. Come quietly and do not write back, my pocket rings.', 'Sum nie śpi. Bulwary wiślane, nad samą wodą. Przyjdź po cichu i nie odpisuj, bo mi dzwoni w kieszeni.'],
   intro: [
     [HE, ['Shh. He is down there. We call him the President, because he has sat in the same place for four terms and does not answer questions.', 'Ciii. Jest tam. Mówimy na niego Prezydent, bo czwartą kadencję siedzi w tym samym miejscu i nie odpowiada na pytania.']],
     [HE, ['My arm hurts from last time. Take my rod. First you will get what everybody gets, then something with fins, and then him.', 'Mnie po ostatnim razie boli ręka. Bierz moją wędkę. Najpierw złapiesz to, co wszyscy, potem coś z płetwami, a potem jego.']],

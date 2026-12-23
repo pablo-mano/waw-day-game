@@ -43,6 +43,7 @@ export class Sounds {
       page() { P('highpass', 2800, .5, .14, .12, { rise: .02 }); P('highpass', 3600, .5, .1, .09, { wait: .1 }); T('triangle', 784, 784, .1, .16, { wait: .08 }); T('triangle', 1175, 1175, .1, .4, { wait: .2 }); },
       tap() { P('bandpass', 2400, 1.5, .1, .025); },
       phone() { T('sine', 660, 660, .06, .08); T('sine', 990, 990, .06, .14, { wait: .07 }); },
+      sms() { T('sine', 1175, 1175, .07, .1); T('sine', 1568, 1568, .07, .22, { wait: .09 }); },
       ding() { for (const [f, w] of [[880, 0], [1109, .13], [1319, .26]]) T('triangle', f, f, .1, .5, { wait: w }); },
       unlock() { T('square', 1320, 1320, .025, .07); T('square', 1760, 1760, .025, .12, { wait: .1 }); },
       stand() { P('bandpass', 2100, 3, .14, .04); T('triangle', 320, 180, .1, .08, { wait: .03 }); },
