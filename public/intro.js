@@ -4,7 +4,7 @@ import * as THREE from './lib/three.module.min.js';
 import { Person, makeScooter } from './actors.js';
 import { merge } from './world.js';
 import { dove } from './challenges/doves.js';
-import { Daylight, END } from './light.js';
+import { END } from './light.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (t, a = 0, b = 1) => THREE.MathUtils.smootherstep(t, a, b), rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 const PALACE = [-601, 638], MARKET = [-196, -1364], DIP = .3; // DIP: seconds of dark on each side of a cut
@@ -55,9 +55,9 @@ function boat() {
 }
 
 export class Intro {
-  // o: scene, world, cam, SUN, sun, hemi, crowd, traffic, scooters, src, place, pages, plate(name, hour), dark(0..1), done()
+  // o: scene, world, cam, day, crowd, traffic, scooters, src, place, pages, plate(name, hour), dark(0..1), done()
   constructor(o) {
-    Object.assign(this, o); this.day = new Daylight(o); this.focus = V(0, 0, 0); this.look = V(0, 0, 0); this.on = this.film = false; this.i = 0; this.t = 0; this.shift = 0; this.wide = 85; this.clouds = 0; this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    Object.assign(this, o); this.focus = V(0, 0, 0); this.look = V(0, 0, 0); this.on = this.film = false; this.i = 0; this.t = 0; this.shift = 0; this.wide = 85; this.clouds = 0; this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     const g = this.g = new THREE.Group(); this.world.group.add(g); this.flock = new Flock(this.world); this.boat = boat(); this.rider = new Person(this.src.m013); this.scooter = makeScooter(); this.scooter.visible = true; g.add(this.boat, this.rider.root, this.scooter);
     this.sheets = Array.from({ length: 18 }, (_, i) => { const q = this.pages.list[i % this.pages.list.length].m, m = new THREE.Mesh(q.geometry, q.material); g.add(m); return { m, a: rnd(0, 6.3), b: rnd(0, 6.3), u: i / 18, h: rnd(.4, 4.6), s: rnd(-3.5, 3.5) }; });
     const path = this.world.route(121, -243, -54, -861), road = []; for (let i = 0; i + 1 < path.length; i++) { const [a, b] = path[i], [c, d] = path[i + 1], n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 2)); for (let k = 0; k < n; k++) road.push([a + (c - a) * k / n, b + (d - b) * k / n]); }

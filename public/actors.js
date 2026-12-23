@@ -3,6 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { FBXLoader } from './lib/FBXLoader.js';
 import { clone } from './lib/SkeletonUtils.js';
 import { merge, X0, Z0, W, D } from './world.js';
+import { people, shining, beam, LAMPS } from './light.js';
 
 const tl = new THREE.TextureLoader();
 export const texture = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -36,7 +37,7 @@ const about = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
 const v = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), box = new THREE.Box3();
 export class Person {
   constructor(src) {
-    const b = clone(src); this.root = new THREE.Group(); this.body = new THREE.Group(); this.body.add(b); this.root.add(this.body);
+    const b = clone(src); people(b); this.root = new THREE.Group(); this.body = new THREE.Group(); this.body.add(b); this.root.add(this.body);
     b.updateMatrixWorld(true); this.bones = {};
     b.traverse(o => { if (o.isBone) { const n = o.name.replace(/[ _]/g, '').replace(/^Bip01/, ''); this.bones[n] ??= { b: o, rest: o.quaternion.clone() }; } });
     const y = n => this.bones[n].b.getWorldPosition(new THREE.Vector3());
@@ -181,12 +182,13 @@ export class Traffic {
     const wheel = (x, z) => { const g = new THREE.CylinderGeometry(.32, .32, .22, 14); g.rotateZ(Math.PI / 2); g.translate(x, .32, z); return g; }, bx = (a, b, c, x, y, z) => { const g = new THREE.BoxGeometry(a, b, c); g.translate(x, y, z); return g; };
     const glass = extrude([[.98, .97], [.48, 1.31], [-1.02, 1.36], [-1.68, .99]], 1.79, .02);
     const rest = merge([glass, wheel(.78, 1.32), wheel(-.78, 1.32), wheel(.78, -1.3), wheel(-.78, -1.3), bx(1.78, .16, 4.1, 0, .3, 0), bx(.34, .13, .1, .6, .68, 2.12), bx(.34, .13, .1, -.6, .68, 2.12), bx(.34, .14, .08, .6, .78, -2.18), bx(.34, .14, .08, -.6, .78, -2.18), bx(.52, .12, .06, 0, .48, 2.2), bx(.52, .12, .06, 0, .6, -2.2)], ['#0d1113', '#151515', '#151515', '#151515', '#151515', '#1c1c1c', '#f4f1e4', '#f4f1e4', '#a01a12', '#a01a12', '#e9e9e2', '#e9e9e2']);
-    this.a = new THREE.InstancedMesh(paint, new THREE.MeshStandardMaterial({ roughness: .28, metalness: .35 }), nCars); this.b = new THREE.InstancedMesh(rest, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3 }), nCars);
+    this.a = new THREE.InstancedMesh(paint, new THREE.MeshStandardMaterial({ roughness: .28, metalness: .35 }), nCars); this.b = new THREE.InstancedMesh(rest, shining(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3 }), 'c.r>.87?vec3(3.2,3.,2.5):c.r>.3&&c.g<.05?vec3(1.6,.05,.02):vec3(0.)'), nCars); // the lamps are known by their colours
+    this.c = new THREE.InstancedMesh(...beam(), nCars); this.c.renderOrder = 1; this.c.frustumCulled = false; scene.add(this.c);
     const cols = ['#e8e6e0', '#2a2d31', '#8b9196', '#5b6268', '#7c1f1c', '#24405f', '#c9c6bd', '#3c4a3c', '#16181a'], c = new THREE.Color();
     this.cars = Array.from({ length: nCars }, (_, i) => { this.a.setColorAt(i, c.set(cols[i % cols.length])); return new Car(w); });
     for (const m of [this.a, this.b]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
     // trams in the city's yellow and red
-    const seg = () => { const g = merge([bx(2.35, .72, 8.4, 0, .75, 0), bx(2.35, .3, 8.4, 0, 1.25, 0), bx(2.3, 1.15, 8.3, 0, 1.95, 0), bx(2.35, .5, 8.4, 0, 2.75, 0), bx(1.7, .3, 6, 0, 3.15, 0), bx(2, .35, 7.4, 0, .28, 0), ...[-3, -1, 1, 3].map(z => bx(2.36, 1.15, .14, 0, 1.95, z))], ['#c8201c', '#f3c01c', '#10171a', '#f3c01c', '#8b8b88', '#1b1b1b', '#e5b51a', '#e5b51a', '#e5b51a', '#e5b51a']); return new THREE.Mesh(g, this.tm ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .1 })); };
+    const seg = () => { const g = merge([bx(2.35, .72, 8.4, 0, .75, 0), bx(2.35, .3, 8.4, 0, 1.25, 0), bx(2.3, 1.15, 8.3, 0, 1.95, 0), bx(2.35, .5, 8.4, 0, 2.75, 0), bx(1.7, .3, 6, 0, 3.15, 0), bx(2, .35, 7.4, 0, .28, 0), ...[-3, -1, 1, 3].map(z => bx(2.36, 1.15, .14, 0, 1.95, z))], ['#c8201c', '#f3c01c', '#10171a', '#f3c01c', '#8b8b88', '#1b1b1b', '#e5b51a', '#e5b51a', '#e5b51a', '#e5b51a']); return new THREE.Mesh(g, this.tm ??= shining(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .1 }), 'c.r<.008?vec3(.85,.72,.5):vec3(0.)')); };
     this.trams = this.rails.length ? Array.from({ length: 4 }, () => { const s = [seg(), seg(), seg()]; s.forEach(m => { m.castShadow = true; scene.add(m); }); return Object.assign(new Tram(w), { s, v: 8, max: 9 }); }) : [];
     this.M = new THREE.Matrix4(); this.O = new THREE.Object3D();
   }
@@ -212,12 +214,12 @@ export class Traffic {
   }
   // p: what the game looks at; o.player: the player, when out in the street; o.folk: passers-by; o.ride: the ordered car; o.honk(x, z, tone): sounds a horn
   tick(dt, p, { player = null, folk = [], ride = null, honk = null } = {}) {
-    const O = this.O, S = this.w.streets; dt = Math.min(dt, .05);
+    const O = this.O, S = this.w.streets; dt = Math.min(dt, .05); this.c.visible = LAMPS.value > 0;
     const walkers = folk.filter(q => q.root.visible && (q.cross || q.asks)).map(q => ({ x: q.root.position.x, z: q.root.position.z, y: q.root.position.y, asks: q.asks }));
     const me = player && (S.onRoad(player.x, player.z) || this.w.ways.find(player.x, player.z, player.y)?.o.road) ? player : null, zebra = !!me && !!S.zebra(me.x, me.z, .8);
     this.cars.forEach((f, i) => {
       const away = f.x === undefined ? 1e9 : Math.hypot(f.x - p.x, f.z - p.z);
-      if (away > 360 && !this.spawnCar(f, p, this.warm ? 130 : 12, 340)) { f.x = undefined; O.position.set(0, -99, 0); O.updateMatrix(); this.a.setMatrixAt(i, O.matrix); this.b.setMatrixAt(i, O.matrix); return; }
+      if (away > 360 && !this.spawnCar(f, p, this.warm ? 130 : 12, 340)) { f.x = undefined; O.position.set(0, -99, 0); O.updateMatrix(); this.a.setMatrixAt(i, O.matrix); this.b.setMatrixAt(i, O.matrix); this.c.setMatrixAt(i, O.matrix); return; }
       const reach = 8 + f.v * .5; let stop = false;
       for (const q of this.cars) { // the car in front, or one crossing; not one coming the other way
         if (q === f || q.x === undefined || Math.abs(q.y - f.y) > 3) continue; const d = f.ahead(q, 1.9), c = Math.cos(q.a - f.a); if (d < 2 && c < .7 || d > reach || c < -.5) continue;
@@ -238,9 +240,9 @@ export class Traffic {
       f.go(f.v * dt); f.a += turn(f.to - f.a) * Math.min(1, dt * 12);
       if (f.x < X0 + 20 || f.x > X0 + W - 20 || f.z < Z0 + 20 || f.z > Z0 + D - 20) { f.x = undefined; return; }
       const hy = this.w.height(f.x + Math.sin(f.a) * 2, f.z + Math.cos(f.a) * 2, f.y);
-      O.position.set(f.x, f.y, f.z); O.rotation.set(-Math.atan2(hy - f.y, 2) * .8, f.a, 0, 'YXZ'); O.updateMatrix(); this.a.setMatrixAt(i, O.matrix); this.b.setMatrixAt(i, O.matrix);
+      O.position.set(f.x, f.y, f.z); O.rotation.set(-Math.atan2(hy - f.y, 2) * .8, f.a, 0, 'YXZ'); O.updateMatrix(); this.a.setMatrixAt(i, O.matrix); this.b.setMatrixAt(i, O.matrix); this.c.setMatrixAt(i, O.matrix);
     });
-    this.a.instanceMatrix.needsUpdate = this.b.instanceMatrix.needsUpdate = true;
+    this.a.instanceMatrix.needsUpdate = this.b.instanceMatrix.needsUpdate = this.c.instanceMatrix.needsUpdate = true;
     for (const f of this.trams) {
       const away = f.x === undefined ? 1e9 : Math.hypot(f.x - p.x, f.z - p.z);
       if (away > 520 && !this.spawn(f, p, this.warm ? 180 : 40, 500)) { f.s.forEach(m => m.visible = false); continue; }

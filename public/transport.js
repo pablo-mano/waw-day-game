@@ -62,7 +62,7 @@ export class Train { // the inside of a carriage
 export class Ride { // one car: coming, waiting, driving, leaving
   constructor(world, traffic, name, canvasTex) {
     this.w = world; this.tr = traffic; this.state = ''; const g = this.g = new THREE.Group(); g.visible = false; world.group.add(g);
-    const a = new THREE.Mesh(traffic.a.geometry, new THREE.MeshStandardMaterial({ color: '#12a08a', roughness: .26, metalness: .35 })), b = new THREE.Mesh(traffic.b.geometry, traffic.b.material); a.castShadow = b.castShadow = true; g.add(a, b);
+    const a = new THREE.Mesh(traffic.a.geometry, new THREE.MeshStandardMaterial({ color: '#12a08a', roughness: .26, metalness: .35 })), b = new THREE.Mesh(traffic.b.geometry, traffic.b.material); a.castShadow = b.castShadow = true; g.add(a, b, new THREE.Mesh(traffic.c.geometry, traffic.c.material));
     const t = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#0c6f60'; c.font = '700 italic 96px Barlow, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, w / 2, h / 2 + 6, w - 20); }), m = new THREE.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .5 }), s = new THREE.Mesh(new THREE.BoxGeometry(.8, .34, .24), m); s.position.set(0, 1.58, -.3); g.add(s);
   }
   stop(x, z) { const n = this.w.node(x, z, this.w.road, i => this.w.road.cls[i] <= 7); return n < 0 ? null : { n, x: this.w.road.nx[n], z: this.w.road.nz[n] }; }

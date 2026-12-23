@@ -1,6 +1,7 @@
 // Animals are made of smooth tubes in one mesh. Every vertex knows which joint moves it, and the graphics card does the moving:
 // a whole enclosure is one draw call, however many animals live there.
 import * as THREE from '../lib/three.module.min.js';
+import { lamplit } from '../light.js';
 
 export const LEG = [1, 2, 3, 4], NECK = 5, TAIL = 6; // joints: front left, front right, hind left, hind right, neck with the head, tail
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color();
@@ -67,7 +68,7 @@ const SKIN = {
 export const clock = { value: 0 };
 function posed(m, frag) {
   m.onBeforeCompile = s => {
-    s.uniforms.time = clock; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${POSE}${frag ? 'attribute vec3 aD;attribute vec2 aU;varying vec3 vD;varying vec3 vP;varying vec2 vU;' : ''}`);
+    if (frag) lamplit(s); s.uniforms.time = clock; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${POSE}${frag ? 'attribute vec3 aD;attribute vec2 aU;varying vec3 vD;varying vec3 vP;varying vec2 vU;' : ''}`);
     if (!frag) { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);pose(transformed,nn);'); return; }
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pp=position,objectNormal=normal;pose(pp,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=pp;vD=aD;vP=position;vU=aU;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vD;varying vec3 vP;varying vec2 vU;${CELLS}`).replace('#include <color_fragment>', `#include <color_fragment>\n{ ${SKIN[frag]} diffuseColor.rgb=mix(diffuseColor.rgb,vD,k*vU.y); diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.72)*(.62+.3*n3(vP*vec3(26.,26.,9.))); diffuseColor.rgb*=1.-.42*smoothstep(.3,.65,diffuseColor.g); }`);

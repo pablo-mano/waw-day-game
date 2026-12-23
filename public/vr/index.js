@@ -83,12 +83,17 @@ export class VR {
     const dark = more => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false, ...more });
     this.tunnel = new THREE.Mesh(tg, dark({ vertexColors: true, side: 2 })); this.tunnel.position.z = -.6; this.tunnel.renderOrder = 30; this.black = new THREE.Mesh(new THREE.SphereGeometry(.5, 12, 8), dark({ color: '#000', side: THREE.BackSide })); this.black.renderOrder = 90; this.tunnel.frustumCulled = this.black.frustumCulled = false; eye.add(this.tunnel, this.black);
     // the sky is costly to work out for every pixel, so it is drawn once and kept as a picture
-    const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(1, 9000, cube), s = new THREE.Scene(); s.add(sky.clone()); s.children[0].position.set(0, 0, 0); s.children[0].visible = true; cc.update(renderer, s); this.cube = cube.texture;
+    const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(1, 9000, cube), s = new THREE.Scene(); s.add(sky.clone()); s.children[0].position.set(0, 0, 0); s.children[0].visible = true; cc.update(renderer, s); this.cube = cube.texture; this.dome = { shown: cube, next: cube.clone(), cc, s, side: 6, light: this.g.day.now };
     // far ground: one mesh instead of hundreds of tiles
     const at = ['position', 'normal', 'uv'], parts = world.tiles.map(m => m.geometry), n = parts.map(q => q.attributes.position.count), geo = new THREE.BufferGeometry(); let sum = 0; this.first = n.map(k => (sum += k) - k);
     for (const a of at) { const size = a === 'uv' ? 2 : 3, all = new Float32Array(sum * size); parts.forEach((q, i) => all.set(q.attributes[a].array, this.first[i] * size)); geo.setAttribute(a, new THREE.BufferAttribute(all, size)); }
     this.tri = parts[0].index.array; geo.setIndex(new THREE.BufferAttribute(new Uint32Array(this.tri.length * parts.length), 1)); this.flat = new THREE.Mesh(geo, world.baseMat); this.flat.frustumCulled = false; this.flat.receiveShadow = true;
     const k = Object.assign(document.createElement('div'), { id: 'keysVR', className: 'pill' }); $('hud').append(k);
+  }
+  paintSky() { // when the light has changed, the picture is painted again, one of its six sides in each frame, and shown when it is finished
+    const D = this.dome, r = this.g.renderer; if (D.side > 5) { if (Math.abs(this.g.day.now - D.light) < .05) return; D.side = 0; D.light = this.g.day.now; }
+    const xr = r.xr.enabled, was = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(D.next, D.side); r.render(D.s, D.cc.children[D.side]); r.setRenderTarget(was); r.xr.enabled = xr;
+    if (++D.side > 5) { [D.shown, D.next] = [D.next, D.shown]; this.cube = D.shown.texture; }
   }
   apply() { const l = LEVELS[this.level]; this.eye.far = l.far; this.eye.updateProjectionMatrix(); this.g.sun.castShadow = l.shadow; this.flatSig = ''; }
   ground() {
@@ -201,7 +206,7 @@ export class VR {
   }
   render(dt) {
     const { renderer, scene, world, sky, sun, G } = this.g; if (!this.head) return; this.place(dt); this.aim(); this.boards(dt); const l = LEVELS[this.level], out = sky.visible && world.group.visible, fog = scene.fog.density;
-    if (world.group.visible) this.ground(); if (fog > 0) scene.fog.density = Math.max(fog, l.fog); const was = sky.visible; sky.visible = false; scene.background = out ? this.cube : null;
+    if (world.group.visible) this.ground(); if (out) this.paintSky(); if (fog > 0) scene.fog.density = Math.max(fog, l.fog); const was = sky.visible; sky.visible = false; scene.background = out ? this.cube : null;
     // the sun hardly moves, so its shadows are drawn again only when they have to be
     this.n = (this.n || 0) + 1; this.shone ??= { p: V(1e9), t: V() }; const o = this.shone, moved = sun.position.distanceTo(o.p);
     if (moved > .8 || this.n % 5 === 0) { o.p.copy(sun.position); o.t.copy(sun.target.position); renderer.shadowMap.needsUpdate = true; } else if (moved) { sun.position.copy(o.p); sun.target.position.copy(o.t); } // under the ground the light follows every step

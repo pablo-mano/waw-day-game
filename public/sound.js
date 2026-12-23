@@ -1,4 +1,5 @@
 // The sounds of the city, all made in code: steps, birds, wind, the river, cars, trams, the scooter, the metro, doors and paper.
+import { NIGHT } from './light.js';
 const near = (d, r) => 1 / (1 + (d / r) ** 2), cap = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
 const CARS = 3, HEAR = 60; // how many cars are heard at once, and from how far
 const LOUD = 1.6; // all sounds in this file together
@@ -73,8 +74,8 @@ export class Sounds {
     this.set(this.city, (.035 + .075 * near(a.road, 45)) * wall * (.4 + .6 * up), out ? 320 : 200); this.set(this.wind, (.006 + .028 * a.trees + .02 * (1 - up)) * gust * wall, 700 + 500 * gust); this.set(this.river, .055 * near(a.river, 40) * wall * (.8 + .2 * Math.sin(t * .9)), 480);
     this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); if (s.below) this.station(s.below); this.set(this.fridge, s.place === 'bar' && s.lit ? .035 : 0);
     if (out && s.car === null) {
-      if ((this.bird -= dt * (.12 + a.trees)) < 0) { this.bird = .8 + Math.random() * 2.6; this.sparrow((.012 + .02 * a.trees) * up); }
-      if (s.old < 330 && (this.coo -= dt) < 0) { this.coo = 5 + Math.random() * 9; this.pigeon(.035); }
+      if ((this.bird -= dt * (.12 + a.trees)) < 0) { this.bird = .8 + Math.random() * 2.6; if (NIGHT.value < .8) this.sparrow((.012 + .02 * a.trees) * up); }
+      if (s.old < 330 && NIGHT.value < .8 && (this.coo -= dt) < 0) { this.coo = 5 + Math.random() * 9; this.pigeon(.035); }
     }
     if ((this.bell -= dt) < 0 && s.old < 650 && !deep) { this.bell = 95 + Math.random() * 50; this.toll(.075 * near(s.old, 230) * wall, this.pan(s, s.bell)); }
     if (s.place === 'office' && (this.key -= dt) < 0) { this.key = Math.random() < .12 ? 1 + Math.random() * 2.5 : .09 + Math.random() * .13; this.puff('bandpass', 2300 + Math.random() * 900, 2, .07, .022, { pan: .3 }); }
