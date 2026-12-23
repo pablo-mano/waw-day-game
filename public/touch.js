@@ -56,13 +56,12 @@ const MORE = {
   bench: c => c.mode === 'play' && !c.away ? [['KeyR', ['Once more', 'Powtórz']]] : [], kompot: () => [['KeyQ', ['◀ Tilt', '◀ Przechyl']], ['KeyE', ['Tilt ▶', 'Przechyl ▶']]],
   fish: c => c.mode === 'wait' ? [['KeyE', ['Strike', 'Zatnij']]] : c.mode === 'reel' ? [['KeyE', ['Hold to reel in', 'Trzymaj: zwijaj']]] : [],
 };
-const STILL = { photos: c => c.up, bench: c => !c.away, kompot: () => true, fish: c => c.mode !== 'idle' }; // when jumping would be of no use, and its button in the way
 export const HELP = [
   [['Left half', 'Lewa połowa'], ['Drag to walk, all the way to run', 'Przesuń, żeby iść, do końca, żeby biec']],
   [['Right half', 'Prawa połowa'], ['Drag to look around', 'Przesuń, żeby się rozejrzeć']],
   [['Blue button', 'Niebieski przycisk'], ['Talk, read, use, take a scooter', 'Rozmawiaj, czytaj, użyj, weź hulajnogę']],
   [['Objective', 'Cel'], ['Tap for the phone: map, Böber, messages', 'Dotknij, żeby wyjąć telefon: mapa, Böber, wiadomości']],
-  [['White-rimmed buttons', 'Pozostałe przyciski'], ['Jump, get off, and whatever a challenge needs', 'Skok, zsiadanie i to, czego wymaga wyzwanie']],
+  [['White-rimmed buttons', 'Pozostałe przyciski'], ['Get off, and whatever a challenge needs', 'Zsiadanie i to, czego wymaga wyzwanie']],
   [['Conversation', 'Rozmowa'], ['Tap anywhere for the next line', 'Dotknij gdziekolwiek, żeby słuchać dalej']],
 ];
 
@@ -74,7 +73,7 @@ export class Touch {
     addEventListener('keydown', e => { if (e.isTrusted && !e.target.closest?.('input,textarea')) this.use(false); }, true);
     const v = $('view'); v.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // no made-up mouse, no magnifying glass
     v.addEventListener('pointerdown', e => this.start(e)); addEventListener('pointermove', e => this.move(e)); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => this.end(e, n === 'pointerup'));
-    this.key($('key'), () => CODE[$('kK').textContent]); this.key($('skip'), () => 'Space'); this.key($('fast'), () => 'ShiftLeft'); this.key($('tJump'), () => 'Space'); this.key($('tRide'), () => 'KeyF');
+    this.key($('key'), () => CODE[$('kK').textContent]); this.key($('skip'), () => 'Space'); this.key($('fast'), () => 'ShiftLeft'); this.key($('tRide'), () => 'KeyF');
     this.quiet($('pads')); $('pads').addEventListener('pointerdown', e => { const d = e.target.closest('#pads>div:last-child>div'); if (this.on && d) { e.preventDefault(); this.tap('Digit' + (1 + [...d.parentElement.children].indexOf(d))); } }); // drawn anew with every note, so the box listens for them
     $('tPause').onclick = () => g.pause(); $('dock').onclick = () => { if (this.on && g.G.mode === 'play' && !g.G.busy) this.tap('KeyT'); }; $('film').onclick = () => { if (g.G.mode === 'film') this.tap('Space'); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.drop(); if (this.on) g.pause(); } }); addEventListener('blur', () => this.drop());
@@ -114,9 +113,9 @@ export class Touch {
   tick() { // every frame: which buttons there are
     if (!this.on) return; const { G } = this.g, play = G.mode === 'play' && !G.busy, street = play && !G.car && !G.in && !G.up; if (this.stick && !this.walks()) this.let(); if (this.eye && !play) this.eye = null;
     const set = (id, on) => { if ($(id).classList.contains('on') !== on) $(id).classList.toggle('on', on); };
-    const c = street && this.g.chal()?.on, still = c && STILL[c.id]?.(c), more = c && MORE[c.id]?.(c) || [];
-    set('tPause', play); set('tJump', play && !G.car && !G.ride && !G.boat && !G.tram && !still); set('tRide', street && G.ride); this.more(more);
-    const up = id => $(id).classList.contains('on') ? 1 : 0, n = up('tJump') || up('tRide') ? 2 : up('key'), m = Math.max(2, n + (more.length ? 1 : 0) + (up('pads') ? 3 : 0)); // how many rows of buttons there are: the others and the hints go above them
+    const c = street && this.g.chal()?.on, more = c && MORE[c.id]?.(c) || [];
+    set('tPause', play); set('tRide', street && G.ride); this.more(more);
+    const up = id => $(id).classList.contains('on') ? 1 : 0, n = up('tRide') ? 2 : up('key'), m = Math.max(2, n + (more.length ? 1 : 0) + (up('pads') ? 3 : 0)); // how many rows of buttons there are: the others and the hints go above them
     if (n !== this.n) $('hud').style.setProperty('--n', this.n = n); if (m !== this.m) $('hud').style.setProperty('--m', this.m = m);
     if (c?.zoom) { const z = (this.down.has('Minus') ? 1 : 0) - (this.down.has('Equal') ? 1 : 0); if (z) c.zoom(z * 14); }
   }
