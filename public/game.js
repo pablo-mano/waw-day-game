@@ -17,12 +17,14 @@ import { Fountains } from './fountains.js';
 import { Daylight, NIGHT, DAWN, MOON, END, HOUR, filled, beam } from './light.js';
 import { Phone, appRow } from './phone.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
+import { Touch, HANDY, WORDS, HELP } from './touch.js';
+import { Lite } from './lite.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
-let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
+let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
 const CH2 = S.STEPS.findIndex(s => s.id === 'square');
 Object.assign(S.T, X.T, VT);
-const t = a => a[lang], T = k => S.T[k][lang];
+let touch; const t = a => a[lang], T = k => (touch?.on && !G.vr && WORDS[k] || S.T[k])[lang];
 const saves = new Saves({ store, steps: S.STEPS.map(s => s.id), playing: () => G.mode !== 'load' && G.mode !== 'title',
   changed() { if ($('menu').dataset.p === 'save') menu('save'); else if (saves.choice && G.mode === 'title') menu('save'); else if (saves.choice && G.mode === 'play') hint('hSave', 9000); },
   applied() { if (G.mode === 'load') G.renew = true; else if (G.mode === 'title') renew(); else { location.reload(); return true; } } }); // in the middle of a game it is simplest to start the page again
@@ -35,7 +37,7 @@ scene.fog = new THREE.FogExp2(haze, .00034);
 const SUN = new THREE.Vector3(-.70, .55, .50).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN, moon: { value: MOON } },
-  vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
   fragmentShader: `varying vec3 d;uniform vec3 sun,moon;uniform float t,night,dawn;
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -57,10 +59,10 @@ const sun = new THREE.DirectionalLight('#ffd9a8', 5.6), hemi = new THREE.Hemisph
 Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006; sun.shadow.normalBias = .035;
 const day = new Daylight({ scene, sun, hemi, SUN });
 const world = new World(), room = new THREE.Group(); scene.add(world.group); room.visible = false; scene.add(room);
-let RANGE = 900;
+let RANGE = 900, lite;
 const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); } };
 function setQuality() {
-  const q = quality; renderer.setPixelRatio(Math.min(devicePixelRatio, [.8, 1.25, 2][q])); RANGE = [420, 900, 1500][q];
+  const q = quality, l = HANDY && !q ? lite.now : null; renderer.setPixelRatio(Math.min(devicePixelRatio, l ? l.dots : [.8, 1.25, 2][q])); RANGE = l ? l.range : [420, 900, 1500][q];
   const m = [1024, 2048, 4096][q], r = [55, 85, 110][q]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); resize();
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
@@ -164,7 +166,7 @@ function menu(p) {
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f], i) => { const b = document.createElement('button'); b.style.setProperty('--i', i); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
   if (p === 'main' && inGame) { el('h2', '', T('paused')); el('p', '', t(quest().say)); return; }
-  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (canVR && HEADSET && !vr?.on) el('p', 'warn', T('vrD')); else if (!HEADSET && matchMedia('(pointer:coarse)').matches) el('p', 'warn', T('pc')); return; }
+  if (p === 'main') { [1, 2].forEach(n => { const b = el('button', 'chap'); const h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('ch' + n); d.textContent = T('ch' + n + 'D'); b.append(h, d); b.onclick = () => begin(false, n === 1 ? 0 : CH2); }); if (office) { const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'); h.textContent = T('side1'); d.textContent = T('side1D'); b.append(h, d); b.onclick = beginSide; } if (canVR && HEADSET && !vr?.on) el('p', 'warn', T('vrD')); else if (HANDY) el('p', 'warn', T('pc')); return; }
   el('h2', '', T(p));
   if (p === 'chal') {
     el('p', '', T('chalD')); el('p', 'sum', T('chalN').replace('{n}', chal.sum).replace('{m}', chal.all.length * 3)); for (const c of chal.all) { if (G.vr && c.flat) continue; const b = el('button', 'chap'), h = document.createElement('b'), d = document.createElement('span'), z = document.createElement('i'), n = chal.best(c); h.textContent = t(c.x.name); d.textContent = t(c.x.about); if (n.done) { starred(z, n.stars, n.heart); h.append(z); } b.append(h, d); b.onclick = () => beginChallenge(c); }
@@ -174,9 +176,10 @@ function menu(p) {
   if (p === 'save') savePanel(pane, saves, T, lang, told, () => { if ($('menu').dataset.p === 'save') menu('save'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
+  else if (p === 'controls' && touch.on) { const d = el('dl'); d.innerHTML = HELP.map(([k, v]) => `<dt>${t(k)}</dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['1', 'cMap'], ['2', 'cRide'], ['3', 'cChat'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
   if (p === 'credits') { const d = el('dl', 'cr'); d.innerHTML = S.CREDITS.map(([k, v]) => `<dt>${t(k)}</dt><dd>${Array.isArray(v) ? t(v) : v}</dd>`).join(''); }
 }
@@ -188,10 +191,10 @@ function keepPlace() { // where to go on from; not inside, in a car or under the
   store.put('hour', +G.hour.toFixed(2)); // only in this browser
   if (G.in || G.up || G.car || G.busy || under.w || G.mode === 'metro' || chal.on) return; const p = [G.pos.x, G.pos.z, G.pos.y, G.yaw].map(v => +v.toFixed(2)); if (p.every(Number.isFinite)) store.set('at', p);
 }
-function objective() { const s = quest(); if (!s) return; $('oW').textContent = tel.sender(); $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
+function objective() { const s = quest(); if (!s) return; $('oW').textContent = tel.sender(); $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(touch?.on && s.tap || s.more) : ''); }
 let hintT; function hint(k, ms = 7000) { $('hint').textContent = typeof k === 'string' ? T(k) : t(k); show('hint'); clearTimeout(hintT); hintT = setTimeout(() => show('hint', false), ms); }
 function paper(p, then) { G.mode = 'read'; sounds.play('paper'); document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
-function lock() { if (G.vr) return; try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
+function lock() { if (G.vr || touch.on) return; try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 function play() { G.mode = 'play'; lock(); }
 function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mode = 'talk'; }
 function pause() { if (G.mode !== 'play' && G.mode !== 'talk') return; keepPlace(); G.back = G.mode; G.mode = 'pause'; document.exitPointerLock?.(); show('title'); show('hud', false); $('title').classList.add('pause'); menu('main'); $('nav').firstChild.focus(); }
@@ -341,7 +344,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = false; $('view').addEventListener('mousedown', () => { drag = true; if (G.mode === 'play' && !document.pointerLockElement) lock(); }); addEventListener('mouseup', () => drag = false);
-addEventListener('mousemove', e => { if (G.mode !== 'play' || !(document.pointerLockElement || drag)) return; const k = sens * .00042 * (G.lens ? cam.fov / 58 : 1); G.yaw -= e.movementX * k; G.pitch = Math.max(G.lens ? -1.3 : -.7, Math.min(1.1, G.pitch + e.movementY * k)); G.moved = G.time; });
+addEventListener('mousemove', e => { if (G.mode !== 'play' || !(document.pointerLockElement || drag)) return; turn(e.movementX, e.movementY); });
+function turn(x, y) { const k = sens * .00042 * (G.lens ? cam.fov / 58 : 1); G.yaw -= x * k; G.pitch = Math.max(G.lens ? -1.3 : -.7, Math.min(1.1, G.pitch + y * k)); G.moved = G.time; }
 addEventListener('wheel', e => { if (G.mode === 'play' && G.lens) chal.zoom(e.deltaMode ? e.deltaY * 30 : e.deltaY); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) G.locked = true; else if (G.locked && G.mode === 'play' && !G.busy) { G.locked = false; pause(); } });
 $('eB').onclick = () => { show('end', false); if (G.in) fade(() => { leave(place.bar); G.yaw = place.barYaw; }); play(); if (G.ended === 1) { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } };
@@ -361,7 +365,7 @@ function hear(dt) { // tells the sounds where the player is and what is around
 }
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 function movePlayer(dt) {
-  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + (vr?.f || 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (vr?.r || 0), go = G.mode === 'play' && (f || r);
+  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + (vr?.f || 0) + touch.f, r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (vr?.r || 0) + touch.r, go = G.mode === 'play' && (f || r);
   const top = G.ride ? 8.2 : !G.hands && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
   if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, G.vr && !G.ride ? 1 : dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
   const hop = G.hop; G.hop = null; if (hop) { G.face = hop.a; G.v = hop.d / dt; } // a jump in VR: a very quick walk, so walls still count
@@ -384,6 +388,7 @@ function camera(dt) {
   if (G.up && office.state === 'sit') return office.view(cam);
   if (G.vr) return; // the head is the camera
   if (G.lens) { cam.position.set(G.pos.x, G.pos.y + 1.66, G.pos.z); const c = Math.cos(G.pitch); cam.lookAt(look.set(cam.position.x + Math.sin(G.yaw) * c, cam.position.y - Math.sin(G.pitch), cam.position.z + Math.cos(G.yaw) * c)); me.root.visible = false; return; } // looking through the photo camera
+  const wide = touch.on && cam.aspect < 1 ? 72 : 58; if (cam.fov !== wide) { cam.fov = wide; cam.updateProjectionMatrix(); } // a phone held upright would see too little to the left and right
   const far = G.in ? 2 : G.up ? 2.6 : under.w ? 2.9 : G.car ? 7.2 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
   const cp = Math.cos(G.pitch), dx = -Math.sin(G.yaw) * cp, dy = Math.sin(G.pitch), dz = -Math.cos(G.yaw) * cp, sx = -Math.cos(G.yaw) * .42, sz = Math.sin(G.yaw) * .42; look.set(G.pos.x + sx, G.pos.y + 1.55, G.pos.z + sz);
   let d = far; for (let q = .4; q <= far; q += .2) { const x = look.x + dx * (q + .25), y = look.y + dy * q, z = look.z + dz * (q + .25); if (G.in ? Math.abs(x) > 4.85 || z > 3.8 || z < -3.85 : G.up ? office.outside(x, y, z) : under.w ? under.shut(x, y, z) : world.shut(x, y, z, G.pos.y)) { d = Math.max(.35, q - .2); break; } }
@@ -509,7 +514,7 @@ export function frame(dt) {
   if (G.mode !== 'load') { const out = !front && !G.in && !G.up && !G.film && !under?.w && G.mode !== 'metro', q = G.mode === 'pause'; park?.tick(q ? 0 : dt, out && !G.car && !chal.on ? G.pos : null); park?.hear(G.pos, G.yaw, out && !q); }
   hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
   if (G.vr) return vr.render(dt);
-  renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
+  touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
 function loop(time, xr) {
   if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); vr.before(dt, xr); return frame(dt); } // the headset calls for its own frames
@@ -533,7 +538,7 @@ async function boot() {
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     under.free(); leave(place.start); bar(1);
     vr = new VR({ renderer, scene, cam, sky, sun, day, world, G, S, store, clear, ride: () => ride, people: () => src, canvasTex, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
-      quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET ? 0 : 1); if (o !== quality || q === null) setQuality(); },
+      quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET || HANDY ? 0 : 1); if (o !== quality || q === null) setQuality(); },
       started() { if (chal.on?.flat) chal.stop(); keys.clear(); renderer.setAnimationLoop(loop); organ.wake(); if (G.mode === 'title' || G.mode === 'pause') menu('main'); },
       ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
     canVR = await VR.can() && (HEADSET || !matchMedia('(pointer:coarse)').matches);
@@ -541,7 +546,9 @@ async function boot() {
     opening(); clock.getDelta(); loop();
   } catch (e) { console.error(e); $('lT').textContent = T('error'); }
 }
-// a phone has no way to play, so it does not download the city unless asked to
-const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
+touch = new Touch({ G, pause, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
+// playing by touch is being tried out: on the public site a phone still gets a notice, and does not download the city unless asked to
+const noMouse = HANDY && location.hostname === 'waw-day.vercel.app';
+window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

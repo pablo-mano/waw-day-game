@@ -3,7 +3,7 @@ export const T = {
   story: ['Story', 'Fabuła'], cont: ['Continue', 'Kontynuuj'], options: ['Options', 'Opcje'], controls: ['Controls', 'Sterowanie'], credits: ['Credits', 'Twórcy'], back: ['Back', 'Wróć'], resume: ['Resume', 'Wróć do gry'], menu: ['Main menu', 'Menu główne'], paused: ['Paused', 'Pauza'],
   contD: ['Go on from your last objective.', 'Wróć do ostatniego zadania.'],
   skip: ['Skip', 'Pomiń'], loading: ['Building Warsaw', 'Budujemy Warszawę'], lang: ['Language', 'Język'], quality: ['Graphics', 'Grafika'], hours: ['Time of day', 'Pora dnia'], hoursGo: ['Passes', 'Płynie'], hoursDay: ['Day', 'Dzień'], hoursNight: ['Night', 'Noc'], low: ['Low', 'Niska'], mid: ['Medium', 'Średnia'], high: ['High', 'Wysoka'], sens: ['Mouse speed', 'Szybkość myszy'],
-  close: ['Close', 'Zamknij'], walk: ['Walk', 'Idź'], run: ['Run', 'Biegnij'], look: ['Look around', 'Rozejrzyj się'], use: ['Talk, read, use', 'Rozmawiaj, czytaj, użyj'], ride: ['Ride a scooter you stand next to, or leave it', 'Wsiądź na hulajnogę obok ciebie albo ją zostaw'], jump: ['Jump', 'Skok'], pause: ['Pause', 'Pauza'],
+  close: ['Close', 'Zamknij'], walk: ['Walk', 'Idź'], run: ['Run', 'Biegnij'], look: ['Look around', 'Rozejrzyj się'], use: ['Talk, read, use', 'Rozmawiaj, czytaj, użyj'], ride: ['Ride a scooter you stand next to, or leave it', 'Wsiądź na hulajnogę obok ciebie albo ją zostaw'], jump: ['Jump', 'Skok'], getOff: ['Get off', 'Zsiądź'], pause: ['Pause', 'Pauza'],
   hWalk: ['Walk with W A S D. The mouse looks around.', 'Chodzisz klawiszami W A S D. Myszą się rozglądasz.'], hRun: ['Hold Shift to run.', 'Przytrzymaj Shift, żeby biec.'], hScoot: ['Blue scooters stand all over the city and on your map. Walk up to one and press F. Press F again to leave it where you are.', 'Niebieskie hulajnogi stoją w całym mieście i widać je na mapie. Podejdź do jednej i naciśnij F. Naciśnij F jeszcze raz, żeby ją zostawić.'],
   hOff: ['You cannot catch a page from a scooter. Press F to get off.', 'Z hulajnogi nie złapiesz kartki. Naciśnij F, żeby zsiąść.'], hChase: ['The page flies off when you come close. Hold Shift and run after it.', 'Kartka odlatuje, gdy podejdziesz. Przytrzymaj Shift i biegnij za nią.'],
   phone: ['Phone', 'Telefon'], appMap: ['Maps', 'Mapy'], appRide: ['Böber', 'Böber'], appChat: ['Messages', 'Wiadomości'], cMap: ['Phone: map of the city', 'Telefon: mapa miasta'], cRide: ['Phone: order a Böber', 'Telefon: zamów Böbera'], cChat: ['Phone: messages with your missions', 'Telefon: wiadomości z misjami'],
@@ -127,7 +127,7 @@ export const SIDE = { // what the panel says, by how far the side quest is
   pour: { say: ['Paweł is making you a coffee', 'Paweł robi ci kawę'], more: ['Have a look around', 'Rozejrzyj się po biurze'] },
   carry: { say: ['Your coffee is on its way', 'Kawa już idzie'], more: ['Go to the table by the window', 'Podejdź do stolika przy oknie'] },
   ready: { say: ['Sit down at the table by the window', 'Usiądź przy stoliku przy oknie'], more: ['The coffee is on the table', 'Kawa stoi na stole'], key: ['Sit down for coffee', 'Usiądź na kawę'] },
-  sit: { say: ['Have a coffee with Paweł', 'Wypij kawę z Pawłem'], more: ['Press E for the next line', 'Naciśnij E, żeby słuchać dalej'] },
+  sit: { say: ['Have a coffee with Paweł', 'Wypij kawę z Pawłem'], more: ['Press E for the next line', 'Naciśnij E, żeby słuchać dalej'], tap: ['Tap for the next line', 'Dotknij ekranu, żeby słuchać dalej'] },
   done: { say: ['Enjoy the view', 'Naciesz się widokiem'], more: ['The lift takes you back down', 'Winda zwiezie cię na dół'], key: ['Talk to Paweł', 'Porozmawiaj z Pawłem'] },
 };
 
@@ -145,7 +145,7 @@ export const PAGES = [
 
 // say: the objective; more: the line under it; to: a place on the map; do: what the key does there
 export const STEPS = [ // a saved game keeps the number of its step, so add new ones at the end of the story
-  { id: 'letter', say: ['Read Grandpa’s letter', 'Przeczytaj list od dziadka'], more: ['Press E', 'Naciśnij E'], any: 'letter' },
+  { id: 'letter', say: ['Read Grandpa’s letter', 'Przeczytaj list od dziadka'], more: ['Press E', 'Naciśnij E'], tap: ['Tap the blue button', 'Dotknij niebieskiego przycisku'], any: 'letter' },
   { id: 'keys', say: ['Get the keys from Mrs Halina', 'Odbierz klucze od pani Haliny'], more: ['Her flower stall is near Nowy Świat', 'Jej stragan z kwiatami jest przy Nowym Świecie'], to: 'halina', r: 3.4, key: ['Talk to Mrs Halina', 'Porozmawiaj z panią Haliną'], does: 'halina' },
   { id: 'bar', say: ['Go to the milk bar', 'Idź do baru mlecznego'], more: ['Down the slope in Powiśle', 'W dół skarpy, na Powiśle'], to: 'bar', r: 3.2, key: ['Unlock the door', 'Otwórz drzwi'], does: 'enter' },
   { id: 'note', say: ['Read the note on the counter', 'Przeczytaj kartkę na ladzie'], room: 'note', r: 1.9, key: ['Read the note', 'Przeczytaj kartkę'], does: 'note' },
