@@ -8,7 +8,7 @@ import { BOARDS } from './text.js';
 
 // who lives in an enclosure: [animal, how many, more]. deep: how far it sinks in the water
 const HERDS = {
-  flamingo: [['flamingo', 18]], swan: [['swan', 4, { swim: .17 }]], duck: [['duck', 16, { swim: .07 }], ['duck', 5]], stork: [['stork', 4]], pelican: [['pelican', 6, { swim: .2 }], ['pelican', 3]],
+  flamingo: [['flamingo', 11, { swim: .32 }], ['flamingo', 9]], swan: [['swan', 4, { swim: .17 }]], duck: [['duck', 16, { swim: .07 }], ['duck', 5]], stork: [['stork', 4]], pelican: [['pelican', 6, { swim: .2 }], ['pelican', 3]],
   polarbear: [['polarbear', 2]], otter: [['otter', 3, { swim: .13 }]], seal: [['seal', 4, { swim: .24 }], ['seal', 2]], penguin: [['penguin', 14]],
   wolf: [['wolf', 4]], manedwolf: [['manedwolf', 2]], boar: [['boar', 5, { young: 2 }]], capybara: [['capybara', 6, { young: 2 }]], kangaroo: [['kangaroo', 8, { young: 2 }]], emu: [['emu', 4]], redpanda: [['redpanda', 2]], kea: [['parrot', 4]], lemur: [['lemur', 9, { young: 2 }]],
   chimp: [['chimp', 6, { young: 2 }]], gorilla: [['gorilla', 4, { young: 1 }]], elephant: [['elephant', 4, { young: 1 }]], rhino: [['rhino', 2]], ostrich: [['ostrich', 5]], tiger: [['tiger', 2]], snowleopard: [['snowleopard', 2]], cheetah: [['cheetah', 3]], lynx: [['lynx', 2]], jaguar: [['jaguar', 2]], tapir: [['tapir', 2]],
@@ -27,6 +27,8 @@ const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i
 const gap = (a, b, x, z) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const edge = (r, x, z) => r.reduce((d, p, i) => Math.min(d, gap(p, r[(i + 1) % r.length], x, z)), 1e9);
 const bounds = r => r.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+// a fence that ends at a house goes on a little way into its wall, so that nobody slips through
+const longer = l => { const e = (a, b) => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / L * .5, a[1] + (a[1] - b[1]) / L * .5]; }, n = l.length - 1; return Math.hypot(l[0][0] - l[n][0], l[0][1] - l[n][1]) < .1 ? l : [e(l[0], l[1]), ...l.slice(1, n), e(l[n], l[n - 1])]; };
 const middle = r => { const b = bounds(r); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
 
 export class Zoo {
@@ -51,7 +53,7 @@ export class Zoo {
     this.ponds = top.filter(a => a.k === 9 && this.has(...middle(pairs(a.p[0].map(v => v / 10))))).map(a => a.p.map(r => pairs(r.map(v => v / 10)))); this.ponds.push(...this.moat.map(m => [m]));
     w.areas = [{ k: 0, p: [flat(this.zone)] }, ...low, ...this.pens.map(p => ({ k: SAND[p.name] ?? 1, p: [flat(p.r)] })), ...top, ...this.moat.map(m => ({ k: 9, p: [flat(m)] }))];
     // paths inside the enclosures are for the keepers
-    for (const o of w.roads) { const n = Math.floor(o.p.length / 4) * 2, x = o.p[n] / 10, z = o.p[n + 1] / 10; if (o.c >= 7 && o.c < 16 && this.has(x, z) && this.pens.some(p => inside(p.r, x, z))) o.x = 1; }
+    for (const o of w.roads) { const n = Math.floor(o.p.length / 4) * 2, x = o.p[n] / 10, z = o.p[n + 1] / 10; if (o.c >= 7 && o.c < 16 && this.has(x, z) && this.pens.some(p => [[x, z], ...pairs(o.p.map(v => v / 10))].some(q => inside(p.r, ...q) && edge(p.r, ...q) > .5))) o.x = 1; }
     // trees grow in the enclosures, but not in ponds, in houses, or right at the fence
     this.trees = []; const t = w.pts.tree, keep = []; for (let i = 0; i < t.length; i += 2) {
       const x = t[i] / 10, z = t[i + 1] / 10, b = this.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) { const p = this.pens.find(q => x > q.box[0] && x < q.box[2] && z > q.box[1] && z < q.box[3] && inside(q.r, x, z)); if (this.wet(x, z, .5) || this.gates.some(g => Math.hypot(g[0] - x, g[1] - z) < 9) || p && (edge(p.r, x, z) < 1.6 || Math.abs(area(p.r)) < 500 || rnd(x + z) > .55)) continue; if (p) this.trees.push([x, z]); }
@@ -62,7 +64,7 @@ export class Zoo {
   block() { // fences stop people like thin walls
     const add = (a, b, h) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05) return; const ux = (b[0] - a[0]) / L * .1, uz = (b[1] - a[1]) / L * .1; this.w.buildings.push({ r: [[a[0] - ux - uz, a[1] - uz + ux], [b[0] + ux - uz, b[1] + uz + ux], [b[0] + ux + uz, b[1] + uz - ux], [a[0] - ux + uz, a[1] - uz - ux]].flat().map(v => Math.round(v * 10)), h: h + Math.abs(this.w.land(...a) - this.w.land(...b)), y: Math.min(this.w.land(...a), this.w.land(...b)), g: -1, hide: -1 }); };
     const cut = (l, h) => { for (let i = 0; i + 1 < l.length; i++) { const L = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]), n = Math.max(1, Math.ceil(L / 25)), P = k => [l[i][0] + (l[i + 1][0] - l[i][0]) * k / n, l[i][1] + (l[i + 1][1] - l[i][1]) * k / n]; for (let k = 0; k < n; k++) add(P(k), P(k + 1), h); } };
-    for (const p of this.pens) for (const l of p.lines) cut(l, HIGH[p.kind]); for (const l of this.fences) cut(l, HIGH.fence);
+    for (const p of this.pens) for (const l of p.lines) cut(longer(l), HIGH[p.kind]); for (const l of this.fences) cut(l, HIGH.fence);
     const g = this.entry(); for (const s of [-1, 1]) { const x = g.x + g.ux * s * 3.6, z = g.z + g.uz * s * 3.6; add([x - g.ux * .7, z - g.uz * .7], [x + g.ux * .7, z + g.uz * .7], 4); }
   }
   // the main gate on Ratuszowa: where it is and which way it faces
@@ -145,9 +147,9 @@ export class Zoo {
     if (ROCKS.includes(p.name)) for (const [x, z] of pick(Math.min(7, 2 + Math.floor(S / 350)), 3, false, 2.2)) { const s = .7 + rnd(x) * 1.1; things.push([x, z, s]); const k = this.kit(x, z), c = k.local(x, z); for (let i = 0; i < 4; i++) { const t = rnd(x + i), q = s * (.45 + t * .5); k.ball('stone', ['#8f8878', '#a0978a', '#7d776b'][i % 3], c[0] + (rnd(z + i) - .5) * s, w.land(x, z) + q * .15, c[1] + (t - .5) * s, q, q * (.5 + t * .4), q * .9, 7); } }
     if (FRAMES.includes(p.name)) for (const [x, z] of pick(2, 5, false, 2.4)) { things.push([x, z, 1.9]); const k = this.kit(x, z), c = k.local(x, z), y = w.land(x, z), P = (a, h, d) => [c[0] + a, y + h, c[1] + d], W = '#7a6042'; for (const [a, d, h] of [[-1.6, -1.2, 4], [1.6, -1.2, 3.2], [1.6, 1.2, 4.4], [-1.6, 1.2, 2.8]]) k.bar('plaster', W, P(a, -.3, d), P(a, h, d), .12, .09); k.box('plaster', '#8a6f4e', c[0], y + 2.3, c[1], 3.4, .12, 2.6); for (const [q, r] of [[P(-1.6, 3.6, -1.2), P(1.6, 3, -1.2)], [P(1.6, 3.9, 1.2), P(-1.6, 2.7, 1.2)], [P(-1.6, .1, -2.9), P(-.6, 2.3, -1.2)], [P(1.6, 4.1, 1.2), P(3.4, .1, 2.2)]]) k.bar('plaster', W, q, r, .08); }
     if (FEEDERS.includes(p.name)) for (const [x, z] of pick(1, 8, false, 2.6)) { things.push([x, z, 1.1]); const k = this.kit(x, z), c = k.local(x, z), y = w.land(x, z), h = p.name === 'giraffe' ? 3.4 : 1; for (const [a, d] of [[-.9, -.5], [.9, -.5], [.9, .5], [-.9, .5]]) k.box('plaster', '#6d5539', c[0] + a, y - .2, c[1] + d, .12, h + 1.5, .12); k.box('plaster', '#7d6344', c[0], y + h - .45, c[1], 2, .5, 1.1); k.ball('plaster', '#b79b55', c[0], y + h + .1, c[1], .95, .4, .5, 8); k.hip('tile', '#6b4a38', [[-1.3, -.9], [1.3, -.9], [1.3, .9], [-1.3, .9]].map(([a, d]) => [c[0] + a, c[1] + d]), y + h + 1.2, y + h + 1.8, .3); }
-    // half of the spots are near the board, so that there is something to see from the path
-    const v = this.board(p.name, p.r, ...middle(p.r)), near = v ? [v.x - 17, v.z - 17, v.x + 17, v.z + 17] : b, some = (n, seed, wet) => [...pick(n, seed, wet, undefined, near), ...pick(n, seed + 7, wet)];
-    const pen = { spots: some(24, 11, false), wet: some(20, 23, true), free, y: (x, z) => w.land(x, z) }; HERDS[p.name].forEach(([kind, n, more = {}], i) => this.herds.push(new Herd(kind, n, pen, { ...more, seed: i + p.r.length })));
+    // two thirds of the spots are near the board, so that there is something to see from the path
+    const v = this.board(p.name, p.r, ...middle(p.r)), near = v ? [v.x - 17, v.z - 17, v.x + 17, v.z + 17] : b, some = (n, far, seed, wet) => [...pick(n, seed, wet, undefined, near), ...pick(far, seed + 7, wet)];
+    const pen = { spots: some(30, 14, 11, false), wet: some(26, 12, 23, true), free, y: (x, z) => w.land(x, z) }; HERDS[p.name].forEach(([kind, n, more = {}], i) => this.herds.push(new Herd(kind, n, pen, { ...more, seed: i + p.r.length })));
   }
   // where a board stands: outside the fence, as close as possible to a path, but not on it
   board(name, r, x, z) {
@@ -169,7 +171,7 @@ export class Zoo {
   // the board within reach
   near(p) { if (!this.group.visible) return null; let b = null, d = 2.6; for (const q of this.boards) { const e = Math.hypot(q.x + q.nx * .8 - p.x, q.z + q.nz * .8 - p.z); if (e < d) { d = e; b = q; } } return b && BOARDS[b.name]; }
   tick(t, x, z, range) {
-    const b = this.box, d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); this.group.visible = d < 900; clock.value = t; const dt = Math.max(0, Math.min(.06, t - (this.t ?? t))); this.t = t; if (d > FAR) { if (this.on) for (const h of this.herds) h.mesh.visible = false; this.on = false; return; }
+    const b = this.box, d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); this.group.visible = d < 700; clock.value = t; const dt = Math.max(0, Math.min(.06, t - (this.t ?? t))); this.t = t; if (d > FAR) { if (this.on) for (const h of this.herds) h.mesh.visible = false; this.on = false; return; }
     this.on = true; for (const h of this.herds) h.tick(dt, x, z, range < 600 ? 110 : FAR);
   }
 }

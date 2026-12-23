@@ -70,7 +70,7 @@ function posed(m, frag) {
     s.uniforms.time = clock; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${POSE}${frag ? 'attribute vec3 aD;attribute vec2 aU;varying vec3 vD;varying vec3 vP;varying vec2 vU;' : ''}`);
     if (!frag) { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);pose(transformed,nn);'); return; }
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pp=position,objectNormal=normal;pose(pp,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=pp;vD=aD;vP=position;vU=aU;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vD;varying vec3 vP;varying vec2 vU;${CELLS}`).replace('#include <color_fragment>', `#include <color_fragment>\n{ ${SKIN[frag]} diffuseColor.rgb=mix(diffuseColor.rgb,vD,k*vU.y); diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.72)*(.62+.3*n3(vP*vec3(26.,26.,9.))); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vD;varying vec3 vP;varying vec2 vU;${CELLS}`).replace('#include <color_fragment>', `#include <color_fragment>\n{ ${SKIN[frag]} diffuseColor.rgb=mix(diffuseColor.rgb,vD,k*vU.y); diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.72)*(.62+.3*n3(vP*vec3(26.,26.,9.))); diffuseColor.rgb*=1.-.42*smoothstep(.3,.65,diffuseColor.g); }`);
   };
   m.customProgramCacheKey = () => 'animal' + (frag || 'Shadow'); return m;
 }
