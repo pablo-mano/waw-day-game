@@ -33,6 +33,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
 - `public/landmarks/polin.js`, `krasinski.js`: the POLIN Museum with the Monument to the Ghetto Heroes, and Krasiński Palace
 - `public/zoo`: the Warsaw Zoo. `index.js` builds the grounds from `data/zoo.json` (fences, ponds, houses, boards) and says who lives where (`HERDS`), `animals.js` has the animals, `shape.js` the way they are modelled, posed and coloured, `herd.js` what they do all day, `text.js` the boards in both languages
+- `public/landmarks/ujazdow.js`: Ujazdów Castle with its four towers and the terrace over the escarpment, which one can walk on, and the Laboratory next to it
 - `public/challenges`: the challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu

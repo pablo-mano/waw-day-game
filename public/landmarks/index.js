@@ -15,6 +15,7 @@ import { syrena, syrenaBlocks } from './syrena.js';
 import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
+import { ujazdow, ujazdowBlocks } from './ujazdow.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { prepareLibrary, library } from './buw.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
@@ -40,6 +41,7 @@ const REPLACED = {
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
+  ujazdow: [1074.7, 2001, 8.8, 45], ujazdowLab: [1066.9, 2067.3, 9, 5],
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
 
@@ -69,6 +71,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...syrenaBlocks(world));
   world.buildings.push(...sejmBlocks(world));
   world.buildings.push(...artsBlocks(world));
+  world.buildings.push(...ujazdowBlocks(world));
   world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
 }
 // true if nothing stands between the middle of the house and the middle of the square
@@ -92,6 +95,7 @@ export function buildLandmarks(world) {
     polin, getto, krasinski,
     muzeum, palma,
     campus,
+    ujazdow,
     zacheta, filharmonia,
     centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
     if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
