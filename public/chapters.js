@@ -130,4 +130,4 @@ export class Later {
     } else if (id === 'explore') { this.clock.bob.rotation.z = Math.sin(G.time * 5) * .5; this.clock.hands.set(this.g.hour() / 24 * 13 * 2); }
   }
 }
-const FE = ['Grandpa Felek', 'Dziadek Felek'], MA = ['Grandma Marysia', 'Babcia Marysia'];
+const FE = ['Grandpa Felix', 'Dziadek Felek'], MA = ['Grandma Maria', 'Babcia Marysia'];
