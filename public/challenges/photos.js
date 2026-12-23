@@ -17,14 +17,16 @@ export class Photos extends Challenge {
   quest() { const s = this.helped ? SIGHTS[this.i] : null, n = `${this.i + 1} / ${SIGHTS.length}`; return { say: [0, 1].map(l => `${n}: ${X.riddles[this.i][l]}`), more: this.helped ? X.sights[this.i] : X.keys, at: s && V(s[0], 0, s[1]) }; }
   dots() { return this.helped ? [this.sight] : []; }
   can() { return this.up ? { label: X.shoot, run: () => { this.snap = true; } } : null; }
-  lens(on) { const { G, cam } = this.g; if (!on && !this.up) return; this.up = G.lens = on; this.fit(); document.getElementById('lens').classList.toggle('on', on); cam.fov = on ? WIDE : 58; cam.updateProjectionMatrix(); this.seen = -1; }
+  lens(on) { const { G, cam } = this.g; if (!on && !this.up) return; this.up = G.lens = on; this.view = WIDE; document.getElementById('lens').classList.toggle('on', on); if (on) this.fit(); else { cam.fov = 58; cam.updateProjectionMatrix(); } this.seen = -1; }
   key(code) {
     if (code === 'KeyC') { if (!this.up && this.g.G.ride) this.g.hint(X.off, 4000); else this.lens(!this.up); return true; }
     if (code === 'KeyF' && this.up) return true; // no riding off with the camera at the eye
     if (code === 'KeyH' && !this.helped) { this.helped = true; this.g.objective(); return true; } return false;
   }
-  fit() { const a = this.g.cam.aspect; HIGH = Math.min(.67, a * .96 / SHAPE); TOP = a < 1 ? .3 : .09; const e = document.querySelector('#lens i'); e.style.top = TOP * 100 + '%'; e.style.height = HIGH * 100 + '%'; }
-  zoom(d) { const c = this.g.cam; if (this.up) { c.fov = Math.max(TELE, Math.min(WIDE, c.fov * Math.exp(d * .0012))); c.updateProjectionMatrix(); } }
+  fit() { // a smaller viewfinder sees as much of the city as a big one, so the whole picture has to be wider
+    const c = this.g.cam, a = c.aspect, R = Math.PI / 360; HIGH = Math.min(.67, a * .96 / SHAPE); TOP = a < 1 ? .3 : .09; const e = document.querySelector('#lens i'); e.style.top = TOP * 100 + '%'; e.style.height = HIGH * 100 + '%'; c.fov = Math.atan(Math.tan(this.view * R) * .67 / HIGH) / R; c.updateProjectionMatrix();
+  }
+  zoom(d) { if (this.up) { this.view = Math.max(TELE, Math.min(WIDE, this.view * Math.exp(d * .0012))); this.fit(); } }
 
   // how good the picture is: { stars, why }. why says what is wrong with it
   judge() {

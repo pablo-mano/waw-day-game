@@ -8,6 +8,21 @@ import { people, shining, beam, LAMPS } from './light.js';
 const tl = new THREE.TextureLoader();
 export const texture = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
+// The files list every corner of every triangle, and jump between the materials up to 14 times. Here each corner is kept once and each
+// material is drawn in one go, which spares a headset and a phone most of the work.
+function pack(from, count) {
+  const at = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].map(k => [k, from.attributes[k]]), n = from.attributes.position.count, raw = at.map(([, a]) => a.array.BYTES_PER_ELEMENT === 4 ? new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length) : a.array);
+  const first = [], same = new Uint32Array(n), size = 1 << 17, slot = new Int32Array(size).fill(-1), next = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    let h = 0; at.forEach(([, a], q) => { for (let k = 0, s = a.itemSize; k < s; k++) h = Math.imul(h ^ raw[q][i * s + k], 0x9e3779b1) ^ (h >>> 15); }); h &= size - 1;
+    let j = slot[h]; for (; j >= 0; j = next[j]) if (at.every(([, a], q) => { for (let k = 0, s = a.itemSize; k < s; k++) if (raw[q][i * s + k] !== raw[q][first[j] * s + k]) return false; return true; })) break;
+    if (j < 0) { j = first.length; first.push(i); next[j] = slot[h]; slot[h] = j; } same[i] = j;
+  }
+  const g = new THREE.BufferGeometry(), ix = []; for (const [k, a] of at) { const s = a.itemSize, out = new a.array.constructor(first.length * s); first.forEach((i, j) => { for (let q = 0; q < s; q++) out[j * s + q] = a.array[i * s + q]; }); g.setAttribute(k, new THREE.BufferAttribute(out, s, a.normalized)); }
+  for (let m = 0; m < count; m++) { const start = ix.length; for (const r of from.groups) if (r.materialIndex === m) for (let i = r.start; i < r.start + r.count; i++) ix.push(same[i]); if (ix.length > start) g.addGroup(start, ix.length - start, m); }
+  g.setIndex(ix); return g;
+}
+
 export async function loadPerson(id) {
   const man = new THREE.LoadingManager(); man.setURLModifier(u => /\.(tga|png|jpg|bmp)$/i.test(u) ? 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' : u);
   const f = await new FBXLoader(man).loadAsync(`./models/${id}.fbx`);
@@ -19,7 +34,11 @@ export async function loadPerson(id) {
     o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material); o.castShadow = true; o.frustumCulled = false;
     if (!o.isSkinnedMesh) drop.push(o);
   });
-  drop.forEach(o => o.removeFromParent());
+  drop.forEach(o => o.removeFromParent()); f.updateMatrixWorld(true);
+  f.traverse(o => { // whoever is out of sight is not drawn: a ball round the whole person, wide enough for every pose
+    if (!o.isSkinnedMesh) return; if (Array.isArray(o.material) && !o.geometry.index) o.geometry = pack(o.geometry, o.material.length);
+    o.computeBoundingSphere(); o.boundingSphere.radius *= 1.7; o.frustumCulled = true;
+  });
   return f;
 }
 
