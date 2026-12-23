@@ -1,6 +1,7 @@
 // Building blocks for the hand-made landmarks: walls with real window openings, cornices, columns, roofs.
 // A Kit works in its own frame (u, y, v), where y = 0 is the ground, and becomes one mesh for each material.
 import * as THREE from '../lib/three.module.min.js';
+import { NIGHT } from '../light.js';
 
 export const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const NOISE = `
@@ -35,9 +36,9 @@ function tiled() { // clay roof tiles
 function mirror() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .1 });
   m.onBeforeCompile = s => {
-    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    s.uniforms.night = NIGHT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec3 V=normalize(vViewPosition), W=inverseTransformDirection(reflect(-V,normal),viewMatrix); float f=.16+.84*pow(1.-clamp(dot(normal,V),0.,1.),4.), y=W.y;
-        vec3 sky=mix(vec3(.80,.66,.48),vec3(.36,.52,.70),smoothstep(0.,.42,y)); sky=mix(vec3(.20,.17,.14),sky,smoothstep(-.06,.05,y)); totalEmissiveRadiance+=sky*f*(.55+1.1*diffuseColor.b); }`);
+        vec3 sky=mix(vec3(.80,.66,.48),vec3(.36,.52,.70),smoothstep(0.,.42,y)); sky=mix(vec3(.20,.17,.14),sky,smoothstep(-.06,.05,y)); totalEmissiveRadiance+=sky*f*(.55+1.1*diffuseColor.b)*(1.-.94*night)+vec3(1.,.66,.32)*night*.5*step(.08,diffuseColor.r); }`);
   };
   m.customProgramCacheKey = () => 'landmarkGlass'; return m;
 }

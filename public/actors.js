@@ -256,12 +256,12 @@ export class Traffic {
 export class Crowd {
   constructor(w, scene, src, n = 14) { this.w = w; this.p = Array.from({ length: n }, (_, i) => { const q = new Person(src[i % src.length]); q.root.visible = false; q.root.scale.setScalar(.95 + Math.random() * .08); scene.add(q.root); q.max = 1.1 + Math.random() * .5; q.off = (Math.random() - .5) * .7; return q; }); }
   tick(dt, p, solid = [], coming = () => false) {
-    const w = this.w, S = w.streets, N = S.pave;
+    const w = this.w, S = w.streets, N = S.pave, R = this.reach || 95; // how far from p they walk
     for (const q of this.p) {
       const r = q.root.position, d = q.n === undefined ? 1e9 : Math.hypot(r.x - p.x, r.z - p.z);
-      if (d > 95) {
-        q.root.visible = false; const a = Math.random() * 6.283, m = (this.warm ? 45 : 8) + Math.random() * 45, n = w.node(p.x + Math.sin(a) * m, p.z + Math.cos(a) * m, N); if (n < 0 || S.onRoad(N.nx[n], N.nz[n], .55)) continue;
-        if (Math.hypot(N.nx[n] - p.x, N.nz[n] - p.z) > 92) continue; q.n = n; q.from = -1; q.stuck = 0; q.cross = q.asks = false; r.set(N.nx[n] + q.off, 0, N.nz[n] + q.off); this.next(q); continue;
+      if (d > R) {
+        q.root.visible = false; const a = Math.random() * 6.283, m = (this.warm ? R * .47 : 8) + Math.random() * R * .47, n = w.node(p.x + Math.sin(a) * m, p.z + Math.cos(a) * m, N); if (n < 0 || S.onRoad(N.nx[n], N.nz[n], .55)) continue;
+        if (Math.hypot(N.nx[n] - p.x, N.nz[n] - p.z) > R - 3) continue; q.n = n; q.from = -1; q.stuck = 0; q.cross = q.asks = false; r.set(N.nx[n] + q.off, 0, N.nz[n] + q.off); this.next(q); continue;
       }
       const tx = N.nx[q.to] + q.off, tz = N.nz[q.to] + q.off, dx = tx - r.x, dz = tz - r.z, l = Math.hypot(dx, dz), near = Math.hypot(p.x - r.x, p.z - r.z) < .9;
       if (l < .4) { q.from = q.n; q.n = q.to; this.next(q); continue; }

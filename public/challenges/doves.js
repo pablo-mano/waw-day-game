@@ -6,7 +6,7 @@ import { DOVES as X } from './text.js';
 const N = 14, R = 8, MAY = 2, ARIA = 30, LIMIT = 180; // pigeons, metres, pigeons she puts up with, seconds of singing, seconds until she goes home
 const TUNE = [392, 523, 659, 587, 523, 659, 784, 698, 659, 587, 523, 494, 587, 523];
 
-function dove(fly) { const k = new Kit().ball(.085, .08, .15, '#7d8590', 0, .13, 0, -.2).ball(.05, .05, .055, '#4f6a63', 0, .235, .1).ball(.035, .035, .04, '#5d6671', 0, .275, .125).box(.012, .012, .035, '#d9a441', 0, .27, .175).box(.07, .015, .14, '#5a616b', 0, .1, -.19, .15); for (const s of [-1, 1]) { if (fly) k.box(.3, .012, .13, '#9aa2ad', s * .2, .17, 0, 0, 0, s * .25).box(.1, .013, .11, '#4a5058', s * .37, .215, -.01, 0, 0, s * .25); else k.ball(.02, .055, .13, '#969eaa', s * .08, .14, -.03, -.2); k.box(.01, .07, .01, '#c9635a', s * .03, .035, .01); } return k.geometry(); }
+export function dove(fly) { const k = new Kit().ball(.085, .08, .15, '#7d8590', 0, .13, 0, -.2).ball(.05, .05, .055, '#4f6a63', 0, .235, .1).ball(.035, .035, .04, '#5d6671', 0, .275, .125).box(.012, .012, .035, '#d9a441', 0, .27, .175).box(.07, .015, .14, '#5a616b', 0, .1, -.19, .15); for (const s of [-1, 1]) { if (fly) k.box(.3, .012, .13, '#9aa2ad', s * .2, .17, 0, 0, 0, s * .25).box(.1, .013, .11, '#4a5058', s * .37, .215, -.01, 0, 0, s * .25); else k.ball(.02, .055, .13, '#969eaa', s * .08, .14, -.03, -.2); k.box(.01, .07, .01, '#c9635a', s * .03, .035, .01); } return k.geometry(); }
 
 export class Doves extends Challenge {
   constructor(g) {
