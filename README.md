@@ -27,6 +27,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/metro`: the stations under the ground. `plans.js` has their plans in metres (rooms, stairs, platforms, taken from OpenStreetMap by hand), `station.js` turns a plan into meshes and says where one can walk, `trains.js` runs the trains, `index.js` ties them to the game. A platform with `side` has one track, and faces another one across the rails (Centrum). u must run towards Kabaty on M1 and towards Bródno on M2. To add a station, write its plan; without one it stays a kiosk with a menu
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
+- `public/landmarks/polin.js`, `krasinski.js`: the POLIN Museum with the Monument to the Ghetto Heroes, and Krasiński Palace
 - `public/challenges`: the challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu

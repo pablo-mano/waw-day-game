@@ -1,5 +1,7 @@
 // Hand-made landmarks. They replace the plain blocks from the map data, which stay in place, unseen, for collisions and the minimap.
 import { centralna, palace, tarasy, varso, lim, zlota } from './centre.js';
+import { polin, getto, polinBlocks } from './polin.js';
+import { krasinski, PILLARS } from './krasinski.js';
 import { lixa } from './wola.js';
 import { unit, mennica } from './rondo.js';
 import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
@@ -22,6 +24,7 @@ const near = (o, x, z, r) => { const [a, b] = mid(o); return Math.hypot(a - x, b
 // map blocks that a landmark replaces: name: [one of its blocks as x, z, height; how far the others can be; which of them].
 // The blocks of one building share a number in the data. It changes when the data is rebuilt, so it is looked up here by place.
 const REPLACED = {
+  polin: [-1491, -1320, 14.2, 5], getto: [-1417.5, -1365, 17.5, 5], krasinski: [-759.6, -1308.4, 15, 60],
   centralna: [-808, 967, 15, 90], palace: [-601, 638, 139, 170], varso: [-1008, 966, 205, 60, o => o.h > 13], lim: [-694, 1091, 140, 90], zlota: [-868, 705, 180, 40], castle: [-22.8, -1140.6, 12, 110], tarasy: [-770, 814, 105, 130], lixa: [-2637, 824, 20.8, 10],
   unit: [-1988, 814, 202, 60], mennica: [-1498, 514, 140, 12],
   anna: [-41.5, -968.5, 10.9, 20], belfry: [-75.8, -998.6, 25, 4], katedra: [-93.8, -1266.2, 24, 32], krzyz: [121.8, -137.6, 10.9, 10], staszic: [230.2, -12.3, 14.2, 10], barbakan: [-328.5, -1460.6, 10, 20],
@@ -45,6 +48,7 @@ export function prepareLandmarks(world) {
     let one = null, bd = 6; for (const o of world.buildings) if (Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; one = o; } } if (!one) { console.warn('landmark not in the map data:', name); continue; }
     for (const o of world.buildings) if (o.g === one.g && near(o, x, z, r) && (!ok || ok(o))) o.hide = name;
   }
+  polinBlocks(world); world.buildings.push(...PILLARS.map(p => solid(world, p, .42, 5)));
   // four café gardens and a kiosk stand in the market square as if they were houses
   const cafe = o => near(o, ...MARKET, 34) && !o.hide; world.cafes = world.buildings.filter(cafe); world.buildings = world.buildings.filter(o => !cafe(o));
   // the houses whose front is on the square
@@ -72,6 +76,7 @@ export function buildLandmarks(world) {
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
+    polin, getto, krasinski,
     muzeum, palma,
     centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
     if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
