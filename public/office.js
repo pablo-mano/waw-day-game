@@ -22,7 +22,7 @@ function makePawel(src, topSrc, frame) {
   q.root.updateMatrixWorld(true);
   // a copy of a model's triangles for which keep(part, u, v, height) holds, reshaped. Coordinates are the model's own centimetres: x to the side, z up, -y to the front
   const pick = (mesh, part, keep) => {
-    const from = mesh.geometry, mats = [mesh.material].flat(), at = from.attributes, ids = []; for (const r of from.groups) if (mats[r.materialIndex].userData.part === part) for (let i = r.start; i < r.start + r.count; i += 3) { const mean = (a, k) => (a.getComponent(i, k) + a.getComponent(i + 1, k) + a.getComponent(i + 2, k)) / 3; if (keep(mean(at.uv, 0) * 1024, (1 - mean(at.uv, 1)) * 1024, mean(at.position, 2))) ids.push(i, i + 1, i + 2); }
+    const from = mesh.geometry, mats = [mesh.material].flat(), at = from.attributes, no = i => from.index ? from.index.getX(i) : i, ids = []; for (const r of from.groups) if (mats[r.materialIndex].userData.part === part) for (let i = r.start; i < r.start + r.count; i += 3) { const [A, B, C] = [no(i), no(i + 1), no(i + 2)], mean = (a, k) => (a.getComponent(A, k) + a.getComponent(B, k) + a.getComponent(C, k)) / 3; if (keep(mean(at.uv, 0) * 1024, (1 - mean(at.uv, 1)) * 1024, mean(at.position, 2))) ids.push(A, B, C); }
     const geo = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(at)) { const n = a.itemSize, out = new a.array.constructor(ids.length * n); ids.forEach((id, i) => { for (let k = 0; k < n; k++) out[i * n + k] = a.array[id * n + k]; }); geo.setAttribute(name, new THREE.BufferAttribute(out, n, a.normalized)); }
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
