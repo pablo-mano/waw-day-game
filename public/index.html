@@ -131,8 +131,8 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 <section id="load" class="lay on"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div id="track"><div id="bar"></div></div><div id="lT" data-t="loading"></div><button id="lB" class="go" data-t="anyway" hidden></button></section>
 <script type="module" src="./game.js"></script>
 <script>
-// Vercel Web Analytics. Only on vercel.app: add your own domain here if the game gets one.
-if (/(^|\.)vercel\.app$/.test(location.hostname)) {
+// Vercel Web Analytics on production hosts only (not localhost).
+if (/(^|\.)(vercel\.app|day-in-warsaw\.app)$/.test(location.hostname)) {
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   document.head.append(Object.assign(document.createElement('script'), { defer: true, src: '/_vercel/insights/script.js' }));
 }
