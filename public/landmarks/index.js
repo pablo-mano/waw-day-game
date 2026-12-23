@@ -5,7 +5,7 @@ import { unit, mennica } from './rondo.js';
 import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
 import { teatr, grob, prezydencki, bristol, brama, ostrogski, mirowska, squareBlocks } from './squares.js';
 import { narodowy, kopernikC, spire } from './modern.js';
-import { zacheta, filharmonia } from './arts.js';
+import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
@@ -42,7 +42,7 @@ export function prepareLandmarks(world) {
   const cafe = o => near(o, ...MARKET, 34) && !o.hide; world.cafes = world.buildings.filter(cafe); world.buildings = world.buildings.filter(o => !cafe(o));
   // the houses whose front is on the square
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
-  world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
+  world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world), ...artsBlocks(world));
 }
 // true if nothing stands between the middle of the house and the middle of the square
 function faces(o, all) {
