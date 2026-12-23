@@ -38,7 +38,7 @@ export class Phone {
   far(p) { const m = this.me(); return Math.hypot(p.x - m.x, p.z - m.z) * 1.35; } // about how far by street
   km(d) { return d > 950 ? (d / 1000).toFixed(1).replace('.', this.g.lang ? ',' : '.') + ' km' : Math.max(10, Math.round(d / 10) * 10) + ' m'; }
   price(m) { const v = (8 + m * .0032).toFixed(2); return (this.g.lang ? v.replace('.', ',') : v) + ' zł'; }
-  grounded() { const { G, chal, under, T } = this.g; return G.in || G.up || under.w ? T('rideOut') : chal.solo ? T('busy') : ''; } // why no car can come now
+  grounded() { const { G, chal, under, T } = this.g; return G.boat ? T('rideBoat') : G.in || G.up || under.w ? T('rideOut') : chal.solo ? T('busy') : ''; } // why no car can come now
 
   // ---------- missions ----------
   get current() { const { G, chal } = this.g; return G.up || G.side ? 'side' : (chal?.on || chal?.going)?.id || 'story'; } // the thread of the mission the player is on

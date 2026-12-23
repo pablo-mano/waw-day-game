@@ -18,6 +18,7 @@ export class Sounds {
     this.cars = Array.from({ length: CARS }, () => ({ tyre: this.rush('bandpass', 700, .6), motor: this.hum('sawtooth', 50, 190), f: null, v: 0 }));
     this.tram = { roll: this.rush('lowpass', 260, .8), motor: this.hum('triangle', 160, 900) };
     this.kick = { motor: this.hum('triangle', 180, 1500), roll: this.rush('bandpass', 1100, .7) };
+    this.boat = { motor: this.hum('sawtooth', 62, 420), water: this.rush('bandpass', 620, .5) };
     this.cabin = { motor: this.hum('sawtooth', 48, 170), roll: this.rush('lowpass', 330, .5) };
     this.train = { roll: this.rush('lowpass', 420, .7), motor: this.hum('triangle', 120, 1400) };
     this.fridge = this.hum('triangle', 100, 400);
@@ -65,7 +66,7 @@ export class Sounds {
 
   // ---------- every frame ----------
   // s.place: 'city', 'bar', 'office', 'metro' or '' for silence; s.x, s.y, s.z, s.yaw: the ear; s.high: metres above the street
-  // s.kick: speed on the scooter; s.car: speed in the ordered car; s.talk: somebody is speaking; s.old: metres to the Old Town's bell, s.bell: where it is
+  // s.kick: speed on the scooter; s.car: speed in the ordered car; s.boat: the boat's speed through the water and whether its motor pulls, else null; s.talk: somebody is speaking; s.old: metres to the Old Town's bell, s.bell: where it is
   tick(dt, s) {
     if (!this.c) { if (!this.o.c) return; this.build(); } if ((this.at += dt) < .05) return; dt = this.at; this.at = 0;
     const c = this.c, on = this.o.on && s.place && !document.hidden; this.out.gain.setTargetAtTime(on ? LOUD * (s.talk ? .55 : 1) : 0, c.currentTime, on ? .25 : .06); if (!on) return;
@@ -99,6 +100,7 @@ export class Sounds {
   }
   vehicles(s) {
     const k = s.kick, e = s.car; this.set(this.kick.motor, k === null ? 0 : .012 + .035 * cap(k / 8), 150 + (k || 0) * 46); this.set(this.kick.roll, k === null ? 0 : .06 * cap(k / 8) ** 1.5, 700 + (k || 0) * 90);
+    const b = s.boat; this.set(this.boat.motor, b ? .012 + .05 * b.gas : 0, 46 + (b ? b.gas * 38 + b.v * 5 : 0)); this.set(this.boat.water, b ? .02 + .12 * cap(b.v / 6) : 0, 420 + (b ? b.v * 60 : 0));
     this.set(this.cabin.motor, e === null ? 0 : .035 + .03 * cap(e / 12), 38 + ((e || 0) % 6) * 6 + (e || 0) * 1.6); this.set(this.cabin.roll, e === null ? 0 : .15 * cap(e / 14), 200 + (e || 0) * 14);
   }
   station(b) { // b.v: speed of the closest train, b.d: metres to it, b.open: its doors; b.stairs: metres to an escalator that runs

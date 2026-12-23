@@ -3,7 +3,7 @@ import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
-import { merge, mergeChallenges } from '../public/save.js';
+import { Saves, merge, mergeChallenges } from '../public/save.js';
 
 const url = process.env.TEST_DATABASE_URL; if (!url) throw new Error('Set TEST_DATABASE_URL to an empty test database');
 Object.assign(process.env, { DATABASE_URL: url, GOOGLE_CLIENT_ID: 'game.apps.googleusercontent.com', VERCEL_ENV: 'production' });
@@ -32,7 +32,7 @@ test('false confirmations are refused', async () => {
   for (const b of ['{', 'null', {}, { credential: 5 }]) assert.equal((await call(session.POST, 'POST', b)).status, 400); assert.equal((await call(session.POST, 'POST', { credential: await credential('1') }, { origin: 'https://evil.test' })).status, 403);
 });
 test('a save comes back as it was, on another device too', async () => {
-  const a = await login('1'), save = { ...game('pages', { pages: [0, 2], scoot: { 12: [1.5, -2, .3, 30.1] }, at: [10.25, -3, 31, 1.2], soup: 1 }), coffee: 1, ch: { duck: { stars: 3, done: true, rich: true }, race: { stars: 1, done: true, time: 88 } } };
+  const a = await login('1'), save = { ...game('pages', { pages: [0, 2], scoot: { 12: [1.5, -2, .3, 30.1] }, at: [10.25, -3, 31, 1.2], soup: 1, bowls: 3 }), coffee: 1, ch: { duck: { stars: 3, done: true, rich: true }, race: { stars: 1, done: true, time: 88 } } };
   assert.equal((await call(saves.PUT, 'PUT', { player: a.data.player, rev: 0, save }, a)).data.rev, 1); const b = await login('1'); assert.equal(b.data.rev, 1); assert.deepEqual(b.data.save, save); assert.deepEqual((await call(saves.GET, 'GET', undefined, a)).data.save, save);
   assert.equal((await login('2')).data.save, null);
 });
@@ -56,7 +56,7 @@ test('deleting the account leaves nothing behind', async () => {
 });
 test('what is not part of a save is dropped or refused', async () => {
   const a = await login('1'), put = save => call(saves.PUT, 'PUT', { player: a.data.player, rev: 0, save }, a); for (const s of [null, {}, { v: 2 }, game('<b>'), { v: 1, story: 'x' }]) assert.equal((await put(s)).status, 400); assert.equal((await put({ ...game('keys'), junk: 'x'.repeat(70000) })).status, 413);
-  await put({ ...game('keys', { pages: [1, 1, 'x', -1], scoot: { 1: [1, 2], a: [1, 2, 3, 4] }, at: [1, 2, 'x', 0], junk: 1 }), junk: 1, ch: { duck: { stars: 9, note: '<b>', done: true }, 'a b': {} } }); assert.deepEqual((await call(saves.GET, 'GET', undefined, a)).data.save, { v: 1, story: { step: 'keys', pages: [1], scoot: {} }, coffee: 0, ch: { duck: { done: true } } });
+  await put({ ...game('keys', { pages: [1, 1, 'x', -1], scoot: { 1: [1, 2], a: [1, 2, 3, 4] }, at: [1, 2, 'x', 0], bowls: 40, junk: 1 }), junk: 1, ch: { duck: { stars: 9, note: '<b>', done: true }, 'a b': {} } }); assert.deepEqual((await call(saves.GET, 'GET', undefined, a)).data.save, { v: 1, story: { step: 'keys', pages: [1], scoot: {} }, coffee: 0, ch: { duck: { done: true } } });
 });
 test('ten devices stay signed in', async () => { const all = []; for (let i = 0; i < 12; i++) all.push(await login('1')); assert.equal((await db.query('SELECT * FROM player_sessions')).rowCount, 10); assert.equal((await call(saves.GET, 'GET', undefined, all[11])).status, 200); });
 
@@ -64,4 +64,8 @@ test('merging keeps the better result and asks only when the stories differ', ()
   assert.deepEqual(mergeChallenges({ a: { stars: 1, time: 90, done: true }, b: { stars: 3, done: true } }, { a: { stars: 2, time: 70, done: true }, b: { stars: 3, heart: true, done: true }, c: { stars: 1 } }), { a: { stars: 2, time: 70, done: true }, b: { stars: 3, heart: true, done: true }, c: { stars: 1 } });
   const m = (a, b, playing = false) => { const r = merge(a, b, 'letter', playing); return [r.save.story?.step ?? null, !!r.ask]; }, none = { ...game(''), story: null };
   assert.deepEqual(m(game('bar'), none), ['bar', false]); assert.deepEqual(m(none, game('bar')), ['bar', false]); assert.deepEqual(m(game('letter'), game('bar')), ['bar', false]); assert.deepEqual(m(game('letter'), game('bar'), true), ['letter', true]); assert.deepEqual(m(game('bar'), game('letter')), ['bar', false]); assert.deepEqual(m(game('bar'), game('free')), ['bar', true]); assert.deepEqual(m(game('bar'), game('bar')), ['bar', false]);
+});
+test('a story that had ended goes on with the next chapter', () => {
+  globalThis.addEventListener ??= () => { }; const kept = new Map(), store = { get: (k, d) => kept.has(k) ? JSON.parse(kept.get(k)) : d, put: (k, v) => kept.set(k, JSON.stringify(v)), drop: k => kept.delete(k), set(k, v) { this.put(k, v); } };
+  const s = new Saves({ store, steps: ['letter', 'bar', 'bronka', 'roam'], changed() { }, applied() { }, playing: () => false }); s.push = () => { }; s.meet({ player: 'p', name: 'Ola', rev: 4, at: 0, save: game('free', { soup: 1 }) }); assert.equal(store.get('step'), 2); assert.equal(s.pack().story.step, 'bronka');
 });
