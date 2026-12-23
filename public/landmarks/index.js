@@ -9,6 +9,8 @@ import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
 import { teatr, grob, prezydencki, bristol, brama, ostrogski, mirowska, squareBlocks } from './squares.js';
 import { narodowy, kopernikC, spire } from './modern.js';
 import { florian, florianBlocks } from './florian.js';
+import { magdalena } from './magdalena.js';
+import { koneser, kordegarda, koneserBlocks, koneserSolids } from './koneser.js';
 import { zbawiciel, tenement, openArcades, politechnika, pwBlocks } from './zbawiciela.js';
 import { museum, museumBlocks } from './museum.js';
 import { muzeum, palma, muzeumBlocks } from './muzeum.js';
@@ -43,6 +45,7 @@ const REPLACED = {
   zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
+  magdalena: [1243.75, -1925.7, 4.3, 5], ...koneserBlocks,
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
@@ -67,6 +70,7 @@ export function prepareLandmarks(world) {
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
   world.buildings.push(...ujazdowBlocks(world));
+  world.buildings.push(...koneserSolids(world));
   world.buildings.push(...campusSolids(world));
   world.buildings.push(...pwBlocks(world)); openArcades(world);
   world.buildings.push(...museumBlocks(world));
@@ -91,6 +95,7 @@ export function buildLandmarks(world) {
     ...(world.library ? { buw: library } : {}),
     florian,
     ujazdow,
+    magdalena, koneser, kordegarda,
     sejm,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
