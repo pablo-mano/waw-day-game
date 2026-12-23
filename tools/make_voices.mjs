@@ -59,7 +59,8 @@ function lines() {
   for (const l of [...S.FIRST, S.HOST]) add(...l);
   for (const c of Object.values(C)) for (const [w, x] of [...c.intro || [], ...c.soldier || []]) add(w, x);
   const D = C.DONUT; D.names.forEach((w, i) => { for (const x of [D.alibi[i], ...D.cases.map(c => c[i]), D.no[i], D.yes[i]]) add(w, x); });
-  const X = C.SOUP, cap = s => s[0].toUpperCase() + s.slice(1); for (const x of [X.hello, X.bye, X.recall]) add(X.gran, x);
+  const X = C.SOUP, cap = s => s[0].toUpperCase() + s.slice(1); for (const x of [X.hello, X.bye]) add(X.gran, x);
+  add(X.gran, X.recall, [X.recall[0].match(/^(.*) (\S+)$/).slice(1).map(x => [GRAN, x]), null]); // OpenAI leaves out the last word when it says this in one go
   for (const it of X.items) for (const v of [0, 1]) for (const s of X.say3) { // as in challenges/soup.js
     const text = [0, 1].map(l => s[l].replace('{a}', it[v][l]).replace('{A}', cap(it[v][l])).replace('{B}', cap(it[1 - v][l])).replace('{b}', it[1 - v][l]));
     add(X.gran, text, text.map(x => x.match(/^(.*?) \(Fel(?:ek|ix) .*?[“„](.*?)”\) (.*)$/)).map(m => m && [[GRAN, m[1]], [FELEK, m[2]], [GRAN, m[3]]]));
