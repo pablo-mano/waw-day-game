@@ -1,6 +1,7 @@
 // The city: terrain, painted ground, buildings, water, bridges, trees, lamps, and the lookups the game needs.
 import * as THREE from './lib/three.module.min.js';
 import { Streets } from './streets.js';
+import { NIGHT } from './light.js';
 import { prepareMetro } from './metro/index.js';
 import { Ways } from './ways.js';
 import { Decks } from './decks.js';
@@ -383,9 +384,10 @@ export class World {
   facade() {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = s => {
+      s.uniforms.night = NIGHT;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT;flat varying vec3 vT;varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=aT;vU=uv;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        flat varying vec3 vT;varying vec2 vU;float gGlass=0.,gLit=0.;${NOISE}
+        flat varying vec3 vT;varying vec2 vU;uniform float night;float gGlass=0.,gLit=0.,gHome=0.;${NOISE}
         float bx(vec2 p,vec2 c,vec2 h,vec2 w){vec2 d=abs(p-c)-h;return (1.-smoothstep(-w.x,w.x,d.x))*(1.-smoothstep(-w.y,w.y,d.y));}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
         { float k=floor(vT.x+.01), sh=fract(vT.x)>.25?1.:0., se=vT.y; vec3 c=diffuseColor.rgb;
@@ -409,7 +411,7 @@ export class World {
             vec3 gl=mix(vec3(.05,.065,.075),vec3(.16,.19,.2),r*.6+f.y*.3); if(r>.72&&k<1.5) gl=mix(gl,vec3(.5,.46,.38),.55);
             gl*=1.-.55*smoothstep(half_.y-.06,half_.y,f.y-.5);
             if(k>1.5&&k<2.5) gl=mix(vec3(.09,.13,.16),c*.45,r*.5);
-            c=mix(c,gl,g*(1.-mul*.7)); gGlass=g*(1.-mul); gLit=g*step(.93,r)*(1.-step(1.5,k));
+            c=mix(c,gl,g*(1.-mul*.7)); gGlass=g*(1.-mul); gLit=g*step(.93,r)*(1.-step(1.5,k)); gHome=mix(g*step(.66,hh(id+se*37.)),cov*in_*.3,far);
             if(sh>.5&&vU.y<4.2){ float x=vU.x*.5; vec2 p=vec2(fract(x),vU.y), ww=vec2(max(fwidth(x),.004),max(fwidth(vU.y),.01)); float hs=hh(vec2(floor(x),se*77.));
               float win=bx(p,vec2(.5,1.75),vec2(.43,1.35),ww); float sg=bx(p,vec2(.5,3.5),vec2(.46,.27),ww);
               vec3 sc=hs<.25?vec3(.12,.2,.33):hs<.5?vec3(.42,.12,.1):hs<.75?vec3(.13,.28,.2):vec3(.16,.15,.15);
@@ -418,7 +420,7 @@ export class World {
           } diffuseColor.rgb=c; }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.08,gGlass);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(floor(vT.x+.01)==2.)metalnessFactor=.55*gGlass;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.38)*gLit*.35;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.38)*(gLit*.35+gHome*night*.75);');
     };
     return m;
   }
@@ -512,13 +514,14 @@ export class World {
       }
       this.group.add(g); this.pl.set(k, { lv, g });
     }
+    return made > 0;
   }
   // blocks and ground that the haze hides anyway are not drawn
   cull(x, z, far) {
     if (Math.hypot(x - (this.cx ?? 1e9), z - (this.cz ?? 1e9)) < 40 && far === this.cf) return; Object.assign(this, { cx: x, cz: z, cf: far });
     for (const m of [...this.blocks, ...this.tiles]) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < far; }
   }
-  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t, x, z); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); if (!this.detail(x, z)) this.grow(x, z, range); }
+  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); this.busy = this.detail(x, z) || this.grow(x, z, range); }
 }
 
 const NOISE = `
