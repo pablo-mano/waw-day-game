@@ -132,7 +132,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 .touch #view{touch-action:none}.touch #hud kbd,.touch #phone kbd,.touch #film kbd,.touch #intro kbd,.touch #dTop,.touch #dApps,.touch #street{display:none}
 .touch #stick{display:block;position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #fff9;background:#071d4240;opacity:0;transition:opacity .15s}.touch #stick.on{opacity:1}#stick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:#fffc;box-shadow:0 2px 8px #0006}#stick.run{border-color:#ffd34d}#stick.run i{background:#ffd34d}
 .touch .tb{display:block;position:absolute;opacity:0;visibility:hidden;pointer-events:auto;touch-action:none;min-width:80px;min-height:52px;padding:4px 16px;border-radius:26px;background:#071d42c9;border:2px solid #ffffff80;font-weight:600}
-.touch #tPause{right:var(--r);top:var(--t);min-height:44px;font-size:16px}.touch #tJump,.touch #tRide{right:var(--r);bottom:calc(var(--b) + 68px)}.touch #tMore{position:absolute;right:var(--r);bottom:calc(var(--b) + var(--n,0)*68px);display:flex;gap:10px;justify-content:flex-end}.touch #tMore .tb{position:static;min-width:64px;min-height:56px;border-color:#fff;background:#0c6f60}
+.touch #tPause{right:var(--r);top:var(--t);min-height:44px;font-size:16px}.touch #tRide{right:var(--r);bottom:calc(var(--b) + 68px)}.touch #tMore{position:absolute;right:var(--r);bottom:calc(var(--b) + var(--n,0)*68px);display:flex;gap:10px;justify-content:flex-end}.touch #tMore .tb{position:static;min-width:64px;min-height:56px;border-color:#fff;background:#0c6f60}
 .touch #key,.touch #skip,.touch #fast{pointer-events:auto;touch-action:none;left:auto;right:var(--r);bottom:var(--b);transform:none;display:grid;place-items:center;min-height:56px;max-width:min(330px,56vw);padding:6px 24px;border-radius:28px;border:2px solid #fff;background:var(--blue);white-space:normal;text-align:center;line-height:1.15;font-size:18px}.touch #fast{bottom:calc(var(--b) + 68px)}.touch #fast.go{background:#0c6f60}.touch .held{filter:brightness(1.35)}
 .touch #dock{pointer-events:auto;left:var(--l);top:var(--t);bottom:auto;width:min(300px,calc(100vw - 130px));padding:0;background:none;box-shadow:none;border-radius:0}.touch #hud.up #dock{transform:none;pointer-events:none}
 .touch #obj{padding:6px 12px 7px;box-shadow:0 2px 10px #0005}.touch #oW,.touch #oM{font-size:14px}.touch #oT{font-size:16px}
@@ -169,7 +169,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
     <div id="map"><canvas id="mini" width="480" height="330"></canvas><div id="mapT"><span id="street"></span><span id="dist"></span></div></div>
     <div id="telE"></div><div id="dApps"></div></div>
   <div id="key" class="pill"><kbd id="kK">E</kbd> <span id="kT"></span></div>
-  <div id="stick"><i></i></div><div id="tMore"></div><button id="tPause" class="tb" data-t="pause"></button><button id="tJump" class="tb" data-t="jump"></button><button id="tRide" class="tb" data-t="getOff"></button>
+  <div id="stick"><i></i></div><div id="tMore"></div><button id="tPause" class="tb" data-t="pause"></button><button id="tRide" class="tb" data-t="getOff"></button>
   <div id="fast" class="pill"><kbd>Shift</kbd> <span id="faT"></span></div>
   <div id="skip" class="pill"><kbd>Space</kbd> <span id="skT"></span></div>
   <div id="sub" class="pill"><span id="sW"></span><span id="sL"></span></div>
