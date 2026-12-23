@@ -15,7 +15,7 @@ export const WORDS = {
   hPhone: ['Tap your objective, top left: your phone has the map, Böber and your messages. You can also look for a red M and take the metro.', 'Dotknij celu w lewym górnym rogu: w telefonie masz mapę, Böbera i wiadomości. Możesz też znaleźć czerwone M i jechać metrem.'],
   hOff: ['You cannot catch a page from a scooter. Get off first.', 'Z hulajnogi nie złapiesz kartki. Najpierw zsiądź.'],
   hChase: ['The page flies off when you come close. Push the stick all the way and run after it.', 'Kartka odlatuje, gdy podejdziesz. Wychyl gałkę do końca i biegnij za nią.'],
-  hBoat: ['Left thumb: push forwards for the motor, pull back to go backwards, sideways to steer. The boat turns slowly and the current carries it, so steer early. Hard knocks break bowls.', 'Lewy kciuk: do przodu to silnik, do tyłu wstecz, na boki ster. Łódź skręca powoli i niesie ją prąd, więc skręcaj wcześniej. Mocne uderzenie tłucze miskę.'],
+  hBoat: ['Left thumb: push forwards for the motor, pull back to go backwards, sideways to steer. The boat turns slowly and the current carries it, so steer early. Hard knocks break the glass domes.', 'Lewy kciuk: do przodu to silnik, do tyłu wstecz, na boki ster. Łódź skręca powoli i niesie ją prąd, więc skręcaj wcześniej. Mocne uderzenie tłucze klosz.'],
   sens: ['Look speed', 'Szybkość rozglądania'],
   pc: ['Playing on a phone is new. If something does not work, tell us under Reports.', 'Gra na telefonie to nowość. Jeśli coś nie działa, napisz w Zgłoszeniach.'],
 };
@@ -115,7 +115,7 @@ export class Touch {
     if (!this.on) return; const { G } = this.g, play = G.mode === 'play' && !G.busy, street = play && !G.car && !G.in && !G.up; if (this.stick && !this.walks()) this.let(); if (this.eye && !play) this.eye = null;
     const set = (id, on) => { if ($(id).classList.contains('on') !== on) $(id).classList.toggle('on', on); };
     const c = street && this.g.chal()?.on, still = c && STILL[c.id]?.(c), more = c && MORE[c.id]?.(c) || [];
-    set('tPause', play); set('tJump', play && !G.car && !G.ride && !G.boat && !still); set('tRide', street && G.ride); this.more(more);
+    set('tPause', play); set('tJump', play && !G.car && !G.ride && !G.boat && !G.tram && !still); set('tRide', street && G.ride); this.more(more);
     const up = id => $(id).classList.contains('on') ? 1 : 0, n = up('tJump') || up('tRide') ? 2 : up('key'), m = Math.max(2, n + (more.length ? 1 : 0) + (up('pads') ? 3 : 0)); // how many rows of buttons there are: the others and the hints go above them
     if (n !== this.n) $('hud').style.setProperty('--n', this.n = n); if (m !== this.m) $('hud').style.setProperty('--m', this.m = m);
     if (c?.zoom) { const z = (this.down.has('Minus') ? 1 : 0) - (this.down.has('Equal') ? 1 : 0); if (z) c.zoom(z * 14); }

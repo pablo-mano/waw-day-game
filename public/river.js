@@ -7,12 +7,13 @@ import * as S from './story.js';
 
 const WATER = -.2, WET = -.45, DRY = -.24; // the surface; ground lower than WET is deep enough for a landing stage, and the boat runs into what is higher than DRY
 const TOP = 6.4, BACK = -1.9, STREAM = 1.3; // metres a second: with the motor, backwards, and the current in the middle
-const SOFT = 2.3, DOCKING = 1.9; // a harder knock than this breaks a bowl; how slow one has to be to moor
+const SOFT = 2.3, DOCKING = 1.9; // a harder knock than this breaks a glass dome; how slow one has to be to moor
 const CARGO = 10, CLOTHS = 5, ABOARD = ['sail', 'cloths', 'bridges', 'moor']; // the steps of the story that happen on the water
 const STRIPES = ['#c8451f', '#e07b1a', '#2f6b3c', '#c8451f', '#f0b52c', '#5b2a6e', '#e07b1a', '#1f1a1c'];
 const BRONKA = ['Captain Bronka', 'Kapitan Bronka'];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), cap = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const HOME = S.STEPS.findIndex(s => s.id === 'home'); // from here on the boat is there for everybody
 export class River {
   // g: world, scene, G, me(), src, store, keys, canvasTex, sfx(kind), tell(who, text, seconds), hint, gauge, place, next(), moored(), step()
   constructor(g) {
@@ -76,7 +77,7 @@ export class River {
     k.box(.3, .5, .34, '#2d3a44', .1, .95, -4.45).box(.13, .95, .16, '#23292e', .1, .35, -4.62).tube(.025, .03, .95, '#23292e', .16, .95, -3.95, Math.PI / 2 + .12); // the motor and its tiller
     k.tube(.03, .03, 5.4, '#b08a58', -.86, .72, .2, Math.PI / 2).tube(.03, .03, .62, '#2b2320', 0, 1.24, 4.0).box(.16, .22, .16, '#ffd99a', 0, 1.62, 4.0).box(.2, .04, .2, '#2b2320', 0, 1.75, 4.0); // the pole along the side and the lantern on the bow
     const fit = k.mesh(.7); o.add(fit); this.g.world.group.add(o);
-    // six crates of bowls, each with a striped cloth over it
+    // six crates of clocks, each with a striped cloth over it
     const cr = new Kit(); for (const x of [-.29, 0, .29]) cr.box(.02, .4, .56, '#b98f5c', x * 1.0, .2, 0); cr.box(.62, .36, .5, '#a27a4a', 0, .19, 0); for (const y of [.08, .2, .32]) for (const s of [-1, 1]) cr.box(.66, .075, .02, '#c79c67', 0, y, s * .27); this.crateGeo = cr.geometry(); this.crateMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
     this.weave = this.g.canvasTex(256, 64, (q, W, H) => { for (let i = 0; i < 32; i++) { q.fillStyle = STRIPES[i % 8]; q.fillRect(i * 8, 0, 8, H); } }); this.wool = new THREE.MeshStandardMaterial({ map: this.weave, roughness: .95, side: 2 });
     const crate = cloth => { const h = new THREE.Group(), m = new THREE.Mesh(this.crateGeo, this.crateMat); m.castShadow = m.receiveShadow = true; h.add(m); if (cloth) { const q = new THREE.Mesh(new THREE.BoxGeometry(.7, .05, .6), this.wool); q.position.y = .41; q.castShadow = true; h.add(q); h.cloth = q; } return h; };
@@ -113,8 +114,8 @@ export class River {
 
   // ---------- on board and ashore ----------
   get id() { return this.g.step(); }
-  get story() { return ABOARD.includes(this.id); } // the captain and the bowls are on board
-  get free() { return this.id === 'roam' || this.id === 'home' || this.id === 'shelf'; }
+  get story() { return ABOARD.includes(this.id); } // the captain and the clocks are on board
+  get free() { return S.STEPS.findIndex(s => s.id === this.id) >= HOME; }
   get where() { const i = this.g.store.get('dock', 1); return this.free ? this.docks[i] || this.docks[1] : this.docks[0]; } // where the boat waits
   get broken() { return cap(this.g.store.get('bowls', 0), 0, CARGO - 1); }
   start(id) { const q = id === 'sail' ? null : id === 'cloths' ? this.at(this.docks[0].s + 150, 0) : id === 'bridges' ? this.at(this.at1 - 110, this.gap('poniatowski', -20)) : this.at(this.gate + 8, -20); return q ? [q.x, q.z, q.a] : [this.docks[0].berth.x, this.docks[0].berth.z, this.docks[0].yaw]; }
@@ -172,7 +173,7 @@ export class River {
 
   // ---------- moving ----------
   flow(x, z) { const q = this.near(x, z), k = STREAM * cap(1.15 - (q.o / 125) ** 2, .15, 1); return [q.dx * k, q.dz * k]; }
-  crack(line) { // a bowl breaks; there is always at least one left
+  crack(line) { // a glass dome breaks; there is always at least one left
     if (!this.story) return; const n = Math.min(CARGO - 1, this.broken + 1); this.g.store.set('bowls', n); this.g.sfx('smash'); this.say(line || S.SAIL.crack[n % S.SAIL.crack.length], 6);
   }
   knock(v) { if (v < .5 || this.t - this.hitAt < 2.2) return; this.hitAt = this.t; this.g.sfx('bump'); this.roll += .05 * Math.min(3, v) * (Math.random() < .5 ? -1 : 1); if (v > SOFT) this.crack(); }

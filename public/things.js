@@ -1,4 +1,4 @@
-// Scooters parked around the city, the runaway recipe pages, and the barrel organ's tune.
+// Scooters parked around the city, the runaway pages of a notebook, and the barrel organ's tune.
 import * as THREE from './lib/three.module.min.js';
 
 const rnd = s => { const x = Math.sin(s * 91.7 + 47.3) * 15731.743; return x - Math.floor(x); };

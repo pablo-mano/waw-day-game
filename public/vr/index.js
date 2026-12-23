@@ -9,7 +9,7 @@ const TURN = Math.PI / 6, REACH = 11, EYES = 1.62; // one snap turn; how far a j
 // how much is drawn: haze, draw distance, shadows, and the resolution the next time. The game steps down when the headset cannot keep up.
 const LEVELS = [{ fog: .0007, far: 2400, shadow: true, scale: .95 }, { fog: .0011, far: 1600, shadow: true, scale: .85 }, { fog: .0016, far: 1100, shadow: false, scale: .75 }];
 // the screens of the page, the front one first, and the part of each that is shown
-const SCREENS = [['phone', '#dev'], ['metro', '#mB'], ['cafe', '.sheet'], ['sort', '.sheet'], ['shelf', '.sheet'], ['won', '.sheet'], ['end', '.sheet'], ['board', '#box'], ['paper', '.sheet'], ['title', '#menu']];
+const SCREENS = [['who', '.sheet'], ['phone', '#dev'], ['metro', '#mB'], ['cafe', '.sheet'], ['sort', '.sheet'], ['shelf', '.sheet'], ['puzzle', '.sheet'], ['won', '.sheet'], ['end', '.sheet'], ['board', '#box'], ['paper', '.sheet'], ['title', '#menu']];
 const HUD = ['obj', 'gauge', 'hint', 'sub', 'pads', 'keysVR', 'key', 'skip', 'fast'];
 const EXTRA = { donut: ['L'], duck: ['L'], lost: ['H'], soup: ['H'], bench: ['R'] }; // keys of the challenges that no controller button has
 const CODE = { E: 'KeyE', F: 'KeyF', T: 'KeyT', L: 'KeyL', H: 'KeyH', R: 'KeyR', Shift: 'ShiftLeft', Space: 'Space' };
@@ -118,7 +118,7 @@ export class VR {
       } else {
         const n = Math.abs(x) > .65 && Math.abs(x) > Math.abs(y); if (n && !h.turned && !this.panel.mesh.visible) { this.turn -= Math.sign(x) * TURN; this.g.G.moved = G.time; this.yaw = null; } h.turned = n || (h.turned && Math.abs(x) > .35);
         if (y < -.7 && !h.turned && walks) h.aim = 'stick'; else if (h.aim === 'stick' && y > -.35) { h.aim = null; this.go(); }
-        if (edge(4)) { const c = b(4) ? G.car || G.mode === 'metro' || G.mode === 'film' ? 'Space' : 'KeyE' : h.a; if (b(4)) h.a = c; if (c) this.press(c, b(4)); } if (edge(5)) this.press('KeyF', b(5)); if (edge(3)) { if (!G.car && !G.boat) this.press('Space', b(3)); }
+        if (edge(4)) { const c = b(4) ? G.car || G.mode === 'metro' || G.mode === 'film' ? 'Space' : 'KeyE' : h.a; if (b(4)) h.a = c; if (c) this.press(c, b(4)); } if (edge(5)) this.press('KeyF', b(5)); if (edge(3)) { if (!G.car && !G.boat && !G.tram) this.press('Space', b(3)); }
       }
       if (this.panel.mesh.visible && Math.abs(y) > .3) this.scroll(y * dt * 700);
       h.grip = b(1) || (left && b(3)); h.was = p.buttons.map(q => q.pressed);
@@ -128,7 +128,7 @@ export class VR {
   select(h) {
     const hit = this.point(h); h.off = null;
     if (hit) { h.on = true; if (hit.b === this.hud) { const c = hit.code; if (c === 'ShiftLeft') h.fast = true; else if (c) { this.press(c, true); h.off = c; } } else if (hit.e) { hit.e.click(); this.buzz(h, .5); this.sig.panel = ''; } return; }
-    if (this.g.G.mode === 'play' && !this.g.G.car && !this.g.G.boat && !this.g.G.busy) h.aim = 'trigger';
+    if (this.g.G.mode === 'play' && !this.g.G.car && !this.g.G.boat && !this.g.G.tram && !this.g.G.busy) h.aim = 'trigger';
   }
   release(h) { h.fast = false; h.on = false; if (h.off) this.press(h.off, false); h.off = null; if (h.aim === 'trigger') { h.aim = null; this.go(); } }
   buzz(h, k = .3) { h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(k, 25)?.catch?.(() => { }); }
@@ -145,7 +145,7 @@ export class VR {
   }
   // the arc from the hand down to the ground
   aim() {
-    const h = this.hands.find(h => h.aim && h.src), { G, world, under } = this.g; this.arc.visible = this.ring.visible = !!h; this.jump = null; if (!h) return; if (G.mode !== 'play' || G.busy || G.car || G.boat) { h.aim = null; this.arc.visible = this.ring.visible = false; return; }
+    const h = this.hands.find(h => h.aim && h.src), { G, world, under } = this.g; this.arc.visible = this.ring.visible = !!h; this.jump = null; if (!h) return; if (G.mode !== 'play' || G.busy || G.car || G.boat || G.tram) { h.aim = null; this.arc.visible = this.ring.visible = false; return; }
     const [p, d] = this.ray(h), v = d.multiplyScalar(9.5), a = this.arc.geometry.attributes.position, flat = G.in || G.up || !!under()?.w; let end = null, n = 0;
     for (let i = 0; i <= 40; i++) { if (!end) { if (i) { p.addScaledVector(v, .05); v.y -= 9.8 * .05; } const y = flat ? G.pos.y : world.height(p.x, p.z, G.pos.y + 1); if (p.y <= y || (!flat && world.inside(p.x, p.z, G.pos.y))) { if (p.y <= y) p.y = y; else n = -1; end = p.clone(); } } a.setXYZ(i, p.x, p.y, p.z); }
     a.needsUpdate = true; if (!end) { this.ring.visible = false; return; } const dx = end.x - G.pos.x, dz = end.z - G.pos.z, far = Math.hypot(dx, dz), ok = !n && far < (flat ? 5 : REACH) && far > .3 && !G.ride && (flat || (this.g.clear(G.pos.x, G.pos.z, end.x, end.z) && world.height(end.x, end.z, G.pos.y) > -.6));
@@ -164,7 +164,7 @@ export class VR {
   place(dt) {
     const { G, S, scene, cam, ride, office, me, train } = this.g, h = this.head, key = train().g.visible ? 'metro' : G.up && office()?.state === 'sit' ? 'sit' : ''; this.look();
     // sitting in a car, a train or an office, the player has a fixed place and can lean about it; sat is where the head was when they sat down
-    if (key ? this.key !== key : (G.car || G.boat) && this.car === undefined) this.sat = 'new'; if (this.sat === 'new') this.sat = { ...h };
+    if (key ? this.key !== key : (G.car || G.boat || G.tram) && this.car === undefined) this.sat = 'new'; if (this.sat === 'new') this.sat = { ...h };
     let x = G.pos.x, z = G.pos.z, y = G.pos.y + this.lift + (G.ride ? .17 : 0), o = h;
     if (key) {
       if (this.key !== key) { this.spot = cam.position.clone(); const f = V(0, 0, -1).applyQuaternion(cam.quaternion); this.turn = wrap(Math.atan2(-f.x, -f.z) - h.yaw); this.yaw = null; }
@@ -173,13 +173,13 @@ export class VR {
       const r = ride(), a = r.a || 0; if (this.car === undefined) { this.turn = wrap(a - Math.PI - h.yaw); this.car = a; this.cab ??= new Cab(this.g.people, S.RIDE, this.g.canvasTex); scene.add(this.cab.g); this.cab.board(r.who[0]); }
       this.turn = wrap(this.turn + wrap(a - this.car)); this.car = a; this.yaw = G.yaw = wrap(this.turn + h.yaw + Math.PI); this.cab.tick(dt, r);
       o = this.sat; const s = Math.sin(a), c = Math.cos(a), [u, v, w] = SEAT; x = r.x + u * c + w * s; z = r.z - u * s + w * c; y = r.y + v - o.y;
-    } else if (G.boat) { // at the tiller: the boat turns the player, who can lean and look about
+    } else if (G.boat || G.tram) { // at the tiller: the boat turns the player, who can lean and look about
       if (this.car === undefined) { this.turn = wrap(G.face - Math.PI - h.yaw); this.car = G.face; } this.turn = wrap(this.turn + wrap(G.face - this.car)); this.car = G.face; this.yaw = G.yaw = wrap(this.turn + h.yaw + Math.PI); o = this.sat; y = G.pos.y + 1.35 - o.y;
     } else this.sat = null;
-    this.key = key || null; if (!G.car && !G.boat) this.car = undefined; if (this.cab) this.cab.g.visible = !!G.car; ride().g.visible = !!ride().state && !G.car;
+    this.key = key || null; if (!G.car && !G.boat && !G.tram) this.car = undefined; if (this.cab) this.cab.g.visible = !!G.car; ride().g.visible = !!ride().state && !G.car;
     const s = Math.sin(this.turn), c = Math.cos(this.turn); this.rig.rotation.y = this.turn; this.rig.position.set(x - (o.x * c + o.z * s), y, z - (o.z * c - o.x * s)); this.rig.updateMatrixWorld(); me().root.visible = key === 'sit';
     cam.position.set(x + (h.x - o.x) * c + (h.z - o.z) * s, y + h.y, z + (h.z - o.z) * c - (h.x - o.x) * s); cam.rotation.set(0, this.turn + h.yaw, 0, 'YXZ'); cam.updateMatrixWorld();
-    const glide = !key && G.mode === 'play' && (G.car || G.boat ? 0 : G.v > .4 ? G.ride || G.v > 3 ? 1 : .6 : 0), m = this.tunnel.material; m.opacity += (glide * .9 - m.opacity) * Math.min(1, dt * 6); this.tunnel.visible = m.opacity > .02;
+    const glide = !key && G.mode === 'play' && (G.car || G.boat || G.tram ? 0 : G.v > .4 ? G.ride || G.v > 3 ? 1 : .6 : 0), m = this.tunnel.material; m.opacity += (glide * .9 - m.opacity) * Math.min(1, dt * 6); this.tunnel.visible = m.opacity > .02;
     this.dim = Math.max(0, (this.dim || 0) - dt * 6); const b = this.black.material, want = $('black').classList.contains('on') ? 1 : 0; b.opacity += Math.sign(want - b.opacity) * Math.min(Math.abs(want - b.opacity), dt * 4); this.black.visible = b.opacity > .01 || this.dim > 0; if (this.dim > b.opacity) b.opacity = this.dim;
   }
   boards(dt) {

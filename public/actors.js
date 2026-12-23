@@ -263,6 +263,7 @@ export class Traffic {
     });
     this.a.instanceMatrix.needsUpdate = this.b.instanceMatrix.needsUpdate = this.c.instanceMatrix.needsUpdate = true;
     for (const f of this.trams) {
+      if (this.hush) { f.x = undefined; f.s.forEach(m => m.visible = false); continue; } // the player drives the tram, see tram.js
       const away = f.x === undefined ? 1e9 : Math.hypot(f.x - p.x, f.z - p.z);
       if (away > 520 && !this.spawn(f, p, this.warm ? 180 : 40, 500)) { f.s.forEach(m => m.visible = false); continue; }
       const h = f.behind(4), near = h && Math.hypot(p.x - f.x, p.z - f.z) < 9; f.v += ((near ? 0 : f.max) - f.v) * dt * 1.5;

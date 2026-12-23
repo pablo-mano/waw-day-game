@@ -1,6 +1,6 @@
 # Waw-Day
 
-A story game in a 3D Warsaw, in the browser. Chapter 1 goes from Warszawa Centralna to a closed milk bar in Powiśle. Chapter 2 is a chase after a scattered recipe book in the Old Town. Chapter 3 brings the bar's striped bowls home by boat, down the Vistula from Port Czerniakowski to the boulevards. You can walk, ride the scooters parked around the city, take the metro (14 stations, each with stairs and escalators down to its platforms), or order a car with the Böber app. The phone (key T) has three apps: Maps (1), Böber (2) and Messages (3), where the missions come in as text messages. A side quest leads to the 4th floor of the Snowflake office at Kasprzaka 4, for a coffee with Paweł Manowiecki.
+A story game in a 3D Warsaw, in the browser. The story, *The Thirteenth Hour*, has ten chapters: Grandpa Felek, who repairs clocks in a workshop in Powiśle, once found a clock that strikes thirteen, took it apart and hid the parts in Warsaw. The player picks one of six characters, follows Felek's notebook from Warszawa Centralna over the Old Town, the Vistula, a tram through the W-Z tunnel, eight real clocks, a night of listening and a sundial, and puts the clock back together. You can walk, ride the scooters parked around the city, take the metro (14 stations, each with stairs and escalators down to its platforms), or order a car with the Böber app. The phone (key T) has three apps: Maps (1), Böber (2) and Messages (3), where the missions come in as text messages. A side quest leads to the 4th floor of the Snowflake office at Kasprzaka 4, for a coffee with Paweł Manowiecki.
 
 Fourteen challenges can be played in any order from the menu or by walking up to whoever hands them out: a pierogi delivery by scooter before the bag goes cold, a photo hunt with riddles, the basilisk of the Old Town, the Golden Duck’s hundred ducats, Grandma’s shopping list by phone, a lost trip from Radom, the case of the last doughnut, a scooter race, a bench that forgot its tunes, kompot on a tray, an aria among pigeons, lost things that whistle, riddles about metro stations, and the catfish they call the President. Each gives up to three stars, kept in the browser and, for players who sign in, on their account.
 
@@ -33,7 +33,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/landmarks/elektrownia.js`: Elektrownia Powiśle: boiler house, turbine hall, offices, flats and switch houses, after the architects' plan and sections. All measures are in the boiler house's own frame
 - `public/decks.js`: floors to stand on above the ground, for the library's roof, stairs and footbridges. A block with `abs` only stops somebody at its own height, so it can be a railing on a roof
 - `public/actors.js`: people, cars, trams, scooter
-- `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
+- `public/things.js`: parked scooters, notebook pages, barrel organ, car horns
 - `public/sound.js`: the sounds of the city: steps, birds, wind, the river, cars, trams, the scooter, the metro, doors and paper. All are made in code, there are no recordings. `LOUD` at the top sets how loud they are together
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/metro`: the stations under the ground. `plans.js` has their plans in metres (rooms, stairs, platforms, taken from OpenStreetMap by hand), `station.js` turns a plan into meshes and says where one can walk, `trains.js` runs the trains, `index.js` ties them to the game. A platform with `side` has one track, and faces another one across the rails (Centrum). u must run towards Kabaty on M1 and towards Bródno on M2. To add a station, write its plan; without one it stays a kiosk with a menu
@@ -48,7 +48,12 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/landmarks/magdalena.js`, `koneser.js`: in Praga, the Orthodox cathedral of St Mary Magdalene, and the former Koneser vodka factory with its square (rectification building and chimney, spirit store, bottling plant, workers' building, hotel, guardhouse with the gate)
 - `public/challenges`: the challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
 - `public/river.js`: sailing on the Vistula: the boat, its captain, two landing stages, the current, sandbanks, the tour boat with its waves, and the steps of chapter 3 that happen on the water. Places are given as metres downstream and metres from the middle of the river. Bridges add their piers to `world.piers`, so a new model that stands in the river should do the same. A step with `boat: true` in `story.js` is played on board, and a game that is opened again goes on from its start
-- `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
+- `public/dials.js`: the eight real clocks: where they are, their stories in both languages, the thirteenth ticking, and the hands, which show the hour of the game. `public/landmarks/clocks.js` has the houses behind the smaller ones (Simonetti's shop on Marszałkowska, Pod Lwem, Piekarska, the New Town, Mariensztat); the Royal Castle, the Palace of Culture and the Institute have theirs in their own models
+- `public/clocks.js`: finding and winding those clocks in the game
+- `public/workshop.js`: Felek's workshop, outside and inside
+- `public/tram.js`: driving Zygmunt's tram from Dworzec Wileński over the bridge and through the W-Z tunnel. `JERK` and `LIMIT` say how rough a drive the pendulum on board survives
+- `public/chapters.js`: chapters 5 to 10: the gears, the ticking at night, the sundial, the two puzzles and the end
+- `public/story.js`: the characters (`WHO`), objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
 - `public/save.js`: the saved game: keeps this browser and the player's account in step, and draws the menu panel
@@ -72,7 +77,7 @@ Each new report is also emailed through Resend. That needs three environment var
 
 ## Saved games
 
-The game saves itself in the browser (`waw.*` in localStorage): the step of the story, the place on the map, pages, scooters and challenge results. A player who signs in with Google also gets the save on an account, in the same database: `players` (only the number Google gives the account), `player_sessions` and `player_saves`. The functions make the tables on the first sign-in.
+The game saves itself in the browser (`waw.*` in localStorage): the step of the story, the place on the map, the chosen character, pages, clocks found, scooters and challenge results. A player who signs in with Google also gets the save on an account, in the same database: `players` (only the number Google gives the account), `player_sessions` and `player_saves`. The functions make the tables on the first sign-in.
 
 Signing in needs `GOOGLE_CLIENT_ID` in Vercel: a client of the type "Web application" from the Google Cloud console, with the address of the site under "Authorized JavaScript origins". It is public, and no client secret is used. Without it the menu says that signing in is not available, and the rest works.
 

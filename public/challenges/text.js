@@ -101,7 +101,7 @@ export const DUCK = {
   end: ['A hundred ducats, and all for you', 'Sto dukatów i wszystko dla ciebie'], over: ['The duck counts it twice and keeps her word. You are rich, well dressed, and there is nobody to share the doughnut with.', 'Kaczka liczy dwa razy i dotrzymuje słowa. Masz bogactwo, piękne rzeczy i nikogo, z kim można by podzielić się pączkiem.'], other: ['The legend ends differently. Somebody near the pond could tell you how.', 'Legenda kończy się inaczej. Ktoś niedaleko stawu wie jak.'],
   soldier: [[O, ['A ducat for a bowl of soup? Thank you, kind heart. I have not eaten since yesterday.', 'Dukat na miskę zupy? Dziękuję, dobre serce. Od wczoraj nic nie jadłem.']], [O, ['The duck will be cross. But listen to an old man: it is not gold that makes people happy, only good health, honest work and somebody to eat soup with.', 'Kaczka się obrazi. Ale posłuchaj starego: szczęścia nie daje złoto, tylko zdrowie, uczciwa praca i ktoś, z kim można zjeść zupę.']]],
   kindNote: ['The stars are for shopping. The heart is for the soup.', 'Gwiazdki są za zakupy. Serce jest za zupę.'],
-  endKind: ['A good heart', 'Dobre serce'], overKind: ['The gold is gone, and so is the duck’s good mood. The soldier asks where one can get a decent soup around here. You happen to know a milk bar in Powiśle.', 'Złoto zniknęło, a z nim dobry humor Kaczki. Żołnierz pyta, gdzie tu dają porządną zupę. Tak się składa, że znasz pewien bar mleczny na Powiślu.'],
+  endKind: ['A good heart', 'Dobre serce'], overKind: ['The gold is gone, and so is the duck’s good mood. The soldier asks where one can get a decent soup around here. You happen to know a grandmother who cooks for the whole street.', 'Złoto zniknęło, a z nim dobry humor Kaczki. Żołnierz pyta, gdzie tu dają porządną zupę. Tak się składa, że znasz pewną babcię, która gotuje dla całej ulicy.'],
 };
 
 const KR = ['Mrs Krystyna', 'Pani Krystyna'];
@@ -113,15 +113,15 @@ export const SOUP = {
   intro: [
     [KR, ['There you are! Marysia has been on the line since eight. From the sanatorium. Between two rounds of bridge.', 'No nareszcie! Marysia wisi na telefonie od ósmej. Z sanatorium. Między jednym robrem a drugim.']],
     [KR, ['She has bought from me for forty years and never once finished a sentence without changing her mind. Listen well, because she says it once.', 'Czterdzieści lat u mnie kupuje i ani razu nie skończyła zdania bez zmiany zdania. Słuchaj uważnie, bo mówi raz.']],
-    [KR, ['What she says last is what counts. What Felek says does not count at all.', 'Liczy się to, co ona powie na końcu. To, co mówi Felek, nie liczy się wcale.']],
+    [KR, ['What she says last is what counts. Felek helps from the background, and means well, but he always mixes up the shelves.', 'Liczy się to, co ona powie na końcu. Felek podpowiada z tła i bardzo chce pomóc, tylko zawsze myli półki.']],
   ],
-  gran: ['Grandma Marysia, by phone', 'Babcia Marysia, przez telefon'], hello: ['Do you have a pencil? No? Then remember.', 'Masz ołówek? Nie? To zapamiętaj.'], bye: ['That is all. And do not let them give you the ones from the top!', 'To wszystko. I nie daj sobie wcisnąć tych z wierzchu!'], recall: ['Again? Felek, they are asking again! Fine. Listen.', 'Jeszcze raz? Felek, znowu pytają! No dobrze. Słuchaj.'],
-  say3: [['{A}. Simply {a}.', '{A}. Po prostu {a}.'], ['{B}. No, wait, what am I saying. {A}!', '{B}. Nie, czekaj, co ja mówię. {A}!'], ['{A}. (Felek in the background: “{B}!”) Do not listen to him.', '{A}. (Felek w tle: „{B}!”) Nie słuchaj go.']],
+  gran: ['Grandma Marysia, by phone', 'Babcia Marysia, przez telefon'], hello: ['Do you have a pencil? No? Then remember.', 'Masz ołówek? Nie? To zapamiętaj.'], bye: ['That is all. And do not let them give you the ones from the top!', 'To wszystko. I nie daj sobie wcisnąć tych z wierzchu!'], recall: ['Again? But of course, my love. Listen.', 'Jeszcze raz? Ależ oczywiście, skarbie. Słuchaj.'],
+  say3: [['{A}. Simply {a}.', '{A}. Po prostu {a}.'], ['{B}. No, wait, what am I saying. {A}!', '{B}. Nie, czekaj, co ja mówię. {A}!'], ['{A}. (Felek in the background: “Or {B}?”) No, dear, {a}.', '{A}. (Felek w tle: „A może {b}?”) Nie, skarbie, {a}.']],
   items: [[['white sausage', 'kiełbasa biała'], ['smoked sausage', 'kiełbasa wędzona']], [['floury potatoes', 'ziemniaki mączyste'], ['new potatoes', 'ziemniaki młode']], [['dried mushrooms', 'grzyby suszone'], ['fresh mushrooms', 'grzyby świeże']], [['rye starter in a jar', 'żur w słoiku'], ['rye starter in a bottle', 'żur w butelce']], [['marjoram', 'majeranek'], ['caraway', 'kminek']]],
   how: ['Ten stands, orange dots on your map. Buy one thing of each pair, then go back to Mrs Krystyna. H rings Grandma again, but costs a star.', 'Dziesięć stoisk to pomarańczowe kropki na mapie. Z każdej pary kup jedną rzecz i wróć do pani Krystyny. H dzwoni do babci jeszcze raz, ale kosztuje gwiazdkę.'],
   say: ['Buy what Grandma asked for', 'Kup to, o co prosiła babcia'], back: ['Show Mrs Krystyna the basket', 'Pokaż koszyk pani Krystynie'], keys: ['H: ring Grandma again', 'H: zadzwoń do babci jeszcze raz'], buy: ['Buy', 'Kup'], show: ['Show the basket', 'Pokaż koszyk'], got: ['Into the basket.', 'Do koszyka.'], swap: ['Swapped for the other kind.', 'Wymienione na drugi rodzaj.'],
   end: ['The basket is full', 'Koszyk pełny'], sum: ['Right things: {n} of 5.', 'Trafione: {n} z 5.'], missed: ['She wanted:', 'Miało być:'],
-  over: [['“I said something else entirely,” says Grandma. Felek laughs so loudly that the phone rattles.', '„Mówiłam zupełnie co innego”, wzdycha babcia. Felek śmieje się tak, że trzeszczy słuchawka.'], ['Grandma says it will do. Felek says it is better than usual, and goes quiet at once.', 'Babcia mówi, że ujdzie. Felek mówi, że lepiej niż zwykle, i od razu milknie.'], ['Silence on the line. Then: “Well, well. Somebody in this family can listen.”', 'W słuchawce cisza. A potem: „No proszę. Ktoś w tej rodzinie umie słuchać”.']],
+  over: [['“I meant something else, but we will make a soup of it,” says Grandma. Felek promises to peel.', '„Myślałam o czym innym, ale i z tego będzie zupa”, mówi babcia. Felek obiecuje, że obierze ziemniaki.'], ['Grandma says that it will do nicely. Felek asks whether there will be seconds.', 'Babcia mówi, że będzie dobra. Felek pyta, czy starczy na dokładkę.'], ['Silence on the line. Then: “You listened to every word, my love. Thank you.”', 'W słuchawce cisza. A potem: „Każde słowo zapamiętane, skarbie. Dziękuję”.']],
   tip: ['For three stars, get all five right without ringing again.', 'Trzy gwiazdki są za pięć trafień bez drugiego telefonu.'],
 };
 
@@ -171,7 +171,7 @@ export const BENCH = {
   near: ['Challenge nearby: Mrs Klara is scolding a bench.', 'Wyzwanie w pobliżu: pani Klara robi wymówki ławce.'],
   sms: ['A Chopin bench on Krakowskie Przedmieście has lost its memory. I need somebody with a good ear. Clean hands, please.', 'Ławka chopinowska na Krakowskim Przedmieściu straciła pamięć. Potrzebuję kogoś z dobrym słuchem. Proszę umyć ręce.'],
   intro: [
-    [KL, ['I taught the piano for fifty years. Your grandmother’s fingers were hopeless, but her humming was very good.', 'Pięćdziesiąt lat uczyłam gry na pianinie. Babcia Marysia miała palce do niczego, za to nuciła pięknie.']],
+    [KL, ['I taught the piano for fifty years. Your grandmother played one song only, but everybody in the room hummed along.', 'Pięćdziesiąt lat uczyłam gry na pianinie. Babcia Marysia grała tylko jedną piosenkę, ale nuciła z nią cała sala.']],
     [KL, ['The benches on this route play Chopin when you press the button. This one got wet, and now it cannot get through a nursery rhyme.', 'Ławki na tym szlaku grają Chopina, gdy nacisnąć guzik. Ta zamokła i teraz nie potrafi nawet piosenki dla dzieci.']],
     [KL, ['So we begin with the basics. It plays, you repeat. Straight back, please. You too, bench.', 'Zaczynamy więc od podstaw. Ona gra, ty powtarzasz. Proszę się nie garbić. Ławka też.']],
   ],
@@ -237,7 +237,7 @@ export const DONUT = {
   near: ['Challenge nearby: Mrs Aniela has drawn a chalk line round an empty plate.', 'Wyzwanie w pobliżu: pani Aniela obrysowała kredą pusty talerzyk.'],
   sms: ['Somebody has eaten the last doughnut with rose jam. Five suspects, and one of them is lying. My cake shop is just off Nowy Świat. I have not touched the plate.', 'Ktoś zjadł ostatniego pączka z różą. Pięcioro podejrzanych i jedno kłamie. Cukiernia przy Nowym Świecie. Talerzyka nie ruszam.'],
   intro: [
-    [AN, ['It lay here. The last one, with rose jam. I had put it aside for Mrs Halina, for forty years of patience with your grandparents.', 'Leżał tutaj. Ostatni, z różą. Odłożony dla pani Haliny, za czterdzieści lat cierpliwości do twoich dziadków.']],
+    [AN, ['It lay here. The last one, with rose jam. I had put it aside for Mrs Halina, for forty years of friendship with your grandparents.', 'Leżał tutaj. Ostatni, z różą. Odłożony dla pani Haliny, za czterdzieści lat przyjaźni z twoimi dziadkami.']],
     [AN, ['I turned round to get a box. One moment! Five people were at the counter, and all five are still in the street.', 'Odwróciłam się po pudełko. Moment! Przy ladzie stało pięć osób i cała piątka jeszcze kręci się po ulicy.']],
     [AN, ['I know my customers. Whoever ate it will lie. The others are honest, although they talk a lot.', 'Znam swoich klientów. Kto zjadł, ten skłamie. Reszta mówi prawdę, choć mówi dużo.']],
   ],
@@ -285,7 +285,7 @@ export const KOMPOT = {
   near: ['Challenge nearby: Mrs Lodzia has kompot, a tray and a bad knee.', 'Wyzwanie w pobliżu: pani Lodzia ma kompot, tacę i chore kolano.'],
   sms: ['Six glasses of kompot, one tray and one bad knee. I am on the New Town, near Freta. I could use a steady hand.', 'Sześć szklanek kompotu, jedna taca i jedno chore kolano. Jestem na Nowym Mieście, przy Freta. Przyda mi się pewna ręka.'],
   intro: [
-    [LO, ['Rhubarb and strawberry. Marysia puts in cloves, and then she wonders why people drink water.', 'Rabarbar z truskawką. Marysia dodaje goździki, a potem się dziwi, że ludzie piją wodę.']],
+    [LO, ['Rhubarb and strawberry. Marysia puts in cloves. People come back for a second glass and cannot say why.', 'Rabarbar z truskawką. Marysia dodaje goździki. Ludzie wracają po drugą szklankę i nie wiedzą dlaczego.']],
     [LO, ['Mr Tadeusz has been playing the trumpet by the Barbican since noon. For six, because the rest of the band overslept. He is as dry as a biscuit.', 'Pan Tadeusz od południa gra na trąbce przy Barbakanie. Za sześciu, bo reszta orkiestry zaspała. Wyschło mu w gardle na wiór.']],
     [LO, ['Six glasses, full to the brim. My knee will not make it. You have two of them, so carry!', 'Sześć szklanek, pełnych po brzegi. Moje kolano nie da rady. Ty masz dwa zdrowe, więc nieś!']],
   ],

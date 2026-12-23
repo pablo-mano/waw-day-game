@@ -128,7 +128,7 @@ export class Intro {
     const q = this.back + .42 + Math.sin(t * .22) * .2; let far = 5.2; for (let k = 1; k <= far; k += .3) if (this.world.inside(x - Math.sin(q) * (k + .5), z - Math.cos(q) * (k + .5))) { far = Math.max(1.6, k - .3); break; } this.far = t < .1 ? far : this.far + (far - this.far) * Math.min(1, dt * 2);
     this.cam.position.set(x - Math.sin(q) * this.far, y + 1.75, z - Math.cos(q) * this.far); this.look.set(x + Math.sin(this.back) * 2, y + 1.35, z + Math.cos(this.back) * 2); this.focus.set(x, y, z);
   }
-  square(t) { // Mr Kazimierz plays, and the pages of the recipe book go by on the wind
+  square(t) { // Mr Kazimierz plays, and the pages of Felek's notebook go by on the wind
     const k = this.place.kazimierzAt, f = this.place.kazimierz, dx = f.x - k.x, dz = f.z - k.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, a = -.5 + t * .02, c = Math.cos(a), s = Math.sin(a), X = ux * c - uz * s, Z = ux * s + uz * c;
     this.cam.position.set(k.x + X * 7.6, k.y + 1.7, k.z + Z * 7.6); this.look.set(k.x, k.y + 1.75, k.z); this.focus.set(k.x + X * 3, k.y, k.z + Z * 3);
     for (const p of this.sheets) { const u = (p.u + t * .045) % 1 * 26 - 13, w = p.s, n = this.now, x = k.x + ux * (2.5 + w) - uz * u, z = k.z + uz * (2.5 + w) + ux * u; p.m.position.set(x, k.y + p.h + Math.sin(n * 1.1 + p.a) * .5 + Math.sin(n * .5 + p.b) * .4, z); p.m.rotation.set(n * 1.3 + p.a, n * .9 + p.b, Math.sin(n * 1.7 + p.a)); }
