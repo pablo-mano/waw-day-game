@@ -552,8 +552,8 @@ export class World {
   }
   tick(t, x, z, range) {
     paintLamps(x, z, (...a) => this.lampsNear(...a));
-    this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004);
-    this.busy = this.detail(x, z) || this.grow(x, z, range) || this.stream.tick(x, z, range < 600 ? .75 : range < 1200 ? 1 : 1.35);
+    this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 400 ? 2400 : range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004);
+    this.busy = this.detail(x, z) || this.grow(x, z, range) || this.stream.tick(x, z, range < 400 ? .55 : range < 600 ? .75 : range < 1200 ? 1 : 1.35);
   }
 }
 

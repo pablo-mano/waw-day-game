@@ -7,7 +7,7 @@ const SIGHTS = [
   [-601, 638, 0, 236, 40, 'palace'], [-1010, 970, 0, 306, 25, 'varso'], [-112, -1085, 0, 23.4, 3, ''], [-40, -1140, 0, 58, 28, 'castle'], [-196, -1364, 0, 5, 2, ''],
 ];
 const WIDE = 62, TELE = 9; // the lens, in degrees
-const TOP = .09, HIGH = .67, SHAPE = 1120 / 730; // the viewfinder, as parts of the window's height, and its proportions; #lens i in index.html has the same
+const SHAPE = 1120 / 730; let TOP = .09, HIGH = .67; // the viewfinder, as parts of the window's height, and its proportions; on a phone held upright it has to fit the width, and sits lower
 
 export class Photos extends Challenge {
   constructor(g) { super(g, 'photos', X, [-395, 560], 'm024', '#d8c8b4'); }
@@ -17,17 +17,18 @@ export class Photos extends Challenge {
   quest() { const s = this.helped ? SIGHTS[this.i] : null, n = `${this.i + 1} / ${SIGHTS.length}`; return { say: [0, 1].map(l => `${n}: ${X.riddles[this.i][l]}`), more: this.helped ? X.sights[this.i] : X.keys, at: s && V(s[0], 0, s[1]) }; }
   dots() { return this.helped ? [this.sight] : []; }
   can() { return this.up ? { label: X.shoot, run: () => { this.snap = true; } } : null; }
-  lens(on) { const { G, cam } = this.g; if (!on && !this.up) return; this.up = G.lens = on; document.getElementById('lens').classList.toggle('on', on); cam.fov = on ? WIDE : 58; cam.updateProjectionMatrix(); this.seen = -1; }
+  lens(on) { const { G, cam } = this.g; if (!on && !this.up) return; this.up = G.lens = on; this.fit(); document.getElementById('lens').classList.toggle('on', on); cam.fov = on ? WIDE : 58; cam.updateProjectionMatrix(); this.seen = -1; }
   key(code) {
     if (code === 'KeyC') { if (!this.up && this.g.G.ride) this.g.hint(X.off, 4000); else this.lens(!this.up); return true; }
     if (code === 'KeyF' && this.up) return true; // no riding off with the camera at the eye
     if (code === 'KeyH' && !this.helped) { this.helped = true; this.g.objective(); return true; } return false;
   }
+  fit() { const a = this.g.cam.aspect; HIGH = Math.min(.67, a * .96 / SHAPE); TOP = a < 1 ? .3 : .09; const e = document.querySelector('#lens i'); e.style.top = TOP * 100 + '%'; e.style.height = HIGH * 100 + '%'; }
   zoom(d) { const c = this.g.cam; if (this.up) { c.fov = Math.max(TELE, Math.min(WIDE, c.fov * Math.exp(d * .0012))); c.updateProjectionMatrix(); } }
 
   // how good the picture is: { stars, why }. why says what is wrong with it
   judge() {
-    const { cam, world } = this.g, s = this.sight, from = cam.position; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    this.fit(); const { cam, world } = this.g, s = this.sight, from = cam.position; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const P = y => { const v = V(s.x, y, s.z).project(cam); v.x *= cam.aspect / HIGH / SHAPE; v.y = (v.y - (1 - 2 * TOP - HIGH)) / HIGH; return v; }, lo = P(s.y0), hi = P(s.y1); if (V(s.x, s.y1, s.z).applyMatrix4(cam.matrixWorldInverse).z > 0 || Math.abs(hi.x) > 1.05 && Math.abs(lo.x) > 1.05 || lo.y > 1 || hi.y < -1) return { stars: 0, why: 'none' };
     const size = (hi.y - lo.y) / 2, x = (lo.x + hi.x) / 2, cut = Math.max(0, hi.y - 1) / (hi.y - lo.y), foot = Math.max(0, -1 - lo.y) / (hi.y - lo.y);
     let free = 0; for (let k = 1; k <= 6; k++) free += this.sees(from, V(s.x, s.y0 + (s.y1 - s.y0) * (k / 6 - .02), s.z), s) ? 1 / 6 : 0;

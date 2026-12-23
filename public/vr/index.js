@@ -211,6 +211,7 @@ export class VR {
     // the sun hardly moves, so its shadows are drawn again only when they have to be
     this.n = (this.n || 0) + 1; this.shone ??= { p: V(1e9), t: V() }; const o = this.shone, moved = sun.position.distanceTo(o.p);
     if (moved > .8 || this.n % 5 === 0) { o.p.copy(sun.position); o.t.copy(sun.target.position); renderer.shadowMap.needsUpdate = true; } else if (moved) { sun.position.copy(o.p); sun.target.position.copy(o.t); } // under the ground the light follows every step
+    renderer.info.render.frame++; // three.js poses people once for each number of this counter, and a picture without shadows after one with them has the same number: they would be drawn where they were before
     renderer.render(scene, this.eye); sky.visible = was; scene.background = null; scene.fog.density = fog; this.pace(dt, G);
   }
   pace(dt, G) { // too slow for a while: draw less, and remember it for the next time
