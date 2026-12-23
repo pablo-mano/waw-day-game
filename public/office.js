@@ -20,15 +20,27 @@ function makePawel(src, topSrc, frame) {
   const q = new Person(src), one = V(1, 1, 1), bell = (v, m, w) => Math.exp(-(((v - m) / w) ** 2));
   const cloth = (part, side) => new THREE.MeshStandardMaterial({ map: texture(`./models/pawel_${part}.webp`), roughness: .8, side });
   q.root.updateMatrixWorld(true);
+  const neckline = a => 148.2 + 7 * ((1 - Math.cos(a)) / 2) ** .8; // its height at an angle from the front
+  // the height of the shoulders r cm from the middle of the neck
+  const SLOPE = [[0, 1.25, 45, 1], [45, 1, 75, .55], [75, .55, 90, .55], [90, .55, 180, 1.1]], slope = a => { a = Math.abs(a) * 180 / Math.PI; const [a0, k0, a1, k1] = SLOPE.find(s => a <= s[2]) ?? SLOPE[3]; return THREE.MathUtils.lerp(k0, k1, (a - a0) / (a1 - a0)); }, shoulder = (a, r) => neckline(a) - slope(a) * (r - 7.3);
   // a copy of a model's triangles for which keep(part, u, v, height) holds, reshaped. Coordinates are the model's own centimetres: x to the side, z up, -y to the front
   const pick = (mesh, part, keep) => {
     const from = mesh.geometry, mats = [mesh.material].flat(), at = from.attributes, no = i => from.index ? from.index.getX(i) : i, ids = []; for (const r of from.groups) if (mats[r.materialIndex].userData.part === part) for (let i = r.start; i < r.start + r.count; i += 3) { const [A, B, C] = [no(i), no(i + 1), no(i + 2)], mean = (a, k) => (a.getComponent(A, k) + a.getComponent(B, k) + a.getComponent(C, k)) / 3; if (keep(mean(at.uv, 0) * 1024, (1 - mean(at.uv, 1)) * 1024, mean(at.position, 2))) ids.push(A, B, C); }
     const geo = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(at)) { const n = a.itemSize, out = new a.array.constructor(ids.length * n); ids.forEach((id, i) => { for (let k = 0; k < n; k++) out[i * n + k] = a.array[id * n + k]; }); geo.setAttribute(name, new THREE.BufferAttribute(out, n, a.normalized)); }
-    const p = geo.attributes.position;
+    const p = geo.attributes.position, smooth = THREE.MathUtils.smoothstep;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      if (part === 'head' && z > 146) { const jaw = bell(z, 161.5, 7), side = Math.min(1, Math.abs(x) / 5); x *= 1 + .24 * jaw * side + .07 * bell(z, 172, 9); if (z < 163 && y < -2) { const c = bell(z, 156.5, 4) * bell(x, 0, 7); y -= 1.1 * c; z -= .9 * c; } } // cheeks and chin
+      if (part === 'head') {
+        const neck = smooth((1 - geo.attributes.uv.getY(i)) * 1024, 455, 540), side = Math.min(1, Math.abs(x) / 5); // the texture runs down from the jaw to the neck
+        x *= 1 + (.27 * bell(z, 162, 7.5) * side + .07 * bell(z, 172, 9)) * (1 - neck) + .2 * smooth(z, 173, 181); // full cheeks, and a crown that is not pointed
+        if (z < 163 && y < -2) { const c = bell(z, 156.5, 4) * bell(x, 0, 7); y -= 1.1 * c; z -= .9 * c; } // chin
+        const slim = 1 - .1 * neck * (1 - smooth(z, 151, 160)); x *= slim; y *= slim; // so that the collar goes round the neck
+      }
       else if (part === 'body' && z > 84 && Math.abs(x) < 25) { const t = bell(z, 106, 17) * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 17, 25)); x *= 1 + .12 * t; y = y < 0 ? y - 4.5 * t * bell(x, 0, 15) : y * (1 + .06 * t); } // round the middle
+      if (part === 'body' && z > 142) { // the folded collar of the shirt is pressed flat, because Paweł wears another one, turned up
+        const r = Math.hypot(x, y - .3), a = Math.atan2(x, .3 - y), k = slope(a), flat = shoulder(a, r) - .35, t = 1 - smooth(r, 12, 14);
+        if (r > 6 && z > flat && t > 0) { z += (flat - z) * t; const n = V(x / r * k, (y - .3) / r * k, 1).normalize().lerp(V(0, 0, 0).fromBufferAttribute(geo.attributes.normal, i), 1 - t).normalize(); geo.attributes.normal.setXYZ(i, n.x, n.y, n.z); }
+      }
       p.setXYZ(i, x, y, z);
     }
     return geo;
@@ -37,23 +49,29 @@ function makePawel(src, topSrc, frame) {
   const legs = (u, v, z) => z < 110 && v < 471 && (u < 311 || u > 713), add = (mesh, geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); base.parent.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(mesh.skeleton.bones.map(b => bones[b.name]), mesh.skeleton.boneInverses), mesh.bindMatrix); m.castShadow = true; m.frustumCulled = false; };
   add(base, pick(base, 'head', () => true), cloth('head', THREE.FrontSide));
   add(base, pick(base, 'body', (u, v, z) => legs(u, v, z) || z < 15), cloth('legs', THREE.DoubleSide)); // trousers and shoes
-  add(top, pick(top, 'body', (u, v, z) => !legs(u, v, z) && z > 20 && z < 152.5 && !(u > 462 && u < 562 && v > 438 && v < 516)), cloth('top', THREE.DoubleSide)); base.removeFromParent();
-  // the collar: a band round the neck, folded over, higher at the back and open at the front
-  { const pos = [], idx = [], N = 48, open = .1, mix = THREE.MathUtils.lerp;
-    for (let i = 0; i <= N; i++) {
-      const a = open + (Math.PI * 2 - open * 2) * i / N, back = (1 - Math.cos(a)) / 2, tip = Math.exp(-(((Math.min(a, Math.PI * 2 - a) - open) / .45) ** 2)), top = mix(151.2, 157.2, back);
-      for (const [r, z] of [[7.6, top - 4], [7.9, top - .3], [8.2, top], [8.6, top - .3], [mix(10.2, 9.5, back) + .7 * tip, top - 4.4 - 2 * tip]]) pos.push(...V(Math.sin(a) * r, .3 - Math.cos(a) * r, z).applyMatrix4(base.matrixWorld).toArray());
-      if (i < N) for (let k = 0; k < 4; k++) { const j = i * 5 + k; idx.push(j, j + 5, j + 1, j + 1, j + 5, j + 6); }
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#5aa6de', roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; q.bones.Spine2.b.attach(m); }
-  const cm = q.bones.Head.b.getWorldScale(one).x, move = (n, x, y, z) => { const e = q.bones[n]; if (!e) return; const w = e.b.getWorldPosition(V(0, 0, 0)).add(V(x, y, z).multiplyScalar(cm)); e.b.position.copy(e.b.parent.worldToLocal(w)); e.b.updateMatrixWorld(true); };
-  for (const [s, d] of [['L', 1], ['R', -1]]) { move(s + 'MouthCorner', d * 1.3, 1.35, -.55); move(s + 'Cheek', d * .3, .6, .3); move(s + 'Upperlip', d * .1, .22, 0); move(s + 'MouthBottom', d * .1, -.12, 0); move(s + 'EyeBlinkTop', 0, .26, 0); move(s + 'InnerEyebrow', 0, .3, 0); move(s + 'OuterEyebrow', 0, .25, 0); } move('MUpperLip', 0, .2, 0); move('MBottomLip', 0, -.4, 0);
-  // the glasses
-  const g = new THREE.Group(), eye = n => q.bones[n].b.getWorldPosition(V(0, 0, 0)), L = eye('LEye'), R = eye('REye'), mid = L.clone().add(R).multiplyScalar(.5), half = Math.abs(L.x - R.x) / 2 + .003, rad = .025, front = .038; g.position.copy(mid);
-  const rod = (a, b, r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), frame); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); };
-  for (const d of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(rad, .0021, 8, 32), frame); rim.position.set(d * half, -.001, front); rim.rotation.y = d * .1; g.add(rim); const hinge = V(d * (half + rad - .001), .006, front - .003), temple = V(d * .096, .006, front - .03); rod(hinge, temple, .0018); rod(temple, V(d * .11, .004, -.085), .0018); }
-  rod(V(-half + rad, .005, front + .001), V(half - rad, .005, front + .001), .0021); g.updateMatrixWorld(true); q.bones.Head.b.attach(g);
+  add(top, pick(top, 'body', (u, v, z) => !legs(u, v, z) && z > 20 && !(v > 885 && z > 140)), cloth('top', THREE.DoubleSide)); base.removeFromParent();
+  // the collar is turned up: it rises from the neckline, leans outwards and leaves the front open, with a point on each side
+  const sheet = (N, W, at, color) => { // a cloth of N by W squares; at gives the place in the model's centimetres and the shade
+    const pos = [], col = [], idx = []; for (let i = 0; i <= N; i++) for (let k = 0; k <= W; k++) { const [x, y, z, c] = at(i / N, k); pos.push(...V(x, y, z).applyMatrix4(base.matrixWorld).toArray()); col.push(c, c, c); if (i < N && k < W) { const j = i * (W + 1) + k; idx.push(j, j + W + 1, j + 1, j + 1, j + W + 1, j + W + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; q.bones.Spine2.b.attach(m);
+  }, round = (a, r, z, c) => [Math.sin(a) * r, .3 - Math.cos(a) * r, z, c], { lerp: mix, smoothstep } = THREE.MathUtils;
+  sheet(56, 13, (u, k) => { // up the outside, over the edge and down the inside
+    const out = k < 7, t = (out ? k : 13 - k) / 6, open = mix(.12, .62, t), a = open + (Math.PI * 2 - open * 2) * u, back = (1 - Math.cos(a)) / 2;
+    return round(a, mix(mix(7.7, 7.1, back), mix(11.6, 9.4, back), t ** 1.3) - (out ? 0 : .3), neckline(a) - 1.2 + mix(8.8, 7.6, back) * t, out ? .87 : .7);
+  }, '#62b0e9');
+  sheet(56, 6, (u, k) => { const a = (u * 2 - 1) * Math.PI, r = 7 + k * mix(.38, .9, smoothstep(Math.abs(a), .15, 1)); return round(a, r, shoulder(a, r) - .7 * (k / 6) ** 3, 1); }, '#63b1ea'); // the cloth between the collar and the shoulders
+  // The models stand at a slight angle to their own feet, so the face looks past the front of the figure. From here on x runs along the line of the eyes and z is where the face looks
+  const at = n => q.bones[n].b.getWorldPosition(V(0, 0, 0)), L = at('LEye'), R = at('REye'), g = new THREE.Group(); g.position.copy(L).add(R).multiplyScalar(.5); g.rotation.y = Math.atan2(R.z - L.z, L.x - R.x); g.updateMatrixWorld(true);
+  const cm = q.bones.Head.b.getWorldScale(one).x, move = (n, x, y, z) => { const e = q.bones[n]; if (!e) return; const w = at(n).add(V(x, y, z).multiplyScalar(cm).applyQuaternion(g.quaternion)); e.b.position.copy(e.b.parent.worldToLocal(w)); e.b.updateMatrixWorld(true); };
+  for (const [s, d] of [['L', 1], ['R', -1]]) { move(s + 'MouthCorner', d * 1.15, 1.2, -.5); move(s + 'Cheek', d * .3, .6, .3); move(s + 'Upperlip', d * .1, .22, 0); move(s + 'MouthBottom', d * .1, -.12, 0); move(s + 'EyeBlinkTop', 0, .26, 0); move(s + 'InnerEyebrow', 0, .3, 0); move(s + 'OuterEyebrow', 0, .25, 0); } move('MUpperLip', 0, .2, 0); move('MBottomLip', 0, -.4, 0);
+  // the glasses, in metres from the middle between the eyes: the rims rest on the nose, the arms follow the temples and end behind the ears
+  const half = L.distanceTo(R) / 2, rad = .029, wrap = .12, tube = (r, ...p) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(c => V(...c))), 24, r, 8), frame));
+  for (const d of [-1, 1]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(rad, .0027, 8, 40), frame); rim.position.set(d * half, -.002, .039); rim.rotation.y = d * wrap; g.add(rim);
+    tube(.0023, [d * (half + rad - .001), .005, .0355], [d * .0715, .006, .026], [d * .08, .006, 0], [d * .0885, .005, -.02], [d * .097, .004, -.045], [d * .1, .002, -.072], [d * .097, -.012, -.092]);
+  }
+  tube(.0026, [-half + rad - .001, .004, .0425], [0, .008, .0445], [half - rad + .001, .004, .0425]); q.bones.Head.b.attach(g);
   return q;
 }
 
