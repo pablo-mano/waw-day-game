@@ -24,6 +24,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/intro.js`: the film after loading (a day in Warsaw from before dawn to 16:20, when the story starts; any key or click skips it) and the scenes that go on behind the menu. `filmed` and `scenes` list the shots; to add one, copy an entry. It is left out for players who ask their system for less motion, and when coming back to the menu from the game
 - `public/light.js`: the light of the day for that film: the sun's path, dawn and lit windows. The game itself always has the light of 16:20
 - `public/landmarks/buw.js`: the University Library: the copper front on Dobra, the glazed street one can walk through, the hall stairs, and the roof garden with its paths, footbridges and plants (outlines and paths from OpenStreetMap, in metres in the building's own frame)
+- `public/landmarks/elektrownia.js`: Elektrownia Powiśle: boiler house, turbine hall, offices, flats and switch houses, after the architects' plan and sections. All measures are in the boiler house's own frame
 - `public/decks.js`: floors to stand on above the ground, for the library's roof, stairs and footbridges. A block with `abs` only stops somebody at its own height, so it can be a railing on a roof
 - `public/actors.js`: people, cars, trams, scooter
 - `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
