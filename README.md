@@ -74,7 +74,7 @@ Needs `pyarrow shapely numpy scipy pillow`. Overture keeps only recent releases,
     for t in water land_use land infrastructure; do python tools/fetch_overture.py base $t; done
     python tools/build_city.py
 
-The map covers 7.7 by 5 km, from the west end of Kasprzaka to Praga. To change the area, edit the bounds in both `tools/build_city.py` and the first lines of `public/world.js`.
+The map covers 7.7 by 5.5 km, from the west end of Kasprzaka to Praga. To change the area, edit the bounds in both `tools/build_city.py` and the first lines of `public/world.js`.
 
 ## Sources
 

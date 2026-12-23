@@ -7,6 +7,7 @@ import { Under } from './metro/index.js';
 import { Sounds } from './sound.js';
 import { Office, COFFEES } from './office.js';
 import * as S from './story.js';
+import { ZOO } from './zoo/text.js';
 import { reportForm } from './report.js';
 import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
@@ -277,6 +278,7 @@ function arrive() { sounds.play('door'); // out on the pavement, on the right-ha
 function skipCar() { if (G.busy) return; fade(() => { if (!G.car) return; ride.d = Math.max(0, ride.l.len - 1); ride.i = 1; ride.a = ride.y = undefined; ride.place(); arrive(); }); }
 
 const ACT = {
+  zoo() { const b = world.zoo.near(G.pos); if (b) { dismount(); paper([[b[0], b[1]], [b[3], b[4]]], () => { }); } },
   chal() { G.does?.(); },
   metro() { openMetro(metro.near(G.pos)); },
   train() { sounds.play('tap'); openMetro(metro.at[under.w.st.id]); },
@@ -421,6 +423,8 @@ function tasks() {
   if (door < 2.6 && !G.ride && can !== 'car' && !chal.solo) { can = 'lift'; label = S.T.goUp; }
   if (called()) p = ride; // the ordered car has come: the pin and the route lead to it
   if (!can && !G.in && !chal.solo && metro.near(G.pos)) { can = 'metro'; label = metro.near(G.pos).deep ? S.T.goQuick : S.T.goDown; }
+  if (!can && !G.in && !chal.solo && world.zoo.near(G.pos)) { can = 'zoo'; label = ZOO.board; }
+  if (!G.in && !G.toldZoo && G.mode === 'play' && !chal.solo && world.zoo.has(G.pos.x, G.pos.z)) { G.toldZoo = true; hint(ZOO.hint[0], 11000); }
   if (can !== G.can || can === 'chal') { G.can = can; $('kT').textContent = can ? t(label) : ''; } show('key', !!can && G.mode === 'play');
   if (!G.in) { G.near = G.ride ? -1 : scooters.near(G.pos.x, G.pos.z); if (G.near >= 0 && !can && G.mode === 'play') { $('kK').textContent = 'F'; $('kT').textContent = T('takeS'); show('key'); G.can = undefined; } else $('kK').textContent = 'E'; } else $('kK').textContent = 'E';
   if (s.pages) { const d = p ? Math.hypot(p.x - G.pos.x, p.z - G.pos.z) : 1e9; if (d < 14 && !G.toldChase) { G.toldChase = true; hint('hChase'); } if (d < 7 && G.ride && G.time > (G.offAt || 0)) { G.offAt = G.time + 9; hint('hOff'); } }
@@ -447,6 +451,7 @@ function minimap() {
   if (G.route.length > 1) { const r = trimmed(); let d = Math.hypot(r[0][0] - G.pos.x, r[0][1] - G.pos.z); for (let i = 1; i < r.length; i++) d += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); $('dist').textContent = d > 950 ? (d / 1000).toFixed(1).replace('.', lang ? ',' : '.') + ' km' : Math.round(d / 10) * 10 + ' m'; } else $('dist').textContent = '';
   for (const [q, r, col] of [[scooters.at, 5, '#1b62c4'], [[...Object.values(metro.at).filter(m => !m.deep).map(m => m.p), ...under.ways], 9, '#7a1f8a'], ...(place.office ? [[[place.office], 9, '#29b5e8']] : []), ...(ride.state && ride.state !== 'leaving' && !G.car ? [[[ride], 10, '#12a08a']] : []), ...(s.pages ? [[pages.left(), 8, '#e8a200']] : []), [chal.dots(), 9, '#f07a1c']]) for (const o of q) { const dx = (o.x - G.pos.x) * z, dy = (o.z - G.pos.z) * z, a = G.yaw + Math.PI; if (o.gone || dx * dx + dy * dy > 120000) continue; c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(dx * Math.cos(a) - dy * Math.sin(a) + w / 2, dx * Math.sin(a) + dy * Math.cos(a) + h * .62, r, 0, 7); c.fill(); c.stroke(); }
   const near = world.nearRoad(G.pos.x, G.pos.z, o => !!o.n && o.c !== 20); if (near && G.time > (G.nameAt || 0)) { G.nameAt = G.time + .6; $('street').textContent = near.s[4].n; }
+  if (world.zoo.has(G.pos.x, G.pos.z)) $('street').textContent = t(ZOO.here);
 }
 function trimmed() { // drops the part already walked
   const r = G.route; let b = 0, bd = 1e9; for (let i = 0; i < Math.min(r.length - 1, 12); i++) { const [ax, az] = r[i], dx = r[i + 1][0] - ax, dz = r[i + 1][1] - az, q = Math.max(0, Math.min(1, ((G.pos.x - ax) * dx + (G.pos.z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(G.pos.x - ax - dx * q, G.pos.z - az - dz * q); if (d < bd - .01) { bd = d; b = i; } }
