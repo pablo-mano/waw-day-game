@@ -17,6 +17,7 @@ import { muzeum, palma, muzeumBlocks } from './muzeum.js';
 import { syrena, syrenaBlocks } from './syrena.js';
 import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
+import { nozyk, nozykBlocks } from './nozyk.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { norblin, norblinBlocks, norblinReplaced } from './norblin.js';
 import { mpw, mpwBlocks, mpwReplaced } from './powstanie.js';
@@ -52,6 +53,7 @@ const REPLACED = {
   florian: [1074.6, -1587.9, 35, 45],
   magdalena: [1243.75, -1925.7, 4.3, 5], ...koneserBlocks,
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
+  nozyk: [-949.3, 160.5, 18, 5], nozykEast: [-931.1, 157.6, 17.8, 5],
   koszykiE: [-219.3, 1691.8, 24.1, 5], koszykiW: [-320.8, 1686.2, 24.1, 5], koszykiS: [-280.1, 1749.5, 24.1, 5], koszykiDom: [-239.5, 1740.5, 7.6, 5], // the offices round Hala Koszyki, and the old house behind it
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
@@ -82,7 +84,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...museumBlocks(world));
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
-  world.buildings.push(...sejmBlocks(world));
+  world.buildings.push(...sejmBlocks(world), ...nozykBlocks(world));
   world.buildings.push(...norblinBlocks(world));
   world.buildings.push(...artsBlocks(world)); elektrowniaSolids(world);
   world.buildings.push(...mpwBlocks(world));
@@ -106,6 +108,7 @@ export function buildLandmarks(world) {
     ujazdow,
     magdalena, koneser, kordegarda,
     sejm,
+    nozyk,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
