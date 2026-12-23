@@ -19,7 +19,7 @@ export class Race extends Challenge {
   tick(dt, p) {
     const g = this.g, w = g.world; this.t += dt; const lead = this.d - (this.me = this.t % .5 < dt ? this.mine(p) : this.me ?? 0), near = far(this.p, p);
     if (this.t > HEAD && this.d < this.len) {
-      this.d = Math.min(this.len, this.d + PACE * (lead > 70 ? .86 : lead < -90 ? 1.1 : 1) * Math.min(1, (this.t - HEAD) / 2) * dt); while (this.i < this.at.length - 1 && this.at[this.i] < this.d) this.i++;
+      this.d = Math.min(this.len, this.d + PACE * (lead > 70 ? .86 : lead < -130 ? 1.6 : lead < -90 ? 1.1 : 1) /* far behind he rides at the higher speed, too */ * Math.min(1, (this.t - HEAD) / 2) * dt); while (this.i < this.at.length - 1 && this.at[this.i] < this.d) this.i++;
       const [ax, az] = this.path[this.i - 1], [bx, bz] = this.path[this.i], k = (this.d - this.at[this.i - 1]) / (this.at[this.i] - this.at[this.i - 1] || 1); this.p.x = ax + (bx - ax) * k; this.p.z = az + (bz - az) * k; this.p.y = w.height(this.p.x, this.p.z, this.p.y + .5);
       const to = Math.atan2(bx - ax, bz - az), d = Math.atan2(Math.sin(to - this.a), Math.cos(to - this.a)); this.a += d * Math.min(1, dt * 5); this.lean = (this.lean || 0) + (-d * .3 - (this.lean || 0)) * Math.min(1, dt * 5); if (this.d >= this.len) { g.sfx('end'); g.hint(X.first, 5000); }
     }

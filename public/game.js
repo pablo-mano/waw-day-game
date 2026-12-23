@@ -373,7 +373,7 @@ addEventListener('keydown', e => {
   if (!G.gaze && (e.code === 'KeyT' || Phone.key(e.code))) return tel.open(Phone.key(e.code));
   if (e.code === 'Space' && G.gaze) return later.press();
   if (e.code === 'KeyE' && G.can) ACT[G.can]();
-  if (e.code === 'KeyF' && !G.gaze && !G.tram && !G.in && !G.up && !under.w) { if (G.ride) dismount(); else if (G.near >= 0 && !G.boat) { scooters.take(G.near); G.ride = true; G.v = 0; sounds.play('unlock'); } }
+  if (e.code === 'KeyF' && !G.gaze && !G.tram && !G.in && !G.up && !under.w) { if (G.ride) dismount(); else if (G.near >= 0 && !G.boat) { scooters.take(G.near); G.ride = true; G.v = 0; sounds.play('unlock'); if (!G.toldFast && !chal.on) { G.toldFast = true; hint('hFast'); } } }
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = false; $('view').addEventListener('mousedown', () => { drag = true; if (G.mode === 'play' && !document.pointerLockElement) lock(); }); addEventListener('mouseup', () => drag = false);
@@ -402,9 +402,10 @@ function hear(dt) { // tells the sounds where the player is and what is around
 }
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 const wheel = () => [(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + (vr?.f || 0) + touch.f, (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (vr?.r || 0) + touch.r]; // forwards and to the right, by keys, stick or finger
+const RIDE = 8.2, FAST = 12.5; // the two speeds of a scooter, metres a second
 function movePlayer(dt) {
   const [f, r] = wheel(), go = G.mode === 'play' && !G.gaze && (f || r);
-  const top = G.ride ? 8.2 : !G.hands && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? hero().skill === 'legs' ? 6.7 : 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
+  const shift = keys.has('ShiftLeft') || keys.has('ShiftRight'), top = G.ride ? shift ? FAST : RIDE : !G.hands && shift ? hero().skill === 'legs' ? 6.7 : 5.6 : 1.9; G.v += ((go ? top : 0) - G.v) * Math.min(1, dt * (G.ride ? 1.7 : 8));
   if (go) { const a = G.yaw + Math.atan2(-r, f); let d = a - G.face; d = Math.atan2(Math.sin(d), Math.cos(d)); G.face += d * Math.min(1, G.vr && !G.ride ? 1 : dt * (G.ride ? 3.2 : 11)); G.turn = d; } else G.turn = 0;
   const hop = G.hop; G.hop = null; if (hop) { G.face = hop.a; G.v = hop.d / dt; } // a jump in VR: a very quick walk, so walls still count
   const n = Math.max(1, Math.ceil(G.v * dt / .25)), ox = G.pos.x, oz = G.pos.z;
@@ -428,7 +429,7 @@ function camera(dt) {
   if (G.gaze) { cam.position.copy(G.gaze.eye); cam.lookAt(G.gaze.look); me.root.visible = !later.alone; return; } // looking at one thing
   if (G.tram) return tram.view(cam);
   if (G.lens) { cam.position.set(G.pos.x, G.pos.y + 1.66, G.pos.z); const c = Math.cos(G.pitch); cam.lookAt(look.set(cam.position.x + Math.sin(G.yaw) * c, cam.position.y - Math.sin(G.pitch), cam.position.z + Math.cos(G.yaw) * c)); me.root.visible = false; return; } // looking through the photo camera
-  const wide = touch.on && cam.aspect < 1 ? 72 : 58; if (cam.fov !== wide) { cam.fov = wide; cam.updateProjectionMatrix(); } // a phone held upright would see too little to the left and right
+  const wide = (touch.on && cam.aspect < 1 ? 72 : 58) + (G.ride ? 7 * THREE.MathUtils.smoothstep(G.v, RIDE, FAST) : 0) /* the higher speed of the scooter is seen, too */; if (cam.fov !== wide) { cam.fov = wide; cam.updateProjectionMatrix(); } // a phone held upright would see too little to the left and right
   const far = G.in ? 2 : G.up ? 2.6 : under.w ? 2.9 : G.car ? 7.2 : G.boat ? 8.5 : G.ride ? 4.4 : 3.3; if (G.v > .5 && G.time - (G.moved || 0) > 2.5) { let d = G.face - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (G.car || G.boat || Math.abs(d) < 2) G.yaw += d * Math.min(1, dt * .9 * (G.car ? ride.boost : 1)); }
   const cp = Math.cos(G.pitch), dx = -Math.sin(G.yaw) * cp, dy = Math.sin(G.pitch), dz = -Math.cos(G.yaw) * cp, sx = -Math.cos(G.yaw) * .42, sz = Math.sin(G.yaw) * .42; look.set(G.pos.x + sx, G.pos.y + 1.55, G.pos.z + sz);
   let d = far; for (let q = .4; q <= far; q += .2) { const x = look.x + dx * (q + .25), y = look.y + dy * q, z = look.z + dz * (q + .25); if (G.in ? Math.abs(x) > 4.85 || z > 3.8 || z < -3.85 : G.up ? office.outside(x, y, z) : under.w ? under.shut(x, y, z) : world.shut(x, y, z, G.pos.y)) { d = Math.max(.35, q - .2); break; } }
