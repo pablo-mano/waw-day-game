@@ -161,9 +161,9 @@ function buildRoom() {
 const show = (id, on = true) => $(id).classList.toggle('on', on);
 function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); appRow($('dApps'), T, 'div'); named(); objective(); menu($('menu').dataset.p || 'main', $('menu').classList.contains('deep')); }
 let sight = null; function named(name) { if (name) sight = name; if (sight) $('iP').textContent = $('where').textContent = t(sight); } // the place behind the menu
-let vr, canVR = false; // the headset, if there is one
+let meter = null, vr, canVR = false; // the headset, if there is one
 function menu(p, deep = p !== 'main') { // deep: the player has chosen something; a narrow screen then shows only that, with a way back
-  if (p !== 'save') closePanel(); if ($('menu').dataset.p !== p || $('menu').classList.contains('deep') !== deep) $('title').scrollTop = 0; $('menu').dataset.p = p; for (const e of [$('menu'), $('title')]) e.classList.toggle('deep', deep); const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main', true)]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); try { sessionStorage.setItem('waw.menu', 1); } catch { } location.reload(); }]] : [])];
+  if (p !== 'save') closePanel(); if ($('menu').dataset.p !== p || $('menu').classList.contains('deep') !== deep) $('title').scrollTop = 0; $('menu').dataset.p = p; for (const e of [$('menu'), $('title')]) e.classList.toggle('deep', deep); const inGame = G.mode === 'pause', items = [...(canVR && !vr?.on ? [['vr', () => vr.enter()]] : []), ...(inGame ? [['resume', resume]] : [...(G.started && (G.step > 0 || store.get('at', null)) ? [['cont', () => begin(true)]] : []), ['story', () => menu('main', true)]]), ...(chal ? [['chal', () => menu('chal')]] : []), ['options', () => menu('options')], ['controls', () => menu('controls')], ['credits', () => menu('credits')], ...(vr?.on ? [['vrOut', () => vr.session?.end()]] : [['save', () => menu('save')], ['report', () => menu('report')]]), ...(meter ? [['meter', () => { if (inGame) resume(); else begin(true); if (G.film) endFilm(); meter.start(); }]] : []), ...(inGame && !vr?.on ? [['menu', () => { store.set('step', G.step); try { sessionStorage.setItem('waw.menu', 1); } catch { } location.reload(); }]] : [])];
   const nav = $('nav'); nav.replaceChildren(...items.map(([k, f], i) => { const b = document.createElement('button'); b.style.setProperty('--i', i); b.textContent = T(k); b.className = k === p || (k === 'story' && p === 'main') ? 'sel' : ''; b.onclick = f; return b; }));
   const pane = $('pane'); pane.replaceChildren(); const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; pane.append(e); return e; };
   el('button', 'up', '‹ ' + T('back')).onclick = () => menu('main');
@@ -425,7 +425,7 @@ function lamps() { // the sun fades on the way down, and the same light then shi
   const r = up > 0 ? [55, 85, 110][quality] : 20; if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
   if (!up) { sun.target.position.copy(G.pos); sun.position.set(G.pos.x + 9, G.pos.y + 60, G.pos.z + 6); }
 }
-const hour = () => [G.hour, END, 23][hours], oclock = h => { const m = Math.floor(h * 60 + .01) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const hour = () => G.test ?? [G.hour, END, 23][hours], oclock = h => { const m = Math.floor(h * 60 + .01) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function passing(dt) { // the hours go by while somebody plays, and the light with them
   if (!hours && !['load', 'title', 'pause'].includes(G.mode) && !G.film && !park?.on) G.hour = (G.hour + dt / HOUR) % 24;
   const h = G.film ? END : hour(); if (Math.abs(h - (G.told ?? -9)) > 1 / 60) { G.told = h; const s = oclock(Math.floor(h * 12 + .01) / 12), k = $('scr').querySelector('.clk'); if ($('clock').textContent !== s) $('clock').textContent = s; $('devC').textContent = oclock(h); if (k) k.textContent = oclock(h); }
@@ -466,6 +466,7 @@ const mm = $('mini').getContext('2d');
 function arrow(c) { c.fillStyle = '#d42027'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 15); c.lineTo(0, 7); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke(); }
 function you(c, w, h) { c.save(); c.translate(w / 2, h * .62); c.rotate(G.yaw - G.face); arrow(c); c.restore(); }
 function minimap() {
+  if (HANDY && (G.maps = (G.maps || 0) + 1) % 4) return; // a phone draws it every fourth picture
   const c = mm, w = c.canvas.width, h = c.canvas.height, k = world.mapK, z = 1.5; show('map', !G.in && !G.up); if (G.in || G.up) return;
   if (under.w) { // the plan of the station
     c.save(); c.fillStyle = '#c9c2b2'; c.fillRect(0, 0, w, h); c.translate(w / 2, h * .62); c.rotate(G.yaw + Math.PI); under.map(c, 5); c.restore(); you(c, w, h); $('street').textContent = under.where; $('dist').textContent = ''; G.nameAt = 0; return;
@@ -523,8 +524,8 @@ export function frame(dt) {
   touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
 function loop(time, xr) {
-  if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); vr.before(dt, xr); return frame(dt); } // the headset calls for its own frames
-  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ frame(dt); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
+  if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); meter?.before(); vr.before(dt, xr); frame(dt); return meter?.after(); } // the headset calls for its own frames
+  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ meter?.before(); frame(dt); meter?.after(); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
 }
 
 async function boot() {
@@ -548,6 +549,7 @@ async function boot() {
       quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET || HANDY ? 0 : 1); if (o !== quality || q === null) setQuality(); },
       started() { if (chal.on?.flat) chal.stop(); keys.clear(); renderer.setAnimationLoop(loop); organ.wake(); if (G.mode === 'title' || G.mode === 'pause') menu('main'); },
       ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
+    if (new URLSearchParams(location.search).has('pomiar')) { const { Measure } = await import('./measure.js'); meter = new Measure({ G, place, metro, renderer, leave, paper, hint, touch, level: () => G.vr ? vr.level : HANDY && !quality ? lite.level : '-', quality: () => T(['low', 'mid', 'high'][quality]) }); }
     canVR = await VR.can() && (HEADSET || !matchMedia('(pointer:coarse)').matches);
     await synced; if (G.renew) renew();
     opening(); clock.getDelta(); loop();
@@ -555,5 +557,5 @@ async function boot() {
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
 touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
-window.WAW = { saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { get meter() { return meter; }, saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 boot();
