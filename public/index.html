@@ -45,9 +45,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd34d;outline-offset:2p
 .sign span{display:block;background:var(--red);font-weight:600;padding:4px 26px 5px}
 #load{display:grid;place-content:center;gap:26px;background:var(--deep);justify-items:center;text-align:center}
 #track{width:min(330px,70vw);height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}#bar{height:100%;width:0;background:#fff;transition:width .3s}
-#title{padding:clamp(20px,5vh,56px) clamp(18px,6vw,100px);background:linear-gradient(90deg,#071d42e8,#071d42a8 42%,#071d4200 78%);overflow:auto}
-#title.pause{background:#071d42cc}
-#menu{display:grid;grid-template-columns:230px minmax(0,560px);gap:22px;margin-top:28px;align-items:start}
+#title{padding:clamp(20px,5vh,56px) clamp(18px,6vw,100px);isolation:isolate;overflow:auto}
+#title::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#071d42e0,#071d4294 40%,#071d4200 74%)}#title.pause::before{background:#071d42cc}
+#where{position:fixed;right:22px;bottom:22px;margin:0;background:var(--blue);border:2px solid #fff;border-radius:6px;padding:3px 14px 4px;font-weight:600}#title.pause #where{display:none}
+#dip{position:fixed;inset:0;background:#050d1f;opacity:0;pointer-events:none}
+#intro{cursor:pointer}#intro::before,#intro::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}#intro::before{top:0}#intro::after{bottom:0}
+#iS{position:absolute;left:6vw;bottom:calc(7vh + 26px)}#iS b{font-size:clamp(34px,4.2vw,54px);font-variant-numeric:tabular-nums}#iG{position:absolute;right:26px;bottom:calc(3.5vh - 15px);z-index:1}
+#pane{transition:opacity .6s}#title.idle #pane{opacity:0}
+.enter .sign{position:relative;z-index:2}.enter::before,.enter #osm,.enter #where{animation:in .9s 1.7s backwards}.enter #nav button{animation:in .45s calc(1.9s + var(--i)*60ms) backwards,slide .45s calc(1.9s + var(--i)*60ms) backwards}.enter #pane{animation:in .5s 2.2s backwards}
+@keyframes in{from{opacity:0}}@keyframes slide{from{transform:translateX(-26px)}}
+#menu{display:grid;grid-template-columns:230px minmax(0,clamp(460px,40vw,560px));gap:22px;margin-top:28px;align-items:start}
 #nav{display:grid;gap:4px}#nav button{text-align:left;font-size:21px;font-weight:600;padding:9px 18px;border-radius:7px;background:#0a2b5ed9}
 #nav button:hover,#nav .sel{background:#fff;color:var(--deep)}
 #pane{background:#0a2b5ed9;border-radius:9px;padding:18px 24px 22px}#pane h2{margin:0 0 8px;font-size:25px;line-height:1.15}#pane p{margin:0 0 6px;max-width:52ch}.warn{color:#ffd34d}
@@ -95,7 +102,9 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 </head>
 <body>
 <canvas id="view" aria-label="3D Warsaw"></canvas>
-<section id="title" class="lay"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div id="menu"><nav id="nav"></nav><div id="pane"></div></div><p id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a></p></section>
+<div id="dip"></div>
+<section id="title" class="lay"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div id="menu"><nav id="nav"></nav><div id="pane"></div></div><p id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a></p><p id="where"></p></section>
+<section id="intro" class="lay"><div id="iS" class="sign"><b id="iH"></b><span id="iP"></span></div><div id="iG"><kbd>Space</kbd> <span data-t="skip"></span></div></section>
 <section id="film" class="lay"><div id="fT"><div class="sign"><b>Warszawa</b><span>16:20</span></div></div><div id="fS"><kbd>Space</kbd> <span data-t="skip"></span></div></section>
 <section id="hud" class="lay">
   <div id="lens" class="lay"><i></i><div class="pill on"><span id="lS"></span> <span id="lW"></span></div></div>

@@ -15,6 +15,7 @@ import { syrena, syrenaBlocks } from './syrena.js';
 import { sejm, sejmBlocks } from './sejm.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
+import { prepareLibrary, library } from './buw.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
 
@@ -48,6 +49,7 @@ const solid = (world, [x, z], r, h) => ({ r: [[-r, -r], [r, -r], [r, r], [-r, r]
 
 // before the city is built: marks the blocks that a landmark replaces
 export function prepareLandmarks(world) {
+  prepareLibrary(world);
   for (const [name, [x, z, h, r, ok]] of Object.entries(REPLACED)) {
     let one = null, bd = 6; for (const o of world.buildings) if (Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; one = o; } } if (!one) { console.warn('landmark not in the map data:', name); continue; }
     for (const o of world.buildings) if (o.g === one.g && near(o, x, z, r) && (!ok || ok(o))) o.hide = name;
@@ -78,6 +80,7 @@ export function buildLandmarks(world) {
   const find = (name, x, z, h) => { let b = null, bd = 12; for (const o of world.buildings) if (o.hide === name && Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; b = o; } } if (!b) throw new Error(`${name} has no block at ${x}, ${z}`); return b; };
   const out = {}; world.props = [];
   for (const [name, make] of Object.entries({
+    ...(world.library ? { buw: library } : {}),
     florian,
     sejm,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
