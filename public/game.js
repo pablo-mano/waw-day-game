@@ -1,5 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 import { World, merge, X0, Z0, W, D } from './world.js';
+import { Guests } from './landmarks/koszyki.js';
 import { loadPerson, Person, Traffic, Crowd, makeScooter } from './actors.js';
 import { Scooters, Pages, Organ, Horn } from './things.js';
 import { Metro, Train, Ride } from './transport.js';
@@ -62,7 +63,7 @@ addEventListener('resize', resize);
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.at || place[s.to] || null; // where in the city it leads
 
@@ -503,7 +504,7 @@ export function frame(dt) {
   if (G.mode === 'metro' && train.g.visible && train.tick(dt, cam)) { train.t = 0; train.i = train.plan.length - 1; surface(); }
   if (G.in || G.mode === 'pause') organ?.tick(1e3);
   if (!G.in && G.mode !== 'pause') {
-    const p = front ? intro.focus : G.mode === 'title' || G.film ? cam.position : G.pos, at = front ? p : G.pos; if (traffic && !under.deep) traffic.tick(dt, p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up || under.w ? null : G.pos, folk: crowd.p, ride, honk }); if ((front ? intro.shot.near : G.mode !== 'title') && !under.deep) crowd?.tick(dt, at, [...place.solid, ...under.solid], (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(at.x - place.halinaAt?.x, at.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
+    const p = front ? intro.focus : G.mode === 'title' || G.film ? cam.position : G.pos, at = front ? p : G.pos; guests?.tick(dt, p); if (traffic && !under.deep) traffic.tick(dt, p, G.mode === 'title' || G.film ? {} : { player: G.car || G.up || under.w ? null : G.pos, folk: crowd.p, ride, honk }); if ((front ? intro.shot.near : G.mode !== 'title') && !under.deep) crowd?.tick(dt, at, [...place.solid, ...under.solid], (x, z) => traffic.coming(x, z, ride)); if (halina && Math.hypot(at.x - place.halinaAt?.x, at.z - place.halinaAt?.z) < 80) halina.tick(dt, 0, G.talk?.who === 'halina' ? 'talk' : '');
     const kd = Math.hypot(at.x - place.kazimierzAt.x, at.z - place.kazimierzAt.z); if (kd < 90) { const chat = G.talk?.who === 'kazimierz'; kazimierz.tick(dt, 0, chat ? 'talk' : ''); if (!chat) { const q = G.time * 5; place.crank.rotation.x = q; kazimierz.set('RUpperArm', -.55 + Math.sin(q) * .12, kazimierz.drop * .9); kazimierz.set('RForearm', -.95 + Math.cos(q) * .16); } }
     organ.tick(G.mode === 'title' || G.film || G.talk || under.w ? 1e3 : kd);
     pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { sounds.play('page'); store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
@@ -534,7 +535,7 @@ async function boot() {
     oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world);
     under = new Under({ scene, renderer, world, cam, lines: S.LINES, names: Object.fromEntries(S.STATIONS), src: [src.f001, src.m002, src.f005, src.m024], quality });
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid, under); place.solid.push(...world.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
-    traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
+    traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); guests = new Guests(world, world.group, Person, [src.f001, src.m002, src.m024, src.f005], [6, 11, 14][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
     chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     under.free(); leave(place.start); bar(1);
@@ -549,5 +550,5 @@ async function boot() {
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { saves, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { saves, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

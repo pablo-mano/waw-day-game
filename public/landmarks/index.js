@@ -17,6 +17,7 @@ import { sejm, sejmBlocks } from './sejm.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { prepareLibrary, library } from './buw.js';
+import { prepareKoszyki, koszyki } from './koszyki.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
 
@@ -40,6 +41,7 @@ const REPLACED = {
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
+  koszykiE: [-219.3, 1691.8, 24.1, 5], koszykiW: [-320.8, 1686.2, 24.1, 5], koszykiS: [-280.1, 1749.5, 24.1, 5], koszykiDom: [-239.5, 1740.5, 7.6, 5], // the offices round Hala Koszyki, and the old house behind it
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
 
@@ -51,7 +53,7 @@ const solid = (world, [x, z], r, h) => ({ r: [[-r, -r], [r, -r], [r, r], [-r, r]
 
 // before the city is built: marks the blocks that a landmark replaces
 export function prepareLandmarks(world) {
-  prepareLibrary(world);
+  prepareLibrary(world); prepareKoszyki(world);
   for (const [name, [x, z, h, r, ok]] of Object.entries(REPLACED)) {
     let one = null, bd = 6; for (const o of world.buildings) if (Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; one = o; } } if (!one) { console.warn('landmark not in the map data:', name); continue; }
     for (const o of world.buildings) if (o.g === one.g && near(o, x, z, r) && (!ok || ok(o))) o.hide = name;
@@ -84,6 +86,7 @@ export function buildLandmarks(world) {
   const out = {}; world.props = [];
   for (const [name, make] of Object.entries({
     ...(world.library ? { buw: library } : {}),
+    ...(world.koszyki ? { koszyki } : {}),
     florian,
     sejm,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
