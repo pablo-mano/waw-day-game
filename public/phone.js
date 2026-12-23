@@ -150,13 +150,14 @@ export class Phone {
     }
   }
   talk(m) {
-    const { G, T, t, chal, store } = this.g, now = this.current === m.id, doing = m.c && chal.on === m.c; if (m.id === 'story') store.put('sms', G.step); else this.read.add(m.id);
+    const { G, T, t, chal, store } = this.g, now = this.current === m.id, doing = m.c && chal.on === m.c, news = this.fresh().includes(m.id), hear = () => this.g.read(m.id === 'story' ? S.SMS[S.STEPS[G.step].id] : m.text, () => this.on && this.app === 'chat' && this.thread === m.id); // the messages of the present step if (m.id === 'story') store.put('sms', G.step); else this.read.add(m.id);
     const h = this.el('header', 'with'); this.button('back', '‹', () => this.go('chat'), h).setAttribute('aria-label', T('back')); this.el('b', '', m.title || m.name, h); this.el('span', '', m.title ? m.name : '', h);
     const o = this.el('div', 'talk'); let was = ''; for (const [who, x] of m.text) { const n = Array.isArray(who) ? t(who) : who; if (n !== was) this.el('small', '', n, o); was = n; this.el('p', '', t(x), o); }
     if (m.stars) this.g.starred(this.el('div', '', '', o), m.stars.stars, m.stars.heart); else if (m.done) this.el('div', 'stars', '✓', o);
     if (now) { const b = this.el('div', 'job', '', o); this.el('small', '', T('smsNow'), b); this.el('b', '', $('oT').textContent, b); if ($('oM').textContent) this.el('span', '', $('oM').textContent, b); }
     const f = this.el('div', 'acts'), at = now ? this.g.goal() : m.at; if (chal.on && !doing) this.el('p', '', `${T('smsFirst')} ${t(chal.on.x.name)}`, f);
     if (doing) this.button('main', T('quit'), () => { chal.stop(); this.draw(); }, f); else if (now && m.id !== 'story' && !G.up) this.button('main', T('smsDrop'), () => this.accept({ id: 'story' }), f); else if (!now && !chal.on && !G.up) this.button('main', T(m.id === 'story' ? 'smsStoryGo' : m.done ? 'smsAgain' : 'smsTake'), () => this.accept(m), f);
+    if (news) hear(); if (this.g.voiced) this.button('', T('smsHear'), hear, f);
     if (at) { const r = this.el('div', 'do', '', f); this.button('', T('smsMap'), () => this.go('map', m.id), r); if (this.far(at) > 250 && !this.grounded()) this.button('', T('rideTo'), () => this.order(now ? $('oT').textContent : m.title || m.name, at), r); }
   }
 

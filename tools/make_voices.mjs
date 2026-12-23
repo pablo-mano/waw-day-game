@@ -58,6 +58,10 @@ function lines() {
   for (const x of S.MOORED) add(S.TALK.bronka[0][0], x); for (const x of flat(S.SAIL)) add(S.TALK.bronka[0][0], x); for (const x of flat(S.DRIVE)) add(S.TALK.zygmunt[0][0], x);
   for (const l of [...S.FIRST, S.HOST]) add(...l);
   for (const c of Object.values(C)) for (const [w, x] of [...c.intro || [], ...c.soldier || []]) add(w, x);
+  // letters: Felek reads them, and Marysia what she has added. Only what they wrote is read, not the sentence about where it was found
+  for (const [, x] of [S.LETTER, S.NOTE, S.LETTER3, S.RECEIPT, S.SPRING]) add('', x, x.map(letter));
+  for (const x of S.PAGES) add(S.SMS.letter[0][0], x.x);
+  for (const l of Object.values(S.SMS).flat()) add(...l, l[1][0] === S.RIDDLES[1][0] ? l[1].map(letter) : null); for (const c of Object.values(C)) if (c.sms) add(c.intro[0][0], c.sms);
   const D = C.DONUT; D.names.forEach((w, i) => { for (const x of [D.alibi[i], ...D.cases.map(c => c[i]), D.no[i], D.yes[i]]) add(w, x); });
   const X = C.SOUP, cap = s => s[0].toUpperCase() + s.slice(1); for (const x of [X.hello, X.bye]) add(X.gran, x);
   add(X.gran, X.recall, [X.recall[0].match(/^(.*) (\S+)$/).slice(1).map(x => [GRAN, x]), null]); // OpenAI leaves out the last word when it says this in one go
@@ -66,6 +70,13 @@ function lines() {
     add(X.gran, text, text.map(x => x.match(/^(.*?) \(Fel(?:ek|ix) .*?[“„](.*?)”\) (.*)$/)).map(m => m && [[GRAN, m[1]], [FELEK, m[2]], [GRAN, m[3]]]));
   }
   return [...new Map(out.map(l => [key(l.name, l.text), l])).entries()].map(([id, l]) => ({ id, ...l }));
+}
+
+// a letter as [who, what they say]
+function letter(x, l) {
+  const said = x.match(/[“„]([^”]{60,})”$/)?.[1] || x, nth = { 1: ['One', 'Jeden'], 2: ['Two', 'Dwa'], 3: ['Three', 'Trzy'], 4: ['Four', 'Cztery'] };
+  const [his, hers] = said.split(/\n\nPS (?:from Maria|od Marysi): |(?<=\n\nFeli?[xe]k?)\n\n/), tidy = s => s.replace(/ [FM]\.$/, '').replace(/^(\d)\. /gm, (_, n) => `${nth[n][l]}. `);
+  return [[FELEK, tidy(his)], ...hers ? [[MARYSIA, tidy(hers)]] : []];
 }
 
 let spent = 0; // three at a time below: ElevenLabs allows no more on this plan
@@ -85,11 +96,11 @@ async function speak(l, who, text, file) {
 async function record(l) {
   const files = l.parts.map((_, i) => join(tmp, `${l.id}-${i}-${voice(l.parts[i][0], l.l)}.mp3`)); for (const [i, [who, text]] of l.parts.entries()) await speak(l.l, who, text, files[i]);
   const cut = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse', phone = l.who === GRAN ? ',highpass=f=350,lowpass=f=3300' : '';
-  const each = l.parts.map(([who], i) => `[${i}]aresample=44100,${cut},loudnorm=I=${l.who === GRAN && who === FELEK ? -25 : -18}:TP=-2,aresample=44100${phone}[p${i}]`).join(';');
+  const each = l.parts.map(([who], i) => `[${i}]aresample=44100,${cut},loudnorm=I=${l.who === GRAN && who === FELEK ? -25 : -18}:TP=-2,aresample=44100${phone}${l.who || i === l.parts.length - 1 ? '' : ',apad=pad_dur=0.8'}[p${i}]`).join(';');
   await run('ffmpeg', ['-v', 'error', '-y', ...files.flatMap(f => ['-i', f]), '-filter_complex', `${each};${l.parts.map((_, i) => `[p${i}]`).join('')}concat=n=${files.length}:v=0:a=1`, '-ac', '1', '-b:a', '64k', '-map_metadata', '-1', join(OUT, `${l.id}.mp3`)]); for (const f of files) rmSync(f);
 }
 
-const args = process.argv.slice(2); if (args.includes('--list')) { console.log(JSON.stringify(lines())); process.exit(); }
+const args = process.argv.slice(2); if (args.includes('--list')) { writeFileSync(1, JSON.stringify(lines())); process.exit(); }
 const only = args.filter(a => !a.startsWith('--')), all = lines(), has = () => new Set(readdirSync(OUT).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)));
 const nobody = [...new Set(all.flatMap(l => l.parts.map(p => p[0])).filter(w => !cast(w)))]; if (nobody.length) throw new Error(`No voice in CAST for: ${nobody.join(', ')}`);
 const old = has(), known = new Set(all.map(l => l.id)); let todo = all.filter(l => !old.has(l.id) && (!only.length || only.includes(l.who) || l.who === GRAN && only.includes(MARYSIA)) && !args.includes(l.l ? '--en' : '--pl'));

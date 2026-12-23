@@ -15,9 +15,11 @@ export class Voices {
     this.kept.set(id, p); if (this.kept.size > 8) this.kept.delete(this.kept.keys().next().value); return p;
   }
   soon(who, text) { if (this.live) this.load(who, text); } // the next line, so that it is there in time
-  say(who, text) {
-    this.stop(); if (!this.live) return; const l = this.line = { state: 'load', t: 0, from: 0 };
-    this.load(who, text).then(b => { if (this.line !== l || l.state !== 'load') return; if (!b) { this.line = null; return; } l.buffer = b; l.state = 'wait'; }); // tick starts it, if the game is not paused
+  say(who, text) { this.read([[who, text]]); }
+  // a few lines one after another. shown: tells whether they can still be seen, if they are not a subtitle
+  read(list, shown) {
+    this.stop(); if (!this.live || !list.length) return; const [[who, text], ...rest] = list, l = this.line = { state: 'load', t: 0, from: 0, rest, shown }; if (rest.length) this.soon(...rest[0]);
+    this.load(who, text).then(b => { if (this.line !== l || l.state !== 'load') return; if (!b) { this.line = null; if (rest.length) this.read(rest, shown); return; } l.buffer = b; l.state = 'wait'; }); // tick starts it, if the game is not paused
   }
   start(l) {
     const c = this.organ.c, s = l.src = c.createBufferSource(); s.buffer = l.buffer; s.connect(c.destination); l.began = c.currentTime - l.from; l.state = 'play';
@@ -25,11 +27,11 @@ export class Voices {
   }
   hold(l) { const s = l.src; l.src = null; l.from = Math.min(l.buffer.duration, this.organ.c.currentTime - l.began); l.state = 'wait'; s.stop(); }
   stop() { const s = this.line?.src; if (s) { this.line.src = null; s.stop(); } this.line = null; }
-  // shown: the line is still on the screen; paused: the menu is open or the page is hidden
+  // shown: the subtitle is still on the screen; paused: the menu is open or the page is hidden
   tick(dt, shown, paused) {
-    const l = this.line; if (!l) return; if (!this.live || (!shown && !paused)) return this.stop();
+    const l = this.line; if (!l) return; if (!this.live || (!(l.shown ? l.shown() : shown) && !paused)) return this.stop();
     if (paused) { if (l.state === 'play') this.hold(l); return; }
-    l.t += dt; if (l.state === 'wait') this.start(l); else if (l.state === 'load' && l.t > WAIT) this.line = null;
+    l.t += dt; if (l.state === 'wait') this.start(l); else if (l.state === 'load' && l.t > WAIT) this.line = null; else if (l.state === 'done' && l.rest.length && l.t > AFTER) this.read(l.rest, l.shown);
   }
   // may the next line come? undefined: this line has no voice, so the time to read it decides
   get over() { const l = this.line; return l ? l.state === 'done' && l.t > AFTER : undefined; }
