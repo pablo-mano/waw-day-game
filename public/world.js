@@ -282,7 +282,7 @@ export class World {
       const geo = new THREE.BufferGeometry(); geo.setIndex(idx);
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1, 2));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, this.baseMat); m.receiveShadow = true; this.group.add(m); this.tiles.push(m);
+      const m = new THREE.Mesh(geo, this.baseMat); m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); this.tiles.push(m);
     }
     // the map for the corner of the screen: the same drawing, in map colours
     const mk = 2600 / D, mc = Object.assign(document.createElement('canvas'), { width: Math.round(W * mk), height: 2600 }), m = mc.getContext('2d');
@@ -389,7 +389,7 @@ export class World {
     }
     const g = new THREE.BufferGeometry(); g.setIndex(s.i);
     for (const [n, a, q] of [['position', s.p, 3], ['normal', s.n, 3], ['color', s.c, 3], ['uv', s.u, 2], ['aT', s.t, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, q));
-    const m = new THREE.Mesh(light(small(g)), this.mat); m.castShadow = m.receiveShadow = true; this.group.add(m); if (plain) this.blocks.push(m); return m;
+    const m = new THREE.Mesh(light(small(g)), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); if (plain) this.blocks.push(m); return m;
   }
   facade() {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide });

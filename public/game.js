@@ -35,6 +35,9 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, p
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 9000), haze = new THREE.Color('#dcc7a6');
 scene.fog = new THREE.FogExp2(haze, .00034);
+// Before each picture three.js works out where every object stands, also the hidden ones, and most people and landmarks are hidden. Here
+// what is hidden waits until it is shown again.
+{ const P = THREE.Object3D.prototype, all = P.updateMatrixWorld; let drawing = false; P.updateMatrixWorld = function (force) { if (drawing && !this.visible) this.matrixWorldNeedsUpdate = true; else all.call(this, force); }; scene.updateMatrixWorld = force => { drawing = true; all.call(scene, force); drawing = false; }; }
 const SUN = new THREE.Vector3(-.70, .55, .50).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN, moon: { value: MOON } },
