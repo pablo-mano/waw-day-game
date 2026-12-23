@@ -290,7 +290,7 @@ export class World {
     for (const [t, c, w] of [[o => o.c > 8 && o.c < 16, '#fff', 1.8], [o => o.c === 20 || o.c === 21, '#a79d92', 1.5], [o => o.c < 9, '#c9bfae', o => RW[o.c] + 4], [o => o.c < 9, '#fff', o => RW[o.c] + 2]]) {
       m.strokeStyle = c; for (const o of this.roads) if (!o.u && t(o)) { m.lineWidth = (typeof w === 'number' ? w : w(o)) * mk; m.beginPath(); T(o.p); m.stroke(); }
     }
-    m.fillStyle = '#cfc3b2'; for (const o of this.buildings) { m.beginPath(); T(o.r); (o.o || []).forEach(T); m.fill('evenodd'); }
+    m.fillStyle = '#cfc3b2'; for (const o of this.buildings) { if (o.pool) continue; m.beginPath(); T(o.r); (o.o || []).forEach(T); m.fill('evenodd'); }
     this.map = mc; this.mapK = mk;
   }
   groundMat(map) {
