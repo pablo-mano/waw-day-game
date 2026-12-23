@@ -8,10 +8,9 @@ function helmet(k, u, v, y, r, h, n = 8, a = Math.PI / 8) {
   k.lathe('bronze', '#3d5a50', u, v, [q(.38, .29), q(.38, .42)], n, a, false); for (let i = 0; i < n; i++) { const f = a + i / n * Math.PI * 2; k.bar('bronze', COPPER, [u + Math.cos(f) * r * .46, y + h * .29, v + Math.sin(f) * r * .46], [u + Math.cos(f) * r * .46, y + h * .42, v + Math.sin(f) * r * .46], r * .055, r * .055, 4); }
   k.lathe('bronze', COPPER, u, v, [q(.62, .42), q(.62, .44), q(.5, .48), q(.44, .53), q(.2, .59), q(.13, .64), q(.18, .67), q(.07, .7), q(.03, .97)], n, a, false); k.ball('bronze', '#c9a64c', u, y + h * .73, v, r * .13, r * .13, r * .13, 8); k.ball('bronze', '#c9a64c', u, y + h * .97, v, r * .07, r * .07, r * .07, 6);
 }
-const dial = () => picture(256, 256, (g, w) => { g.translate(w / 2, w / 2); g.fillStyle = '#2a2723'; g.beginPath(); g.arc(0, 0, 126, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#d9b45a'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 78, 0, 7); g.stroke(); g.font = '600 30px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { g.save(); g.rotate(i * Math.PI / 6); g.translate(0, -98); g.fillText(t, 0, 2); g.restore(); }); for (const [a, l, b] of [[(17.4) / 6 * Math.PI, 62, 9], [.8 * Math.PI, 92, 6]]) { g.save(); g.rotate(a); g.fillRect(-b / 2, -l, b, l + 14); g.restore(); } });
 
 export function* castle(world, find) {
-  const Y = 30.9, k = new Kit(-26, Y, -1140, 2.4), P = (x, z) => k.local(x, z), red = '#a5604b', inner = '#b48a58', trim = SAND, tile = '#8d4c39', clock = dial();
+  const Y = 30.9, k = new Kit(-26, Y, -1140, 2.4), P = (x, z) => k.local(x, z), red = '#a5604b', inner = '#b48a58', trim = SAND, tile = '#8d4c39';
   const w1 = (y, h, w, m = {}) => ({ y, h, w, deep: .34, frame: '#5b6a52', trim, tw: .2, sill: trim, fw: .055, ...m });
   const rows = [w1(1.5, 1.25, 1.1), w1(4.6, 2.5, 1.35, { hood: trim }), w1(9, 1.75, 1.35)], opt = { mat: 'plaster', col: red, bay: 4.3, pad: 1.4, min: 4 };
   const out = [P(-58, -1188.2), P(-63.9, -1094.3), P(8.8, -1093), P(12.9, -1100.6)], ins = [P(-44.5, -1170.1), P(-46.4, -1108.4), P(6.6, -1107.5), P(-.1, -1169.7)], rid = [P(-51.3, -1179.2), P(-55.2, -1101.3), P(12.9, -1100.6), P(10.9, -1178.7)], ne = P(-7.4, -1187.9);
@@ -40,7 +39,8 @@ export function* castle(world, find) {
     const [u, v] = tw, a = 4.15, T = rect(u - a, v - a, u + a, v + a), row = [w1(5.4, 2.2, 1.3), w1(10.4, 1.9, 1.3), w1(15.4, 2, 1.3), w1(20.2, 1.9, 1.2)]; k.facade(T, -3, 29, row, { ...opt, bay: 9, pad: 0, min: 5 });
     for (const [y, d] of [[13, .3], [18.6, .4], [24, .35], [28.6, .6]]) k.cornice('stone', trim, T, [[d * .6, y, y + .35], [d, y + .35, y + .7]]); k.cap('stone', trim, grow(T, .6), 29.3);
     for (const p of T) for (let y = 0, i = 0; y < 28; y += .66, i++) k.box('stone', trim, p[0], y, p[1], i % 2 ? 1 : 1.5, .6, i % 2 ? 1.5 : 1);
-    for (const n of [[-1, 0], [1, 0], [0, 1], [0, -1]]) k.sign(clock, u + n[0] * (a + .1), 26.4, v + n[1] * (a + .1), 3.6, 3.6, n, .15);
+    // the four dials are in ../clocks.js, where their hands turn
+    for (const n of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { const w = k.side(...[-1, 1].map(e => [u + n[0] * a - n[1] * 1.95 * e, v + n[1] * a + n[0] * 1.95 * e])), q = w.n[0] * n[0] + w.n[1] * n[1] > 0 ? w : k.side(...[1, -1].map(e => [u + n[0] * a - n[1] * 1.95 * e, v + n[1] * a + n[0] * 1.95 * e])); for (const [s0, s1, y0, y1] of [[0, .3, 24.45, 28.35], [3.6, 3.9, 24.45, 28.35], [.3, 3.6, 24.45, 24.75], [.3, 3.6, 28.05, 28.35]]) k.block('stone', trim, q, s0, s1, y0, y1, .16); }
     k.facade(circle(3.7, 8, u, v, Math.PI / 8), 29.3, 34.6, [w1(30.4, 3, 1.2, { arch: true, hood: null, sill: null, frame: null })], { ...opt, bay: 3, pad: 0, min: 1 }); k.cornice('stone', trim, circle(3.7, 8, u, v, Math.PI / 8), [[.3, 34.1, 34.6]]); helmet(k, u, v, 34.6, 3.9, 25);
     // the gate
     k.box('stone', trim, u - a - .25, -1, v, .7, 5.6, 5); k.box('glass', '#15120f', u - a - .62, -1, v, .1, 4.4, 2.7); k.box('stone', trim, u - a - .4, 4.6, v, 1, .5, 5.6); k.box('stone', trim, u - a - .7, -1, v - 1.9, .4, 5.4, .55); k.box('stone', trim, u - a - .7, -1, v + 1.9, .4, 5.4, .55);

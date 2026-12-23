@@ -1,10 +1,10 @@
 // The saved game. It always lives in this browser; a player who signs in with Google also gets a copy on their account, so it can go on elsewhere.
-const STORY = ['step', 'pages', 'soup', 'bowls', 'at'], LATER = ['scoot', 'at']; // LATER: changes too small and too frequent to send at once
-const OLD = { free: 'bronka' }; // where a story goes on that had ended before the next chapter existed
+const STORY = ['step', 'pages', 'bowls', 'dials', 'who', 'at'], LATER = ['scoot', 'at']; // LATER: changes too small and too frequent to send at once
+const OLD = { free: 'bronka', roam: 'zygmunt' }; // where a story goes on that had ended before the next chapter existed
 const SOON = 2000, SLOW = 120000, RETRY = 60000;
 
 // ---------- the save as data ----------
-const empty = s => !s.story && !s.coffee && !Object.keys(s.ch).length;
+const empty = s => !s.story && !s.coffee && !s.clocks?.length && !Object.keys(s.ch).length;
 export function mergeChallenges(a, b) { // the better result of each challenge; at the same stars nothing that was won is lost
   const out = { ...b };
   for (const id in a) { const p = a[id], q = b[id]; if (!q) { out[id] = p; continue; } const [hi, lo] = (q.stars || 0) > (p.stars || 0) ? [q, p] : [p, q]; out[id] = { ...lo, ...hi }; for (const k in lo) if (lo[k] === true) out[id][k] = true; }
@@ -12,7 +12,8 @@ export function mergeChallenges(a, b) { // the better result of each challenge; 
 }
 // what to do when both this browser and the account have something new. first: the step at which every story starts
 export function merge(mine, theirs, first, playing) {
-  const save = { v: 1, story: mine.story, coffee: mine.coffee || theirs.coffee ? 1 : 0, ch: mergeChallenges(mine.ch, theirs.ch) }, a = mine.story, b = theirs.story;
+  const save = { v: 1, story: mine.story, coffee: mine.coffee || theirs.coffee ? 1 : 0, ch: mergeChallenges(mine.ch, theirs.ch) }, found = [...new Set([...(mine.clocks || []), ...(theirs.clocks || [])])], a = mine.story, b = theirs.story;
+  if (found.length) save.clocks = found; // a clock once found stays found
   if (!b || (a && a.step === b.step && a.pages.length === b.pages.length)) return { save };
   if (!a || (a.step === first && !playing)) { save.story = b; return { save }; }
   if (b.step === first) return { save };
@@ -28,18 +29,18 @@ export class Saves {
   get works() { this.store.put('try', 1); return this.store.get('try', 0) === 1; } // false where the browser keeps nothing: then there is nothing to send either
 
   pack() {
-    const g = (k, d) => this.store.get(k, d), n = g('step', null), step = n === null ? null : this.steps[n], story = step ? { step, pages: g('pages', []), scoot: g('scoot', {}) } : null, soup = g('soup', null), bowls = g('bowls', 0), at = g('at', null);
-    if (story && at) story.at = at; if (story && soup !== null) story.soup = soup; if (story && bowls) story.bowls = bowls;
-    return { v: 1, story, coffee: g('coffee', 0) ? 1 : 0, ch: g('ch', {}) };
+    const g = (k, d) => this.store.get(k, d), n = g('step', null), step = n === null ? null : this.steps[n], story = step ? { step, pages: g('pages', []), scoot: g('scoot', {}) } : null, bowls = g('bowls', 0), dials = g('dials', []), who = g('who', null), clocks = g('clocks', []), at = g('at', null);
+    if (story && at) story.at = at; if (story && bowls) story.bowls = bowls; if (story && dials.length) story.dials = dials; if (story && who !== null) story.who = who;
+    return { v: 1, story, coffee: g('coffee', 0) ? 1 : 0, ch: g('ch', {}), ...(clocks.length ? { clocks } : {}) };
   }
   unpack(s) {
     const t = s.story, put = (k, v) => v === undefined || v === null ? this.store.drop(k) : this.store.put(k, v), step = t ? this.steps.indexOf(t.step) : -1;
-    put('step', t ? Math.max(0, step) : null); for (const k of STORY.slice(1)) put(k, t?.[k]); put('scoot', t?.scoot); put('coffee', s.coffee); put('ch', s.ch);
+    put('step', t ? Math.max(0, step) : null); for (const k of STORY.slice(1)) if (k !== 'who' || !t || t.who !== undefined) put(k, t?.[k]); /* an older save does not say who the player is: ask, or keep what was chosen here */ put('clocks', s.clocks?.length ? s.clocks : null); put('scoot', t?.scoot); put('coffee', s.coffee); put('ch', s.ch);
   }
   set(save) { const was = JSON.stringify(this.pack().story); this.unpack(save); if (JSON.stringify(this.pack().story) !== was) this.leaving = !!this.applied(); }
 
   // ---------- keeping the account up to date ----------
-  touched(k) { if (!this.signedIn || !(STORY.includes(k) || ['scoot', 'coffee', 'ch'].includes(k))) return; this.plan(LATER.includes(k) ? SLOW : SOON); }
+  touched(k) { if (!this.signedIn || !(STORY.includes(k) || ['scoot', 'coffee', 'ch', 'clocks'].includes(k))) return; this.plan(LATER.includes(k) ? SLOW : SOON); }
   plan(ms) { const due = Date.now() + ms; if (this.due && this.due <= due) return; clearTimeout(this.timer); this.due = due; this.timer = setTimeout(() => this.push(), ms); }
   say(status) { this.status = status; this.changed(); }
   async call(path, method = 'GET', body, more = {}) { const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000), ...more }); return { status: r.status, data: await r.json().catch(() => ({})) }; }

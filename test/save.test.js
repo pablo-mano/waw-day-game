@@ -32,7 +32,7 @@ test('false confirmations are refused', async () => {
   for (const b of ['{', 'null', {}, { credential: 5 }]) assert.equal((await call(session.POST, 'POST', b)).status, 400); assert.equal((await call(session.POST, 'POST', { credential: await credential('1') }, { origin: 'https://evil.test' })).status, 403);
 });
 test('a save comes back as it was, on another device too', async () => {
-  const a = await login('1'), save = { ...game('pages', { pages: [0, 2], scoot: { 12: [1.5, -2, .3, 30.1] }, at: [10.25, -3, 31, 1.2], soup: 1, bowls: 3 }), coffee: 1, ch: { duck: { stars: 3, done: true, rich: true }, race: { stars: 1, done: true, time: 88 } } };
+  const a = await login('1'), save = { ...game('pages', { pages: [0, 2], scoot: { 12: [1.5, -2, .3, 30.1] }, at: [10.25, -3, 31, 1.2], bowls: 3, who: 4, dials: ['zamek'] }), clocks: ['zamek', 'lew'], coffee: 1, ch: { duck: { stars: 3, done: true, rich: true }, race: { stars: 1, done: true, time: 88 } } };
   assert.equal((await call(saves.PUT, 'PUT', { player: a.data.player, rev: 0, save }, a)).data.rev, 1); const b = await login('1'); assert.equal(b.data.rev, 1); assert.deepEqual(b.data.save, save); assert.deepEqual((await call(saves.GET, 'GET', undefined, a)).data.save, save);
   assert.equal((await login('2')).data.save, null);
 });
@@ -67,5 +67,5 @@ test('merging keeps the better result and asks only when the stories differ', ()
 });
 test('a story that had ended goes on with the next chapter', () => {
   globalThis.addEventListener ??= () => { }; const kept = new Map(), store = { get: (k, d) => kept.has(k) ? JSON.parse(kept.get(k)) : d, put: (k, v) => kept.set(k, JSON.stringify(v)), drop: k => kept.delete(k), set(k, v) { this.put(k, v); } };
-  const s = new Saves({ store, steps: ['letter', 'bar', 'bronka', 'roam'], changed() { }, applied() { }, playing: () => false }); s.push = () => { }; s.meet({ player: 'p', name: 'Ola', rev: 4, at: 0, save: game('free', { soup: 1 }) }); assert.equal(store.get('step'), 2); assert.equal(s.pack().story.step, 'bronka');
+  const s = new Saves({ store, steps: ['letter', 'bar', 'bronka', 'roam'], changed() { }, applied() { }, playing: () => false }); s.push = () => { }; s.meet({ player: 'p', name: 'Ola', rev: 4, at: 0, save: game('free', { bowls: 1 }) }); assert.equal(store.get('step'), 2); assert.equal(s.pack().story.step, 'bronka');
 });

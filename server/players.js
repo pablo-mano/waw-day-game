@@ -61,14 +61,17 @@ export async function store(id, rev, save) {
 
 const num = (v, max = 1e7) => Number.isFinite(v) && Math.abs(v) <= max, nums = (a, n) => Array.isArray(a) && a.length === n && a.every(v => num(v, 1e5));
 const entries = (o, max) => o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).slice(0, max) : [];
+const ids = a => Array.isArray(a) ? [...new Set(a)].filter(v => typeof v === 'string' && /^[a-z0-9]{1,24}$/.test(v)).slice(0, 50) : []; // short names, such as those of the clocks
 export function clean(s) { // only what is listed here gets saved; null when it is not a save at all
   if (!s || typeof s !== 'object' || s.v !== 1) return null;
   const out = { v: 1, story: null, coffee: s.coffee ? 1 : 0, ch: {} }, t = s.story;
   if (t) {
     if (typeof t !== 'object' || typeof t.step !== 'string' || !/^[a-z0-9]{1,24}$/.test(t.step)) return null;
     out.story = { step: t.step, pages: Array.isArray(t.pages) ? [...new Set(t.pages)].filter(n => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 50) : [], scoot: Object.fromEntries(entries(t.scoot, 600).filter(([k, v]) => /^\d{1,4}$/.test(k) && nums(v, 4))) };
-    if (nums(t.at, 4)) out.story.at = t.at; if (t.soup === 0 || t.soup === 1) out.story.soup = t.soup; if (Number.isInteger(t.bowls) && t.bowls > 0 && t.bowls < 10) out.story.bowls = t.bowls;
+    if (nums(t.at, 4)) out.story.at = t.at; if (Number.isInteger(t.bowls) && t.bowls > 0 && t.bowls < 10) out.story.bowls = t.bowls;
+    if (Number.isInteger(t.who) && t.who >= 0 && t.who < 20) out.story.who = t.who; const dials = ids(t.dials); if (dials.length) out.story.dials = dials;
   }
+  const clocks = ids(s.clocks); if (clocks.length) out.clocks = clocks;
   for (const [id, c] of entries(s.ch, 100)) if (/^[a-z0-9]{1,24}$/.test(id) && c && typeof c === 'object') out.ch[id] = Object.fromEntries(entries(c, 12).filter(([k, v]) => /^[a-z]{1,12}$/.test(k) && (typeof v === 'boolean' || (num(v) && (k !== 'stars' || (Number.isInteger(v) && v >= 0 && v <= 3))))));
   return out;
 }

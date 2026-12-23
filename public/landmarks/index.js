@@ -27,6 +27,7 @@ import { walls, wallBlocks, barbakan } from './walls.js';
 import { prepareLibrary, library, plantLibrary } from './buw.js';
 import { levelPark, fountainBlocks } from '../fountains.js';
 import { prepareKoszyki, koszyki } from './koszyki.js';
+import { DIAL, lew, simonetti, piekarska, mariensztat, instytut } from './clocks.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
 import { around } from '../world.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
@@ -59,6 +60,7 @@ const REPLACED = {
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
   nozyk: [-949.3, 160.5, 18, 5], nozykEast: [-931.1, 157.6, 17.8, 5],
   koszykiE: [-219.3, 1691.8, 24.1, 5], koszykiW: [-320.8, 1686.2, 24.1, 5], koszykiS: [-280.1, 1749.5, 24.1, 5], koszykiDom: [-239.5, 1740.5, 7.6, 5], // the offices round Hala Koszyki, and the old house behind it
+  ...Object.fromEntries(Object.entries(DIAL).map(([n, d]) => [n, [...d.at, 5]])), // the houses with clocks on them
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
 
@@ -87,7 +89,7 @@ export function prepareLandmarks(world) {
   // four café gardens and a kiosk stand in the market square as if they were houses
   const cafe = o => near(o, ...MARKET, 34) && !o.hide; world.cafes = world.buildings.filter(cafe); world.buildings = world.buildings.filter(o => !cafe(o));
   // the houses whose front is on the square
-  const sees = faces(world.buildings); world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && sees(o)); for (const o of world.fronts) o.hide = 'market';
+  const sees = faces(world.buildings); world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && !o.hide && sees(o)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
   world.buildings.push(...ujazdowBlocks(world));
   world.buildings.push(...koneserSolids(world));
@@ -132,6 +134,7 @@ export function buildLandmarks(world) {
     mpw,
     zacheta, filharmonia,
     norblin,
+    lew, simonetti, piekarska, mariensztat, instytut,
     centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) };
   // whose blocks are these? Blocks with other names belong to the landmark their name begins with, or to the nearest one
   const all = Object.entries(makers).filter(([name]) => !REPLACED[name] || world.buildings.some(o => o.hide === name)), names = all.map(e => e[0]), blocks = {}, spare = [];

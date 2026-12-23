@@ -38,7 +38,7 @@ export class Phone {
   far(p) { const m = this.me(); return Math.hypot(p.x - m.x, p.z - m.z) * 1.35; } // about how far by street
   km(d) { return d > 950 ? (d / 1000).toFixed(1).replace('.', this.g.lang ? ',' : '.') + ' km' : Math.max(10, Math.round(d / 10) * 10) + ' m'; }
   price(m) { const v = (8 + m * .0032).toFixed(2); return (this.g.lang ? v.replace('.', ',') : v) + ' zł'; }
-  grounded() { const { G, chal, under, T } = this.g; return G.boat ? T('rideBoat') : G.in || G.up || under.w ? T('rideOut') : chal.solo ? T('busy') : ''; } // why no car can come now
+  grounded() { const { G, chal, under, T } = this.g; return G.boat ? T('rideBoat') : G.tram ? T('rideTram') : G.in || G.up || under.w ? T('rideOut') : chal.solo ? T('busy') : ''; } // why no car can come now
 
   // ---------- missions ----------
   get current() { const { G, chal } = this.g; return G.up || G.side ? 'side' : (chal?.on || chal?.going)?.id || 'story'; } // the thread of the mission the player is on
@@ -84,6 +84,7 @@ export class Phone {
     for (const s of Object.values(metro.at)) { mark('metro', s.p, s.name, `${T('metro')} ${S.LINES.filter(l => l.stops.includes(s.id)).map(l => l.id).join(', ')}`, 'M'); taken.push(s.p); }
     for (const r of S.RIDES) if (!r[5] && taken.every(p => Math.hypot(p.x - r[2], p.z - r[3]) > 90)) mark('spot', { x: r[2], z: r[3] }, r[this.g.lang], r[4] ? t(r[4]) : '', '');
     for (const m of this.missions()) if (m.at && m.id !== this.current) mark(m.done ? 'job done' : 'job', m.at, m.title || (m.id === 'story' ? t(S.STEPS[G.step].say) : T('side1')), m.stars ? '★'.repeat(m.stars.stars) + '☆'.repeat(3 - m.stars.stars) : m.name, '★', m.id);
+    for (const c of this.g.clocks.all) if (this.g.clocks.has(c.id)) mark('spot', c.spot, t(c.n), T('clocks'), '');
     const main = goal && mark('goal', goal, $('oT').textContent, $('oM').textContent, '', this.current);
     const z = this.el('div', 'zoom', '', box); for (const [s, k, f] of [['+', 'mapIn', () => this.zoom(1.5)], ['−', 'mapOut', () => this.zoom(1 / 1.5)], ['◎', 'mapMe', () => { this.view = [this.me().x, this.me().z, Math.max(.4, this.view[2])]; this.wait = 0; }]]) this.button('', s, f, z).setAttribute('aria-label', T(k));
     this.card = this.el('div', 'card'); const p = this.pick && this.marks.find(m => m.id ? m.id === this.pick : m.name === this.pick); this.choose(p || main || null, true);
@@ -144,7 +145,7 @@ export class Phone {
     const { T, chal } = this.g, all = this.missions(), now = this.current, m = this.thread && all.find(q => q.id === this.thread); if (m) return this.talk(m); this.thread = null; const fresh = this.fresh();
     this.top(BUBBLE, T('appChat'), T('chalN').replace('{n}', chal.sum).replace('{m}', chal.all.length * 3)); const near = new Map(all.map(q => [q, q.at ? this.far(q.at) : 0])), rank = q => q.id === now ? 0 : q.id === 'story' ? 1 : fresh.includes(q.id) ? 2 : q.done ? 4 : 3; all.sort((a, b) => rank(a) - rank(b) || near.get(a) - near.get(b));
     for (const q of all) {
-      const on = q.id === now, b = this.button('th' + (on ? ' now' : '') + (fresh.includes(q.id) ? ' new' : ''), '', () => this.go('chat', q.id)), l = this.el('div', '', '', b); this.el('i', 'face', q.id === 'story' ? '' : q.name.replace(/^(Pani?|Mrs?|Madame|Kurier|Szklarz|The|Złota) /, '')[0], b).style.setProperty('--h', [...q.id].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 360); if (q.id === 'story') b.lastChild.innerHTML = POT; b.prepend(b.lastChild);
+      const on = q.id === now, b = this.button('th' + (on ? ' now' : '') + (fresh.includes(q.id) ? ' new' : ''), '', () => this.go('chat', q.id)), l = this.el('div', '', '', b); this.el('i', 'face', q.id === 'story' ? '' : q.name.replace(/^(Pani?|Mrs?|Madame|Kurier|Szklarz|The|Złota) /, '')[0], b).style.setProperty('--h', [...q.id].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 360); if (q.id === 'story') b.lastChild.innerHTML = WATCH; b.prepend(b.lastChild);
       this.el('b', '', q.name, l); this.el('span', '', on ? `${T('smsNow')}: ${$('oT').textContent}` : this.g.t(q.text[q.text.length - 1][1]), l); const r = this.el('small', '', q.at ? this.km(near.get(q)) : '', b); if (q.stars) this.g.starred(this.el('em', '', '', r), q.stars.stars, q.stars.heart); else if (q.done) this.el('em', '', '✓', r);
     }
   }
@@ -167,4 +168,4 @@ export class Phone {
     this.due = (this.due || 0) + dt; if ((this.wait -= dt) > 0) return; const step = this.due; this.due = 0; this.wait = this.g.G.vr ? .24 : this.app === 'map' ? .1 : 0; this.live(step);
   }
 }
-const POT = svg('<path d="M12 28h40v16a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10z" fill="#fff"/><path d="M5 31h7v6H5zM52 31h7v6h-7zM10 21h44v5H10zM28 14h8v6h-8z" fill="#fff"/>');
+const WATCH = svg('<path d="M28 5h8v7h-8z" fill="#fff"/><circle cx="32" cy="35" r="23" fill="#fff"/><path d="M32 21v14l10 6" stroke="#b8480d" stroke-width="5" stroke-linecap="round" fill="none"/>');

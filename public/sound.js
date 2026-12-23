@@ -21,7 +21,6 @@ export class Sounds {
     this.boat = { motor: this.hum('sawtooth', 62, 420), water: this.rush('bandpass', 620, .5) };
     this.cabin = { motor: this.hum('sawtooth', 48, 170), roll: this.rush('lowpass', 330, .5) };
     this.train = { roll: this.rush('lowpass', 420, .7), motor: this.hum('triangle', 120, 1400) };
-    this.fridge = this.hum('triangle', 100, 400);
   }
   end(node) { const p = this.c.createStereoPanner ? this.c.createStereoPanner() : null; if (p) { node.connect(p); p.connect(this.out); } else node.connect(this.out); return p; }
   // two sounds that never stop, only get louder and quieter: a rush of noise and a hum
@@ -60,6 +59,9 @@ export class Sounds {
     if (on === 'grass') { this.puff('bandpass', 2300 + Math.random() * 900, .5, .05 * v, .11, { pan, rise: .025 }); this.puff('lowpass', 260, .7, .1 * v, .07, { pan }); return; }
     const hard = on === 'floor'; this.puff('bandpass', (hard ? 1150 : 1700) + Math.random() * 500, 1.1, (hard ? .13 : .1) * v, hard ? .05 : .04, { pan }); this.puff('lowpass', 240, .7, .13 * v, .06, { pan }); if (!hard) this.puff('highpass', 3200, .5, .018 * v, .05, { pan, wait: .025 });
   }
+  ticking(t) { // the workshop: a few clocks that never quite agree
+    this.beats ??= [.5, .43, .61, .74, 1].map((every, i) => ({ every, f: 1500 + i * 420, v: .05 - i * .006, pan: i * .4 - .8, at: 0 })); for (const b of this.beats) if (t >= b.at) { b.at = t + b.every; b.odd = !b.odd; this.puff('bandpass', b.f * (b.odd ? 1 : .8), 6, b.v, .03, { pan: b.pan }); }
+  }
   sparrow(v) { const pan = Math.random() * 1.6 - .8, f = 3300 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 5); let w = 0; for (let i = 0; i < n; i++) { const up = Math.random() < .4; this.tone('sine', f * (up ? .86 : 1.14), f * (up ? 1.12 : .84), v * (.6 + Math.random() * .4), .055 + Math.random() * .04, { pan, wait: w, rise: .012 }); w += .1 + Math.random() * .09; } }
   pigeon(v) { const pan = Math.random() * 1.4 - .7, f = 300 + Math.random() * 40; [[0, .2, 1, 1.12], [.27, .5, 1.16, .92], [.85, .3, .98, .9]].forEach(([w, l, a, b]) => { this.tone('triangle', f * a, f * b, v, l, { pan, wait: w, rise: l * .35 }); this.puff('bandpass', f * 1.5, 4, v * .5, l, { pan, wait: w, rise: l * .35 }); }); }
   toll(v, pan) { for (let i = 0; i < 4; i++) for (const [k, a, l] of [[.5, .5, 4.5], [1, 1, 3.4], [1.19, .55, 2.4], [1.5, .3, 1.8], [2, .5, 1.5], [2.67, .2, .8]]) this.tone('sine', 233 * k, 233 * k, v * a, l, { pan, wait: i * 2.3, rise: .008 }); }
@@ -74,7 +76,7 @@ export class Sounds {
     if (!deep && !((this.look = (this.look || 0) - dt) > 0)) { this.look = .5; this.air = this.w.surroundings(s.x, s.z); }
     const a = this.air, t = c.currentTime, up = near(s.high, 45), gust = .65 + .35 * Math.sin(t * .37) * Math.sin(t * .23 + 1);
     this.set(this.city, (.035 + .075 * near(a.road, 45)) * wall * (.4 + .6 * up), out ? 320 : 200); this.set(this.wind, (.006 + .028 * a.trees + .02 * (1 - up)) * gust * wall, 700 + 500 * gust); this.set(this.river, .055 * near(a.river, 40) * wall * (.8 + .2 * Math.sin(t * .9)), 480);
-    this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); if (s.below) this.station(s.below); this.set(this.fridge, s.place === 'bar' && s.lit ? .035 : 0);
+    this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); if (s.below) this.station(s.below); if (s.place === 'bar' && s.lit) this.ticking(t);
     if (out && s.car === null) {
       if ((this.bird -= dt * (.12 + a.trees)) < 0) { this.bird = .8 + Math.random() * 2.6; if (NIGHT.value < .8) this.sparrow((.012 + .02 * a.trees) * up); }
       if (s.old < 330 && NIGHT.value < .8 && (this.coo -= dt) < 0) { this.coo = 5 + Math.random() * 9; this.pigeon(.035); }
@@ -90,7 +92,7 @@ export class Sounds {
       let q = list.find(q => q.f === v.f); if (!q) { if (v.v > 0) { v.v = 0; v.f = null; v.free = this.c.currentTime + .4; this.set(v.tyre, 0); this.set(v.motor, 0); continue; } if (this.c.currentTime < v.free) continue; q = list.find(q => !this.cars.some(o => o.f === q.f)); if (!q) continue; v.f = q.f; v.v = 1; }
       const k = near(q.d, 9) * wall, sp = q.f.v || 0, p = this.pan(s, q.f), n = q.f.tone ?? .5; this.set(v.tyre, k * .2 * cap(sp / 11), 420 + sp * 45, p); this.set(v.motor, k * (.09 + .07 * cap(sp / 8)), 34 + n * 12 + (sp % 5.5) * 6 + sp * 2.4, p);
     }
-    let tram = null; if (out) for (const f of T.trams) { if (f.x === undefined) continue; const m = f.behind(13), e = m ? { x: m[0], y: m[1], z: m[2] } : f, d = Math.min(far(f), far(e)); if (!tram || d < tram.d) tram = { f, d, e }; }
+    let tram = null; if (out) for (const f of [...T.trams, ...(s.tram ? [s.tram] : [])]) { if (f.x === undefined) continue; const m = f.behind(13), e = m ? { x: m[0], y: m[1], z: m[2] } : f, d = Math.min(far(f), far(e)); if (!tram || d < tram.d) tram = { f, d, e }; }
     if (!tram || tram.d > 110) { this.set(this.tram.roll, 0); this.set(this.tram.motor, 0); return; }
     const f = tram.f, k = near(tram.d, 13) * wall, p = this.pan(s, tram.e), sp = f.v; this.set(this.tram.roll, k * .55 * cap(sp / 8), 170 + sp * 16, p); this.set(this.tram.motor, k * .06 * cap(sp / 4), 120 + sp * 34, p);
     if (Math.floor(f.d / 9) !== f.joint) { f.joint = Math.floor(f.d / 9); if (k > .03 && sp > 2) for (const w of [0, .11]) this.puff('bandpass', 620, 1.4, k * .3, .06, { pan: p, wait: w }); }
