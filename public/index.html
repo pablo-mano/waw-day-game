@@ -81,7 +81,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 #fT{position:absolute;left:6vw;bottom:14vh;opacity:0;visibility:hidden;transition:opacity 1s}#fS{position:absolute;right:26px;bottom:calc(4.5vh - 14px);z-index:1}
 #black{background:#000;pointer-events:none;z-index:5}
 .mid{display:grid;place-items:center;background:#071d4299;padding:20px;overflow:auto}
-.sheet{background:var(--paper);color:#2b2720;width:min(520px,100%);padding:34px 40px 26px;border-radius:3px;box-shadow:0 20px 60px #0009}.sheet h2{margin:0 0 12px;font-size:25px;line-height:1.15}#pB{white-space:pre-line;font-size:18px}
+.sheet{background:var(--paper);color:#2b2720;width:min(520px,100%);padding:34px 40px 26px;border-radius:3px;box-shadow:0 20px 60px #0009}.sheet h2{margin:0 0 12px;font-size:25px;line-height:1.15}#pB{white-space:pre-line;font-size:18px}#pL{display:inline-block;margin-right:10px;text-decoration:none;line-height:28px}#pL[hidden]{display:none}#pL:not([hidden])+#pC{background:#e3ddcb;color:#2b2720}.touch #pL{width:100%;text-align:center;margin-right:0}.touch #pL+#pC{margin-top:10px}
 .go{background:var(--blue);color:#fff;border-radius:7px;padding:8px 24px;font-weight:600;margin-top:20px}.go:hover{background:var(--deep)}
 #box{background:#59646a;border:3px solid #39424a;border-radius:10px;padding:26px 30px;width:min(560px,100%)}#sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #sw button{background:#e9e4d6;color:#222;border-radius:6px;padding:14px 4px 10px;font-weight:600}#sw i{display:block;width:34px;height:66px;margin:0 auto 10px;border-radius:5px;background:linear-gradient(#15181a 50%,#3b4348 50%);box-shadow:inset 0 0 0 3px #888}#sw .up i{background:linear-gradient(#d42027 50%,#15181a 50%)}#bM{min-height:26px;margin:14px 0 0;color:#ffe08a}
@@ -166,7 +166,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
   <div id="skip" class="pill"><kbd>Space</kbd> <span id="skT"></span></div>
   <div id="sub" class="pill"><span id="sW"></span><span id="sL"></span></div>
 </section>
-<section id="paper" class="lay mid"><div class="sheet"><h2 id="pT"></h2><div id="pB"></div><button id="pC" class="go" data-t="close"></button></div></section>
+<section id="paper" class="lay mid"><div class="sheet"><h2 id="pT"></h2><div id="pB"></div><a id="pL" class="go" target="_blank" rel="noopener" hidden></a><button id="pC" class="go" data-t="close"></button></div></section>
 <section id="board" class="lay mid"><div id="box"><div id="sw"></div><p id="bM" role="status"></p><button id="bC" class="go" data-t="close"></button></div></section>
 <section id="end" class="lay mid"><div class="sheet"><h2 id="eT"></h2><p id="eD"></p><button id="eB" class="go"></button></div></section>
 <section id="won" class="lay mid"><div class="sheet"><div id="wP"></div><h2 id="wT"></h2><i id="wS"></i><p id="wD"></p><p id="wN"></p><div id="wB"></div></div></section>

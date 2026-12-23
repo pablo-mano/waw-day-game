@@ -1,5 +1,6 @@
 // Turns the plan of a station into meshes: flat faces are collected by material, so that a whole level is a handful of meshes.
 import * as THREE from '../lib/three.module.min.js';
+import { advert, bober } from '../ads.js';
 import { picture } from '../landmarks/kit.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -90,11 +91,13 @@ export const sign = parts => picture(1024, 128, (c, w, h) => {
   }
 });
 export const badge = () => picture(256, 256, (c, w) => { c.fillStyle = '#d42027'; c.fillRect(0, 0, w, w); c.fillStyle = '#ffd21f'; font(c, 700, 210); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', w / 2, w / 2 + 12); });
-// four posters side by side: the map of the metro, the milk bar, the ride app and the river
-export const posters = (lines, names) => picture(2048, 720, (c, w, h) => {
-  const W = w / 4, at = i => { c.save(); c.beginPath(); c.rect(i * W + 6, 6, W - 12, h - 12); c.clip(); c.translate(i * W, 0); }; c.fillStyle = '#c9ccce'; c.fillRect(0, 0, w, h);
+// posters side by side: the map of the metro, the milk bar, the ride app, the river and the advertised event
+export const POSTERS = 5, ADVERT = 4;
+export const posters = (lines, names) => picture(512 * POSTERS, 720, (c, w, h) => {
+  const W = w / POSTERS, at = i => { c.save(); c.beginPath(); c.rect(i * W + 6, 6, W - 12, h - 12); c.clip(); c.translate(i * W, 0); }; c.fillStyle = '#c9ccce'; c.fillRect(0, 0, w, h);
   at(0); c.fillStyle = '#f8f6ef'; c.fillRect(0, 0, W, h); c.fillStyle = '#1d2830'; font(c, 700, 44); c.fillText('Schemat metra', 34, 66); lines.forEach((l, i) => { const x = 60 + i * 235, n = l.stops.length, d = Math.min(62, 560 / n); c.strokeStyle = l.col; c.lineWidth = 12; c.beginPath(); c.moveTo(x, 130); c.lineTo(x, 130 + (n - 1) * d); c.stroke(); l.stops.forEach((s, j) => { c.fillStyle = '#fff'; c.strokeStyle = '#1d2830'; c.lineWidth = 4; c.beginPath(); c.arc(x, 130 + j * d, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1d2830'; font(c, 500, 23); c.fillText(names[s], x + 22, 138 + j * d, 190); }); }); c.restore();
   at(1); c.fillStyle = '#23558c'; c.fillRect(0, 0, W, h); c.fillStyle = '#efe6cf'; c.beginPath(); c.arc(W / 2, 420, 190, 0, 7); c.fill(); c.fillStyle = '#fbf6e6'; c.beginPath(); c.arc(W / 2, 420, 150, 0, 7); c.fill(); c.fillStyle = '#e3bd74'; for (let i = 0; i < 6; i++) { const a = i * 1.05; c.beginPath(); c.ellipse(W / 2 + Math.cos(a) * 82, 420 + Math.sin(a) * 82, 48, 30, a + 1.5, 0, 7); c.fill(); } c.fillStyle = '#fff'; font(c, 700, 74, 'italic '); c.textAlign = 'center'; c.fillText('Bar Mleczny', W / 2, 130, W - 60); font(c, 500, 40); c.fillText('Powiśle. Pierogi od rana.', W / 2, 670, W - 60); c.restore();
-  at(2); c.fillStyle = '#0c6f60'; c.fillRect(0, 0, W, h); c.fillStyle = '#fff'; font(c, 700, 150, 'italic '); c.textAlign = 'center'; c.fillText('Böber', W / 2, 330, W - 60); font(c, 500, 42); c.fillText('Podwozimy pod tamę', W / 2, 410, W - 60); c.fillStyle = '#ffd21f'; c.fillRect(70, 500, W - 140, 12); c.fillRect(70, 530, W - 140, 12); c.restore();
+  at(2); bober(c, W, h); c.restore();
   at(3); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f2b35c'); g.addColorStop(.6, '#e27f52'); g.addColorStop(.61, '#35608a'); g.addColorStop(1, '#1c3857'); c.fillStyle = g; c.fillRect(0, 0, W, h); c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 440); c.lineTo(W, 440); c.moveTo(300, 440); c.lineTo(330, 170); c.lineTo(360, 440); for (let i = 0; i < 7; i++) { c.moveTo(330, 190 + i * 12); c.lineTo(330 - 45 * (i + 1), 440); c.moveTo(330, 190 + i * 12); c.lineTo(330 + 26 * (i + 1), 440); } c.stroke(); c.fillStyle = '#fff'; font(c, 700, 62, 'italic '); c.textAlign = 'left'; c.fillText('Wisła jest blisko', 34, 90, W - 60); c.restore();
+  at(ADVERT); advert(c, W, h); c.restore();
 });

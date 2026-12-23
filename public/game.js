@@ -20,6 +20,7 @@ import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 import { Touch, HANDY, WORDS, HELP, tapped } from './touch.js';
 import { Lite } from './lite.js';
 import { River } from './river.js';
+import { Ads, EVENT } from './ads.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
 let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
@@ -72,7 +73,7 @@ $('view').addEventListener('webglcontextrestored', () => location.reload()); // 
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), hour: END, in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
-const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, park, river, pin, neonOut, src, sound = store.get('sound', 1);
+const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, park, ads, river, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.boat ? G.boat ? river.goal() : place.port : s.id === 'crates' ? river.spot : s.room ? place.bar : s.at || place[s.to] || null; // where in the city it leads
 
@@ -200,7 +201,9 @@ function objective() { const s = quest(); if (!s) return; $('oW').textContent = 
 let hintT; function hint(k, ms = 7000) { $('hint').textContent = typeof k === 'string' ? T(k) : t(k); show('hint'); clearTimeout(hintT); hintT = setTimeout(() => show('hint', false), ms); }
 let tellT = 0; // somebody says something while the player goes on, as on the boat
 function tell(who, line, sec = 7) { if (G.talk) return; $('sW').textContent = t(who); $('sL').textContent = t(line); show('sub'); clearTimeout(tellT); tellT = setTimeout(() => { tellT = 0; if (!G.talk) show('sub', false); }, sec * 1000); }
-function paper(p, then) { G.mode = 'read'; sounds.play('paper'); document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; $('pC').focus({ preventScroll: true }); }
+function paper(p, then, link) { // link: [address, words] of a page to open in a new window
+  const a = $('pL'); a.hidden = !link; if (link) { a.href = link[0]; a.textContent = t(link[1]); } G.mode = 'read'; sounds.play('paper'); document.exitPointerLock?.(); $('pT').textContent = t(p[0]); $('pB').textContent = t(p[1]); show('paper'); $('pC').onclick = () => { show('paper', false); play(); then(); }; setTimeout(() => G.mode === 'read' && $(link ? 'pL' : 'pC').focus({ preventScroll: true }), 60); /* it cannot have the focus before it has begun to appear */ }
+$('pL').onclick = e => { if (touch.on || e.ctrlKey || e.metaKey || e.shiftKey) return; /* a phone has only tabs */ const w = open('', '_blank', `popup,width=${Math.min(1100, screen.availWidth - 80)},height=${Math.min(860, screen.availHeight - 80)}`); if (!w) return; e.preventDefault(); w.opener = null; w.location.href = $('pL').href; }; // if the browser refuses the small window, the link opens a tab
 function lock() { if (G.vr || touch.on) return; try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 function play() { G.mode = 'play'; lock(); }
 function resume() { show('title', false); show('hud'); play(); if (G.talk) G.mode = 'talk'; }
@@ -296,6 +299,7 @@ function skipCar() { if (G.busy) return; fade(() => { if (!G.car) return; ride.d
 
 const ACT = {
   zoo() { const b = world.zoo.near(G.pos); if (b) { dismount(); paper([[b[0], b[1]], [b[3], b[4]]], () => { }); } },
+  ad() { dismount(); paper(EVENT.text, () => { }, [EVENT.link, EVENT.go]); },
   chal() { G.does?.(); },
   metro() { openMetro(metro.near(G.pos)); },
   train() { sounds.play('tap'); openMetro(metro.at[under.w.st.id]); },
@@ -434,7 +438,7 @@ function upstairs() { // what the player can do on the 4th floor
   pin.visible = !!q && office.state !== 'done' && G.mode === 'play'; if (pin.visible) { pin.position.copy(office.world(q[0])); pin.position.y += 2.15 + Math.sin(G.time * 2.4) * .06; const k = Math.max(.3, cam.position.distanceTo(pin.position) * .045); pin.scale.set(k, k, 1); }
 }
 function platform() { // under the ground: the only thing to do is to get on a train
-  pin.visible = false; G.route = []; G.near = -1; const k = !chal.solo && under.door(); G.can = k ? 'train' : null; $('kK').textContent = 'E'; if (k) $('kT').textContent = `${T('getOn')}: ${k.line} ${k.end}`; show('key', !!k && G.mode === 'play' && !G.busy);
+  pin.visible = false; G.route = []; G.near = -1; const k = !chal.solo && under.door(), ad = !k && !G.vr && !chal.on && under.advert(); G.can = k ? 'train' : ad ? 'ad' : null; $('kK').textContent = 'E'; if (G.can) $('kT').textContent = k ? `${T('getOn')}: ${k.line} ${k.end}` : t(EVENT.key); show('key', !!G.can && G.mode === 'play' && !G.busy);
 }
 function below(px, pz) { // on the stairs and under the ground; also keeps the player on the street out of the stairwells
   const q = under.walk(G.pos, px, pz, chal.solo); if (!q) return; if (q === 'in') { if (G.ride) { const x = G.pos.x, z = G.pos.z; G.pos.x = px; G.pos.z = pz; dismount(); G.pos.x = x; G.pos.z = z; G.v = Math.min(G.v, 1.9); } G.route = []; if (!G.toldBelow) { G.toldBelow = true; hint('hBelow', 11000); } } else { G.can = null; G.routeAt = 0; }
@@ -479,6 +483,7 @@ function tasks() {
   if (!can && !G.in && !chal.solo && metro.near(G.pos)) { can = 'metro'; label = metro.near(G.pos).deep ? S.T.goQuick : S.T.goDown; }
   if (!can && !G.in && !chal.solo && world.zoo.near(G.pos)) { can = 'zoo'; label = ZOO.board; }
   if (!G.in && !G.toldZoo && G.mode === 'play' && !chal.solo && world.zoo.has(G.pos.x, G.pos.z)) { G.toldZoo = true; hint(ZOO.hint[0], 11000); }
+  if (!can && !G.in && !G.vr && !chal.on && ads.near(G.pos)) { can = 'ad'; label = EVENT.key; } // a headset cannot open another window
   if (can !== G.can || can === 'chal' || can === 'park') { G.can = can; $('kT').textContent = can ? t(label) : ''; } show('key', !!can && G.mode === 'play');
   if (!G.in) { G.near = G.ride || river.carrying ? -1 : scooters.near(G.pos.x, G.pos.z); if (G.near >= 0 && !can && G.mode === 'play') { $('kK').textContent = 'F'; $('kT').textContent = T('takeS'); show('key'); G.can = undefined; } else $('kK').textContent = 'E'; } else $('kK').textContent = 'E';
   if (s.pages) { const d = p ? Math.hypot(p.x - G.pos.x, p.z - G.pos.z) : 1e9; if (d < 14 && !G.toldChase) { G.toldChase = true; hint('hChase'); } if (d < 7 && G.ride && G.time > (G.offAt || 0)) { G.offAt = G.time + 9; hint('hOff'); } }
@@ -547,7 +552,7 @@ export function frame(dt) {
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
   const due = tel.eta(); if ($('telE').textContent !== due) $('telE').textContent = due;
   if (G.mode !== 'load') { const out = !front && !G.in && !G.up && !G.film && !under?.w && G.mode !== 'metro', q = G.mode === 'pause'; park?.tick(q ? 0 : dt, out && !G.car && !G.boat && !chal.on ? G.pos : null); park?.hear(G.pos, G.yaw, out && !q); }
-  hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
+  ads?.tick(); hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
   if (G.vr) return vr.render(dt);
   touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
@@ -568,6 +573,7 @@ async function boot() {
     oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world); park = new Fountains({ world, sounds, organ, dark: v => $('dip').style.opacity = v });
     under = new Under({ scene, renderer, world, cam, lines: S.LINES, names: Object.fromEntries(S.STATIONS), src: [src.f001, src.m002, src.f005, src.m024], quality });
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid, under); place.solid.push(...world.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
+    ads = new Ads(world, scooters.at);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); guests = new Guests(world, world.group, Person, [src.f001, src.m002, src.m024, src.f005], [6, 11, 14][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
     chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
@@ -584,5 +590,5 @@ async function boot() {
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
 touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
-window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 boot();
