@@ -10,8 +10,8 @@ function side(poly, a, b, sign) {
   return out;
 }
 const area = r => r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
-const left = r => area(r) > 0 ? r : [...r].reverse();
-const clip = (poly, by) => by.reduce((p, a, i) => p.length < 3 ? [] : side(p, a, by[(i + 1) % by.length], 1), poly);
+export const left = r => area(r) > 0 ? r : [...r].reverse();
+export const clip = (poly, by) => by.reduce((p, a, i) => p.length < 3 ? [] : side(p, a, by[(i + 1) % by.length], 1), poly);
 function minus(poly, by) { const out = []; let rest = poly; by.forEach((a, i) => { if (rest.length < 3) return; const b = by[(i + 1) % by.length], o = side(rest, a, b, -1); if (o.length > 2 && Math.abs(area(o)) > 1e-3) out.push(o); rest = side(rest, a, b, 1); }); return out; }
 
 export class Ways {
