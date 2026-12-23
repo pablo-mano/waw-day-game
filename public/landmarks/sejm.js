@@ -46,7 +46,7 @@ function carve(k, w, s, y, hw, hh, i) { // the plate itself and one of the motif
     sail() { for (const e of [-1, 1]) k.face('stone', C, [P(e * .08, .8, out + D), P(e * .08, -.25, out + D), P(e * .62, -.25, out + D)], w.N); bar(-.8, -.8, .8, -.8, .06); }, book() { for (const e of [-1, 1]) k.face('stone', C, [P(e * .02, -.35, out + .02), P(e * .5, -.2, out + D * 1.6), P(e * .5, .5, out + D * 1.6), P(e * .02, .35, out + .02)], w.N); } });
 }
 
-export function sejm(world) {
+export function* sejm(world) {
   const k = new Kit(AT[0], Y, AT[1], TURN), all = parts(world), at = (n, h, m) => all[n].find(o => Math.abs(o.h - h) < .3 && (o.m || 0) === (m || 0)), list = Object.values(all).flat();
   const inOther = (o, w, y) => { const p = w.p(w.L / 2, 0, .6); return list.some(q => q !== o && (q.m || 0) <= y && q.h > y + 1 && pip(k.ring(q), p[0], p[2])); };
   // ---- the pavilions: a ground floor set back under a taller storey, both in pale limestone
@@ -63,10 +63,12 @@ export function sejm(world) {
   }
   for (const [x, z, n] of legs(world)) { const [u, v] = k.local(x, z), g = world.land(x, z) - Y, top = lift[n] + 4.4; k.box('stone', SHADE, u, g - .4, v, .8, .55, .8); k.lathe('plaster', TRIM, u, v, [[.27, g + .15], [.33, top - .35], [.46, top - .15]], 12); k.box('stone', TRIM, u, top - .15, v, 1, .15, 1); }
 
+  yield;
   // ---- the block behind the chamber, as high as its roof
   { const o = at('sejm', 21.5), wide = k.ring(all.sejm.find(q => q.h === 21.5 && q.r.length === 16)), opt = { mat: 'plaster', col: CREAM, bay: 4, pad: 1, min: 3.4 };
     k.facade(wide, -4, 20.6, [win(.9, 2.6, 1.4, { trim: PALE }), win(5.6, 3, 1.5, { trim: PALE }), win(11.4, 4.6, 1.5, { trim: PALE, cross: .72 })], { ...opt, not: w => w.n[1] > .5 && inOther(o, w, 12) }); k.cornice('stone', PALE, wide, [[.12, 9.9, 10.3], [.3, 17.9, 18.4], [.7, 20.2, 20.7], [.45, 20.7, 21.3]]); k.cap('metal', ROOF, wide, 20.8); }
 
+  yield;
   // ---- the round chamber
   {
     const R0 = 20.35, R1 = 22.05, arc = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], a0 = -.17, a1 = Math.PI + .17, N = 18, G = 3, A = i => a0 + (a1 - a0) * i / (N * G);
@@ -93,6 +95,7 @@ export function sejm(world) {
     for (const t of [.4, .7]) for (let i = 0; i < 36; i++) { const f = 1 + (.14 - 1) * t, y = 22.09 + 2.85 * t, p = top[i], q = top[(i + 1) % 36]; k.bar('metal', '#c5cac8', [p[0] * f, y, p[1] * f], [q[0] * f, y, q[1] * f], .04, .04, 4); } k.lathe('metal', '#c5cac8', 0, 0, [[1.25, 24.8], [1.25, 25.1], [0, 25.6]], 18);
   }
 
+  yield;
   // ---- the main entrance, in the court that the drive runs into: glazed doors, and a carved panel of leaves and animals above
   { const [a, b] = [k.local(880.2, 1332.35), k.local(893.6, 1330.8)], w = k.side(a, b), W = w.n[1] < 0 ? w : k.side(b, a), m = W.L / 2; k.block('stone', TRIM, W, 0, W.L, -1.2, 4.3, .3); k.block('stone', TRIM, W, -.4, W.L + .4, 4.2, 4.6, 2.6); for (const s of [.5, W.L - .5]) k.block('stone', TRIM, W, s - .3, s + .3, -1.2, 4.2, 2.4, 1.9);
     for (const s of [-3.9, 0, 3.9]) { k.panel('glass', GLASS, W, m + s - 1.35, m + s + 1.35, -.2, 3.4, .33); for (const e of [-1.35, 0, 1.35]) k.block('bronze', '#7d6238', W, m + s + e - .06, m + s + e + .06, -.2, 3.4, .4); k.block('bronze', '#7d6238', W, m + s - 1.35, m + s + 1.35, 2.5, 2.6, .4); }
@@ -101,6 +104,7 @@ export function sejm(world) {
     const wave = i => [m - 4.8 + i * .4, 6.9 + Math.sin(i * .75) * .55], leaf = (s, y, a, l) => { const c = Math.cos(a), n = Math.sin(a), q = (f, g, o) => W.p(s + (f * c - g * n) * l, y + (f * n + g * c) * l, o); for (const e of [-1, 1]) k.face('stone', RELIEF, [q(0, 0, .16), q(.45, e * .32, .15), q(1, 0, .16), q(.45, 0, .28)], [W.n[0], .4 * e, W.n[1]]); };
     for (let i = 0; i < 24; i++) { const [a, b] = wave(i), [c, d] = wave(i + 1); k.bar('stone', RELIEF, W.p(a, b, .15), W.p(c, d, .15), .07, .07, 5); if (i % 2) for (const e of [-1, 1]) leaf(a, b, e * (1.1 + (i % 3) * .2), .85); if (i % 8 === 4) { const y = b + (b > 6.9 ? -1 : 1) * .95; k.ball('stone', RELIEF, ...W.p(a, y, .15), .34, .2, .12, 8); k.ball('stone', RELIEF, ...W.p(a + .34, y + .2, .15), .13, .13, .1, 6); leaf(a - .25, y, 3, .5); } } }
 
+  yield;
   // ---- the passage to the deputies' house, and the house: five floors, with a round tower at the corner
   { for (const o of all.sejmLink) { const r = k.ring(o); k.facade(r, -4, 8.6, [win(.8, 2.8, 1.6, { trim: PALE }), win(4.9, 2.4, 1.5, { trim: PALE })], { mat: 'plaster', col: CREAM, bay: 3.5, pad: .6, min: 3, not: w => Math.abs(w.n[1]) > .6 }); k.cornice('stone', PALE, r, [[.3, 8.2, 8.7]]); k.cap('metal', ROOF, r, 8.65); }
     const o = all.sejmHouse.find(q => q.h === 22.5); if (o) { const r = k.ring(o), rows = [win(.7, 2.5, 1.5, { trim: PALE }), ...[4.9, 8.7, 12.5, 16.3].map(y => win(y, 2.1, 1.4, { sill: PALE }))]; k.facade(r, -4, 20.4, rows, { mat: 'plaster', col: CREAM, bay: 3.5, pad: .5, min: 2.4 }); k.cornice('stone', PALE, r, [[.12, 3.9, 4.3], [.3, 19.4, 19.8], [.65, 19.8, 20.4]]); k.cap('metal', ROOF, r, 20.3); r.forEach((a, i) => k.block('plaster', CREAM, k.side(a, r[(i + 1) % r.length]), 0, k.side(a, r[(i + 1) % r.length]).L, 20.4, 21.2, 0, -.3)); }

@@ -10,7 +10,7 @@ function helmet(k, u, v, y, r, h, n = 8, a = Math.PI / 8) {
 }
 const dial = () => picture(256, 256, (g, w) => { g.translate(w / 2, w / 2); g.fillStyle = '#2a2723'; g.beginPath(); g.arc(0, 0, 126, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#d9b45a'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 78, 0, 7); g.stroke(); g.font = '600 30px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { g.save(); g.rotate(i * Math.PI / 6); g.translate(0, -98); g.fillText(t, 0, 2); g.restore(); }); for (const [a, l, b] of [[(17.4) / 6 * Math.PI, 62, 9], [.8 * Math.PI, 92, 6]]) { g.save(); g.rotate(a); g.fillRect(-b / 2, -l, b, l + 14); g.restore(); } });
 
-export function castle(world, find) {
+export function* castle(world, find) {
   const Y = 30.9, k = new Kit(-26, Y, -1140, 2.4), P = (x, z) => k.local(x, z), red = '#a5604b', inner = '#b48a58', trim = SAND, tile = '#8d4c39', clock = dial();
   const w1 = (y, h, w, m = {}) => ({ y, h, w, deep: .34, frame: '#5b6a52', trim, tw: .2, sill: trim, fw: .055, ...m });
   const rows = [w1(1.5, 1.25, 1.1), w1(4.6, 2.5, 1.35, { hood: trim }), w1(9, 1.75, 1.35)], opt = { mat: 'plaster', col: red, bay: 4.3, pad: 1.4, min: 4 };
@@ -21,19 +21,22 @@ export function castle(world, find) {
   };
   const roof = (a, b, c, d) => k.face('tile', tile, [[a[0], 12.6, a[1]], [b[0], 12.6, b[1]], [c[0], 18.4, c[1]], [d[0], 18.4, d[1]]], [0, 1, 0]);
   const s = (p, d) => p.map((q, i) => q + d[i]);
+  yield;
   // outside walls: west, south, north; then the courtyard
   const tw = P(-57.4, -1139.1), C = P(-20, -1140); wing(...order(k, out[0], out[1], C, 1)); wing(...order(k, out[1], out[2], C, 1)); wing(...order(k, out[0], ne, C, 1));
   const court = { ...opt, col: inner }; for (const [a, b] of [[0, 1], [1, 2], [3, 0]]) wing(...order(k, ins[a], ins[b], C, -1), court);
   const e = .55; roof(s(out[0], [-e, 0]), s(out[1], [-e, 0]), rid[1], rid[0]); roof(ins[0], ins[1], rid[1], rid[0]); roof(s(out[1], [0, e]), s(out[2], [0, e]), rid[2], rid[1]); roof(ins[1], ins[2], rid[2], rid[1]); roof(s(out[0], [0, -e]), s(ne, [0, -e]), rid[3], rid[0]); roof(ins[0], ins[3], rid[3], rid[0]);
   for (const [a, b] of [[0, 1], [1, 2], [0, 3]]) for (let i = 1; i < 6; i++) { const t = i / 6, u = rid[a][0] + (rid[b][0] - rid[a][0]) * t, v = rid[a][1] + (rid[b][1] - rid[a][1]) * t; if (i % 2) { k.box('plaster', '#d8cfb9', u, 16.6, v, 1, 3.4, .8); k.box('tile', tile, u, 20, v, 1.25, .25, 1.05); } }
+  yield;
   // dormers towards the square
   for (const t of [.13, .27, .4, .62, .75, .88]) { const u = out[0][0] + (out[1][0] - out[0][0]) * t + 2.2, v = out[0][1] + (out[1][1] - out[0][1]) * t; dormer(k, [u, v], [-1, 0], 13.4, 1.6, 2, tile, red); }
   for (const t of [.2, .4, .6, .8]) { const u = out[1][0] + (out[2][0] - out[1][0]) * t, v = out[1][1] + (out[2][1] - out[1][1]) * t - 2.2; dormer(k, [u, v], [0, 1], 13.4, 1.6, 2, tile, red); }
+  yield;
   // the east wings above the river, each with its own roof
   for (const [x, z, h] of [[10.6, -1187.7, 19.5], [9.2, -1162.5, 19.5], [14.7, -1122, 18.5], [21.8, -1122.8, 18.5], [14.6, -1094.9, 18.5], [-6.5, -1204.5, 19.5], [-5, -1227.5, 19.8], [23.2, -1157, 19.8], [25.6, -1123.5, 10.9], [30.3, -1155.2, 12.7], [10.7, -1189.2, 9.9], [26.9, -1149.9, 19.8], [4.1, -1226, 12.7], [.2, -1219.3, 19.8], [-5.3, -1225.2, 18.4]]) {
     const o = find('castle', x, z, h), r = k.ring(o), top = o.y + h - Y, up = top > 9, eave = up ? Math.min(12.6, top) : top; k.facade(r, -9, eave, up ? rows : [w1(-2.6, 2.4, 1.6, { arch: true }), ...(top > 7 ? [w1(4, 2, 1.4)] : [])], { ...opt, col: x > 5 && x < 16 && z > -1160 && z < -1105 ? inner : red }); k.cornice('stone', trim, r, [[.3, eave - .5, eave]]); k.hip('tile', tile, grow(r, .4), eave, up ? 17.6 : eave + 1.6, up ? .12 : .4);
   }
-  { // the clock tower over the gate
+  yield; { // the clock tower over the gate
     const [u, v] = tw, a = 4.15, T = rect(u - a, v - a, u + a, v + a), row = [w1(5.4, 2.2, 1.3), w1(10.4, 1.9, 1.3), w1(15.4, 2, 1.3), w1(20.2, 1.9, 1.2)]; k.facade(T, -3, 29, row, { ...opt, bay: 9, pad: 0, min: 5 });
     for (const [y, d] of [[13, .3], [18.6, .4], [24, .35], [28.6, .6]]) k.cornice('stone', trim, T, [[d * .6, y, y + .35], [d, y + .35, y + .7]]); k.cap('stone', trim, grow(T, .6), 29.3);
     for (const p of T) for (let y = 0, i = 0; y < 28; y += .66, i++) k.box('stone', trim, p[0], y, p[1], i % 2 ? 1 : 1.5, .6, i % 2 ? 1.5 : 1);
@@ -42,7 +45,7 @@ export function castle(world, find) {
     // the gate
     k.box('stone', trim, u - a - .25, -1, v, .7, 5.6, 5); k.box('glass', '#15120f', u - a - .62, -1, v, .1, 4.4, 2.7); k.box('stone', trim, u - a - .4, 4.6, v, 1, .5, 5.6); k.box('stone', trim, u - a - .7, -1, v - 1.9, .4, 5.4, .55); k.box('stone', trim, u - a - .7, -1, v + 1.9, .4, 5.4, .55);
   }
-  for (const [x, z] of [[-56, -1185.9], [-61.4, -1096.4]]) { // corner turrets
+  yield; for (const [x, z] of [[-56, -1185.9], [-61.4, -1096.4]]) { // corner turrets
     const [u, v] = P(x, z), T = rect(u - 2.1, v - 2.1, u + 2.1, v + 2.1); k.facade(T, 11, 18.6, [w1(14.6, 1.6, 1)], { ...opt, bay: 4, pad: 0, min: 2 }); k.cornice('stone', trim, T, [[.25, 13, 13.4], [.4, 18.2, 18.7]]); for (const p of T) for (let y = 13.4, i = 0; y < 18; y += .6, i++) k.box('stone', trim, p[0], y, p[1], i % 2 ? .6 : .9, .54, i % 2 ? .9 : .6); helmet(k, u, v, 18.7, 2.4, 13);
   }
   { const [u, v] = P(12.2, -1137.7), T = circle(3.7, 8, u, v, Math.PI / 8); k.facade(T, -4, 22, [w1(1, 2.2, 1.1), w1(6, 2.2, 1.1), w1(11.4, 1.9, 1.1), w1(16.8, 1.9, 1.1)], { ...opt, col: inner, bay: 2.8, pad: 0, min: 1 }); k.cornice('stone', trim, T, [[.2, 14, 14.4], [.4, 21.5, 22]]); helmet(k, u, v, 22, 3.8, 16); }
@@ -79,9 +82,10 @@ export function column(world, [x, z]) {
 
 const COLOURS = ['#b99168', '#84908b', '#cdbb92', '#a87260', '#c2b49e', '#929c87', '#b98a7b', '#d6ccb4', '#9a6555', '#c3a473', '#97a3a4', '#c4a594'];
 // one tenement: the side towards the market gets the full treatment, the others plain windows
-export function houses(world, list, [mx, mz]) {
+export function* houses(world, list, [mx, mz]) {
   const k = new Kit(mx, 0, mz, 0);
-  list.forEach((o, i) => {
+  for (const [i, o] of list.entries()) {
+    if (i % 8 === 7) yield;
     const r = k.ring(o), seed = rnd(o.g + .3), cu = r.reduce((a, p) => a + p[0], 0) / r.length, cv = r.reduce((a, p) => a + p[1], 0) / r.length; let best = -1, score = -1e9;
     r.forEach((a, j) => { const b = r[(j + 1) % r.length], w = k.side(a, b), m = w.p(w.L / 2, 0); if (w.L < 4) return; const f = -(m[0] * w.n[0] + m[2] * w.n[1]) / Math.hypot(m[0], m[2]), s = f * 30 - Math.hypot(m[0], m[2]) * .4 + w.L * .4; if (s > score) { score = s; best = j; } }); if (best < 0) return;
     const F = k.side(r[best], r[(best + 1) % r.length]), y = Math.min(...[0, .5, 1].map(t => { const p = F.p(t * F.L, 0, 1); return world.land(p[0] + mx, p[2] + mz); })), eave = y + 11.6 + Math.floor(seed * 3) * .9 + seed, col = COLOURS[(i * 5 + Math.floor(seed * 3)) % COLOURS.length], trim = i % 3 === 1 ? '#efe6d2' : '#d5c8ac', tile = TILE[i % 4], fr = '#f0ebdd';
@@ -105,7 +109,7 @@ export function houses(world, list, [mx, mz]) {
     const dn = Math.max(1, Math.round(F.L / 4)); if (i % 5 === 2) { // a roof lantern, as on the north side
       const p = G(F.L / 2, 0, -dep * .42), a = Math.atan2(F.d[1], F.d[0]), W = Math.min(5, F.L * .6), c = Math.cos(a), sn = Math.sin(a), R = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([e, f]) => [p[0] + e * W / 2 * c - f * 1.8 * sn, p[2] + e * W / 2 * sn + f * 1.8 * c]); k.facade(R, eave + hR * .4, eave + hR + 3, [{ y: eave + hR + .5, h: 1.6, w: .9, deep: .15, frame: fr }], { mat: 'plaster', col: '#d9b56a', bay: 1.4, min: 1 }); k.hip('tile', tile, grow(R, .35), eave + hR + 3, eave + hR + 4.7, .3);
     } else for (let q = 0; q < dn; q++) { const p = G((q + .5) * F.L / dn, 0, -1.7); dormer(k, [p[0], p[2]], F.n, eave + 1.2, 1.25, 1.35, tile, trim); }
-  });
+  }
   return k.build(world.group), k;
 }
 

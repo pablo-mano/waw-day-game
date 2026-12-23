@@ -14,7 +14,7 @@ function horse(k, col, u, y, v, s, a, rider) {
 }
 const pilasters = (k, col, w, list, y0, y1, r, d) => { for (const s of list) { k.block('stone', col, w, s - r, s + r, y0, y1, d); k.block('stone', col, w, s - r * 1.3, s + r * 1.3, y1 - r * 1.6, y1, d * 1.5); } };
 
-export function teatr(world, blocks) {
+export function* teatr(world, blocks) {
   const k = new Kit(-300, 38.5, -664, 144.28), wall = '#d9cfb8', trim = '#e8e0cd', base = '#c4b89d', M = 1.35, plain = { mat: 'plaster', col: wall, bay: 4.4, pad: .6, min: 3.2 };
   const low = [win(1.2, 2.6, 1.3), win(5.4, 3.4, 1.6, { trim, tw: .2 }), win(10.6, 2, 1.4, { trim })], tall = [...low, win(15, 2.4, 1.4)], front = o => { const [u, v] = mid(k.ring(o)); return v > 45 && Math.abs(u - M) < 24; };
   for (const o of blocks) { // the wings, the stage and the south side
@@ -23,15 +23,17 @@ export function teatr(world, blocks) {
     if (r.length > 20 && H === 30) { k.walls('plaster', wall, r, 24, 29); k.cornice('stone', trim, r, [[.4, 28.3, 29]]); k.hip('metal', '#6d7c74', r, 29, 33, .12); continue; }
     k.facade(r, -2, H - .8, H < 14 ? low.slice(0, 2) : H < 20 ? low : tall, plain); k.walls('plaster', wall, r, H - .8, H); k.cornice('stone', trim, r, [[.15, 4.4, 4.8], [.3, H - 1.4, H - .9], [.6, H - .9, H - .4]]); k.cap('metal', '#767c79', r, H);
   }
-  for (const [a, b] of [[-20.2, -82.5], [85.6, 22.8]]) { // arcades along the wings on the square
+  yield; for (const [a, b] of [[-20.2, -82.5], [85.6, 22.8]]) { // arcades along the wings on the square
     const w = k.side([a, 52.8], [b, 52.8]), n = Math.round(w.L / 4.5), B = w.L / n; k.block('stone', trim, w, 0, w.L, 6.3, 8.2, .3, -3.2); for (let i = 0; i <= n; i++) { const s = Math.max(.5, Math.min(w.L - .5, i * B)); k.block('stone', trim, w, s - .45, s + .45, -2, 6.3, 0, -.9); pillar(k, trim, w, s, 9, 14, .3, -4.4 + .7); } k.block('stone', trim, w, 0, w.L, 14, 15.6, -3, -4.4);
   }
+  yield;
   // the portico: arches below, columns above, then the upper house with its gable
   const G = k.side([22.6, 69.2], [-19.9, 69.2]), L = G.L, C = L / 2; k.block('stone', base, G, 0, L, -2, 8.4, 0, -24); k.block('stone', trim, G, -.3, L + .3, 8.4, 9, .4, -24); for (let i = 0; i < 9; i++) { const s = (i + .5) * L / 9; arch(k, 'stone', trim, G, s, -.2, 6.6, 3.3, .06); arch(k, 'glass', DARK, G, s, -.2, 6.2, 2.5, .12); }
   k.block('plaster', wall, G, 0, L, 9, 19, -5.5, -24); for (let i = 0; i < 9; i++) { const s = (i + .5) * L / 9; k.panel('stone', trim, G, s - 1.1, s + 1.1, 9.6, 14.4, -5.44); k.panel('glass', GLASS, G, s - .85, s + .85, 9.8, 14.1, -5.38); k.panel('glass', GLASS, G, s - .7, s + .7, 15, 16.4, -5.4); }
   for (let i = 0; i < 10; i++) pillar(k, trim, G, 1.1 + i * (L - 2.2) / 9, 9, 17, .56, -1.1); k.block('stone', trim, G, -.1, L + .1, 17, 17.7, -.3, -6); k.block('stone', wall, G, 0, L, 17.7, 18.4, -.5, -6); k.block('stone', trim, G, -.5, L + .5, 18.4, 19, .3, -24);
   const U = k.side([16, 60.5], [-13.4, 60.5]), W = U.L; k.block('plaster', wall, U, 0, W, 19, 26.6, 0, -27); pilasters(k, trim, U, [.8, 4.8, 8.8, W - 8.8, W - 4.8, W - .8], 19, 25.6, .5, .3); for (const s of [2.8, 6.8, 11, W / 2, W - 11, W - 6.8, W - 2.8]) arch(k, 'glass', GLASS, U, s, 20.4, 24.2, 1.7, .05);
   k.block('stone', trim, U, -.4, W + .4, 25.6, 26.6, .6, -27.3); pediment(k, wall, trim, U, 0, W, 26.6, 5, .8, -1.5); k.gable('metal', '#6d7c74', [M, 60], [M, 33.5], W / 2, 26.6, 31.6, 'plaster', wall, .3);
+  yield;
   // the driveway and Apollo in his chariot
   k.block('stone', trim, k.side([9, 75.2], [-6.3, 75.2]), 0, 15.3, 7.6, 9, 0, -6.2); for (const u of [-5.5, -1, 3.7, 8.2]) { k.box('stone', trim, u, -2, 74.5, 1.3, 9.6, 1.3); }
   k.box('stone', trim, M, 19, 65, 9.5, 2.6, 6.4); const br = '#5f7a68'; [-3, -1, 1, 3].forEach(q => horse(k, br, M + q * 1.05, 21.6, 66.4, 1.35, Math.PI / 2 + q * .05)); k.box('bronze', br, M, 22, 63.2, 2.4, 1.6, 1.5); k.lathe('bronze', br, M - 1.35, 63.2, [[.1, 21.7], [.75, 22.4], [.1, 23.1]], 10); statue(k, br, [M, 23, 63.2], 3.6, Math.PI / 2); k.bar('bronze', br, [M + .6, 25.4, 63.6], [M + 1, 27.4, 64.6], .1, .08);

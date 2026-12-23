@@ -225,7 +225,7 @@ function begin(cont, from = 0) {
   leave(at); G.yaw = G.face = at === place.bar ? place.barYaw : at === place.start ? place.startYaw : G.yaw;
   if (cont || from) { show('hud'); play(); if (id === 'square') { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } return; }
   if (G.vr) return endFilm(); // the flying camera would make the player sick
-  G.film = { t: 0, i: 0, shots: SHOTS() }; world.stream.ahead = [[place.start.x, place.start.z], SPOTS.at(-1)]; // the first picture is from Powiśle G.mode = 'film'; show('hud', false); show('film'); lock();
+  G.film = { t: 0, i: 0, shots: SHOTS() }; world.stream.ahead = [[place.start.x, place.start.z], SPOTS.at(-1)]; /* the first picture is from Powiśle */ G.mode = 'film'; show('hud', false); show('film'); lock();
 }
 function beginSide() { // straight to the door on Kasprzaka; the story stays where it is
   chal.stop(); show('title', false); G.started = true; G.side = true; store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); const a = place.officeYaw; leave(V(place.office.x + Math.sin(a) * 11, 0, place.office.z + Math.cos(a) * 11)); G.yaw = G.face = a + Math.PI; G.pitch = 0; show('hud'); objective(); play();

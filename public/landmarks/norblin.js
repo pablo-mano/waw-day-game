@@ -78,7 +78,7 @@ const MURAL = () => picture(900, 660, (g, w, h) => {
 });
 const NAMES = text => picture(2048, 72, (g, w, h) => { g.fillStyle = '#33211a'; g.font = '600 46px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3, w - 20); });
 
-export function norblin(world) {
+export function* norblin(world) {
   const k = new Kit(AT[0], LEVEL, AT[1], TURN), land = (u, v) => world.land(...out([u, v])) - LEVEL;
   // Plater in the east and Galwan in the west: copper over the old houses, four bands of glass, a gallery, then boxes with gardens between them
   const G0 = 14.4, G1 = G0 + 4 * 3.9, G2 = G1 + 3.6, PL = [-19, -48, 58.4, .5], GA = [-90, -60, -32, .8];
@@ -90,8 +90,10 @@ export function norblin(world) {
     const R = rect(u0, v0, u1, v1); terrace(k, R, G2, 14);
   }
   for (const b of [[39, -46, 56.6, -1.8], [-17.6, -17, 2, -1.8], [6, -45, 27, -27], [-88.4, -31, -67, -1.6], [-54, -35, -33.6, -1.6], [-82, -58, -56, -42]]) penthouse(k, b, G2);
+  yield;
   // green roofs between the boxes
   for (const [a, b, n] of [[4, 37, 11], [-65, -56, 5]]) for (let i = 0; i < n; i++) { const s = 1 + 1.1 * rnd(i + a); k.ball('plaster', ['#4a5d33', '#546839', '#5e6e3b'][i % 3], a + (b - a) * (i + .5) / n, G2 + s * .8, -6 - 10 * rnd(i * 3 + a), s, s * 1.05, s, 7); }
+  yield;
   // towards Łucka both step down over a brick front; what stands there is a guess
   const step = (r, y0, y1) => { sides(r, (a, b) => { const w = k.side(a, b); if (w.n[1] > .9) return; k.wall(w, -2, 7.2, [dark(1.3, 3.6, 1.7)], { mat: 'brick', col: BRICK, bay: 3.6, pad: .4, min: 3 }); k.block('stone', '#b9ad9b', w, 0, w.L, 7.2, 7.5, .12); office(k, w, 7.5, Math.round((y1 - 7.5) / 3.9)); }); terrace(k, r, y1, 9); };
   step([[-19.4, -59], [33.3, -59], [33.4, -55.1], [40.6, -48], [-19.4, -48]], 0, 7.5 + 4 * 3.9); step([[-19.4, -69.5], [6.6, -69], [33.2, -67.5], [33.2, -59], [-19.4, -59]], 0, 7.5 + 2 * 3.9);
@@ -100,6 +102,7 @@ export function norblin(world) {
   // Żelazna: the white wall of the works under the fins
   { const w = east(k, 58.6, -48, .3); k.wall(w, -3, 7.5, [win(.3, 4.2, 2.4, { frame: INK, deep: .5, thin: true, skip: i => i > 6 })], { mat: 'plaster', col: WHITE, bay: 4.4, pad: .6 }); k.block('plaster', TRIM, w, 0, w.L, 7.1, 7.5, .14); k.cap('metal', STEEL, rect(57.6, -48, 58.75, .3), 7.5); const n = north(k, -48, 40, 58.6); k.panel('plaster', WHITE, n, 0, n.L, -3, 7.8, .02); }
 
+  yield;
   // the white row along Ludwika Norblina
   trimmed(k, [house(k, [-58, 1, -26.8, 12.9], 7.4, 10.7, 'u', [null, [], SMALL, []])[2], house(k, [-19.5, .7, 4, 12.6], 7.4, 10.7, 'u', [null, [], SMALL, []])[2], house(k, [16.6, .5, 50, 12], 7.4, 10.7, 'u', [null, null, SMALL, []])[2]], 7.4);
   { // its head on Żelazna is a dwelling house with a hipped roof
@@ -115,12 +118,14 @@ export function norblin(world) {
     else { k.box('stone', '#9d978b', (u0 + u1) / 2, 4, 6.8, u1 - u0, .22, 12); } // a terrace over the yard behind
   }
 
+  yield;
   // the corner of Żelazna and Prosta, with the mural
   {
     const old = [win(1.1, 2.1, 1.15, { trim: TRIM, sill: TRIM }), win(5.2, 2.1, 1.15, { trim: TRIM, sill: TRIM, hood: TRIM })], [n, e, s, w] = house(k, [49.7, 22.8, 59, 40.4], 8.6, 10.7, 'v', [[], old, [], old], { bay: 3.4, over: .35 });
     for (const x of [n, e, s, w]) { k.block('plaster', TRIM, x, 0, x.L, 4.2, 4.5, .1); k.block('plaster', TRIM, x, 0, x.L, 8.2, 8.6, .25); for (const q of [.35, x.L - .35]) k.block('plaster', TRIM, x, q - .35, q + .35, -1, 8.2, .12); }
     k.sign(MURAL(), 54.35, 5.05, 40.56, 7.9, 5.8, [0, 1]); k.sign(OVAL(), 54.35, 9.35, 40.48, 1.9, 1.07, [0, 1]);
   }
+  yield;
   // the white hall on Prosta with a lantern along its ridge
   {
     const strip = { frame: INK, deep: .18, cross: 0 }, S_ = [win(1.7, 1.9, 2.3, { frame: INK, deep: .22 }), win(4.8, .7, 2.3, strip)], N_ = [dark(.1, 3.2, 1.8, { skip: i => i % 4 !== 1 }), win(4.8, .7, 2.3, strip)];
@@ -131,6 +136,7 @@ export function norblin(world) {
   }
   // the glazed link next to it, open at both ends, with the great press
   { for (const u of [-.7, 7.4]) for (const v of [30.5, 35, 39.4]) k.box('metal', STEEL, u, -2, v, .22, 7.6, .22); k.box('metal', STEEL, 3.35, 5.5, 35, 8.5, .3, 9.4); press(k, ...PRESS, land(...PRESS)); }
+  yield;
   // the long new hall on Prosta: glass to the street, copper at the ends and along the lane
   {
     const [n, e, s, w] = house(k, [-53.4, 26.9, -1, 41.4], 7.3, 11, 'u', [null, null, null, null], { mat: 'plaster', wall: COPPER, over: .12 }), N = 12, B = (s.L - .4) / N; for (const x of [n, e, w]) k.panel('plaster', COPPER, x, 0, x.L, -3, 7.3);
@@ -138,6 +144,7 @@ export function norblin(world) {
     for (const [a, b] of [[3, 12], [19, 32], [39, 49]]) { k.panel('metal', '#2b2f31', n, a - .15, b + .15, -1, 3.75, .04); const m = Math.round((b - a) / 2.2); for (let i = 0; i < m; i++) k.panel('glass', PANES[(i + 2) % 5], n, a + (b - a) * i / m + .05, a + (b - a) * (i + 1) / m - .05, .1, 3.5, .07); } k.block('metal', '#2b2f31', n, 20, 31, 4.1, 7.3, .5); for (let i = 0; i < 5; i++) k.panel('glass', PANES[i], n, 20.2 + i * 2.15, 22.2 + i * 2.15, 4.3, 7.1, .53);
     for (const x of [n, e, w]) for (let s_ = 2.6; s_ < x.L; s_ += 2.6) k.panel('plaster', '#5d4238', x, s_ - .02, s_ + .02, -1, 7.3, .02);
   }
+  yield;
   // the short chimney, and the pair of new sheds west of it
   k.lathe('brick', BRICK, ...CHIMNEY, [[1.5, -2], [1.42, 1], [1.2, 5.3], [1.4, 5.5], [1.42, 6.1], [1.25, 6.3], [1.25, 6.8], [1, 6.9], [1, 6.2]], 20);
   for (const [u0, u1, ridge] of [[-77, -61.2, 9.4], [-92.9, -77, 8.8]]) {
@@ -146,17 +153,18 @@ export function norblin(world) {
     for (let h = 3.6; h < ridge - .4; h += .42) { const x = h < y ? half : half * (ridge - h) / (ridge - y); k.box('metal', '#565c5f', m, h, 40.14, x * 2, .16, .2); }
     for (const g of [-1, 1]) { k.face('metal', STEEL, [[m, ridge, 40.3], [m + g * (half + .15), y, 40.3], [m + g * (half + .15), y - .45, 40.3], [m, ridge - .45, 40.3]], [0, 0, 1]); k.box('metal', STEEL, m + g * half, -1, 40.15, .35, y + 1, .35); }
   }
-  { // behind them a terrace with white awnings
+  yield; { // behind them a terrace with white awnings
     const r = [[-92.7, 14.9], [-68.8, 15.7], [-65.9, 18.9], [-66, 24], [-92.8, 24]], y = 5; sides(r, (a, b) => { const w = k.side(a, b), n = Math.max(1, Math.round(w.L / 3)); k.panel('metal', '#2b2f31', w, 0, w.L, -3, y); for (let i = 0; i < n; i++) k.panel('glass', PANES[(i * 2) % 5], w, i * w.L / n + .1, (i + 1) * w.L / n - .1, .1, 4.2, .04); }); terrace(k, r, y, 3);
     k.box('metal', '#2b2f31', -89, y, 19.5, 7, 3.6, 7.6); for (const w of [east(k, -85.5, 15.7, 23.3), north(k, 15.7, -92.5, -85.5)]) k.panel('glass', PANES[1], w, .3, w.L - .3, y + .3, y + 3.2, .03);
     for (const [u, v] of [[-81.2, 19.6], [-74, 19.8]]) { const q = rect(u - 3.4, v - 3.4, u + 3.4, v + 3.4); q.forEach((p, i) => { const n = q[(i + 1) % 4], mid = [(p[0] + n[0]) / 2 * .96 + u * .04, (p[1] + n[1]) / 2 * .96 + v * .04]; for (const up of [1, -1]) for (const [a, b] of [[p, mid], [mid, n]]) k.face('plaster', '#f0ece2', [[a[0], y + 2.6 + (a === mid ? .45 : 0), a[1]], [b[0], y + 2.6 + (b === mid ? .45 : 0), b[1]], [u, y + 4.9, v]], [0, up, 0]); k.bar('metal', '#d0d0cc', [p[0], y, p[1]], [p[0], y + 2.7, p[1]], .06); }); k.bar('metal', '#d0d0cc', [u, y, v], [u, y + 5.1, v], .08); }
   }
-  brickHalls(k); wernera(k, land);
+  yield; brickHalls(k); yield; wernera(k, land);
 
+  yield;
   // the old factory house at the corner of Łucka, three storeys
   { const r = [[58.1, -54.9], [58, -68.1], [39.8, -69.2], [39.5, -62.6], [46.5, -62.3], [46.4, -60], [49.3, -59.9], [49.1, -55.3]], q = [2.2, 5.6, 8.8].map((y, i) => win(y, i === 2 ? 1.6 : 2, 1.15, { trim: TRIM, sill: TRIM, hood: i === 1 ? TRIM : null })); k.facade(r, -3, 11.2, q, { mat: 'plaster', col: '#d9d3c4', bay: 3, pad: .5, min: 3 }); k.cornice('plaster', TRIM, ccw(r), [[.1, 4.7, 4.95], [.3, 10.8, 11], [.5, 11, 11.25]]); k.cap('metal', ROOF, r, 11.25); k.hip('metal', ROOF, rect(39.7, -68.8, 57.8, -62.6), 11.26, 13, .45); k.hip('metal', ROOF, rect(49.4, -63, 57.8, -55.2), 11.26, 13, .4); }
   for (const [u, t] of [[-47, 'WINCENTY KONSTANTY NORBLIN  ·  TEODOR WERNER  ·  LUDWIK NORBLIN'], [-7, 'BRACIA BUCH  ·  TEODOR WERNER  ·  WARSZAWA'], [32, 'NORBLIN  ·  BRACIA BUCH  ·  T. WERNER  ·  WARSZAWA']]) k.sign(NAMES(t), u, 13.55, u < -31 ? .5 : .2, 22, .77, [0, 1]);
-  k.build(world.group); yard(world, land); return k;
+  k.build(world.group); yield; yard(world, land); return k;
 }
 
 // the brick halls west of the row: a long one towards the lane, and three gables towards the path in the west

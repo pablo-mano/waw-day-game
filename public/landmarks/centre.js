@@ -116,26 +116,26 @@ export function* palace(world, find) {
 function capWithHoles(ring, holes) { const f = r => r.map(p => new THREE.Vector2(p[0], p[1])), a = f(ring), h = holes.map(q => f([...q].reverse())), all = [a, ...h].flat(); return THREE.ShapeUtils.triangulateShape(a, h).map(t => t.map(i => [all[i].x, all[i].y])); }
 
 // the glass roof of Złote Tarasy: domes that melt into each other and run down to the square
-export function tarasy(world, domes, blocks) {
+export function* tarasy(world, domes, blocks) {
   const k = new Kit(-848, 0, 812, 20), D = domes.map(o => { const b = o.box, c = k.local((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); return { u: c[0], v: c[1], r: (b[2] - b[0]) / 2, h: o.h - (o.h > 30 ? 6 : 3), y: o.y }; }), S = 2.9;
   const base = Math.min(...D.map(d => d.y)), H = (u, v) => { let s = 0; for (const d of D) { const q = 1 - ((u - d.u) ** 2 + (v - d.v) ** 2) / (d.r * d.r * 1.14); if (q > 0) s += Math.pow(d.h * Math.pow(q, .46), 5); } return s ? Math.pow(s, .2) : -1; };
   const glass = ['#526a73', '#5a727b', '#627b84', '#4d646d', '#6a838b'], P = new Map(), at = (i, j) => { const key = i * 1000 + j; let p = P.get(key); if (p === undefined) { const u = i * S + (j % 2 ? S / 2 : 0), v = j * S * .87, h = H(u, v); P.set(key, p = [u, base + Math.max(-.5, h), v, h]); } return p; };
   const rod = (a, b) => k.bar('metal', '#c3c9c9', a, b, .09, .09, 3), seen = new Set();
-  for (let j = -28; j <= 28; j++) for (let i = -26; i <= 26; i++) {
+  for (let j = -28; j <= 28; j++) { if (j % 14 === 0) yield; for (let i = -26; i <= 26; i++) {
     const o = j % 2 ? 1 : 0; for (const t of [[[i, j], [i + 1, j], [i + o, j + 1]], [[i, j], [i + o, j + 1], [i + o - 1, j + 1]]]) {
       const q = t.map(e => at(...e)); if (q.filter(e => e[3] > 0).length < 2) continue; k.face('glass', glass[Math.floor(rnd(i * 13.1 + j * 7.7) * 5)], q.map(e => e.slice(0, 3)), [0, 1, 0]);
       for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3], id = [a.join(), b.join()].sort().join('|'); if (!seen.has(id)) { seen.add(id); rod(q[e], q[(e + 1) % 3]); } }
     }
-  }
+  } }
   // the offices and shops around it: glass above, sandstone with long window bands below
-  const pane = ['#3d5058', '#435760', '#4a5f68', '#394b52'];
+  yield; const pane = ['#3d5058', '#435760', '#4a5f68', '#394b52'];
   for (const o of blocks) {
     const r = k.ring(o), y0 = o.y + (o.m || 0) - (o.m ? 0 : 3), y1 = o.y + o.h, H = y1 - y0; if (r.length < 3 || H < .3) continue; k.cap('metal', '#84898a', r, y1); if (o.m) k.cap('stone', '#8d877a', r, y0, -1);
     if (o.h > 30) { k.curtain(() => r, y0, y1 - .9, { bay: 1.6, floor: 3.7, glass: pane, slab: 1.1, slabCol: '#aeb4b4', fin: '#7d8587', finW: .08, finD: .1, min: .9, corner: '#aeb4b4' }); k.walls('metal', '#c3c7c6', r, y1 - .9, y1 + .3); continue; }
     const rows = []; if (!o.m) rows.push({ y: o.y + .3, h: Math.min(3.2, o.h * .7), w: 4.4, deep: .3, lit: true, frame: '#33383a', cross: .78 }); for (let y = o.y + Math.max(o.m || 0, o.m ? 0 : 4.6) + 1; y + 1.9 < y1 - .7; y += 3.9) rows.push({ y, h: 1.8, w: 4.4, deep: .22, glass: pane, frame: '#4a5052', cross: 0, skip: i => rnd(i * 3.7 + y + o.g) > .72 });
     k.facade(r, y0, y1, rows, { mat: 'stone', col: rnd(o.box[0]) > .7 ? '#9a6a58' : '#b9aa8c', bay: 4.9, min: 2.5 }); k.cornice('stone', '#cbbfa4', r, [[.18, y1 - .35, y1]]);
   }
-  return k.build(world.group), k;
+  yield; return k.build(world.group), k;
 }
 
 function mast(k, u, v, y0, y1, r, discs = []) { // lattice mast
@@ -144,12 +144,12 @@ function mast(k, u, v, y0, y1, r, discs = []) { // lattice mast
   for (const [y, q] of discs) k.lathe('metal', '#6e7376', u, v, [[.5, y - .7], [q, y], [q, y + .35], [.5, y + .4]], 20);
 }
 
-export function varso(world, find) {
+export function* varso(world, find) {
   const k = new Kit(-1010, 39, 966, -20.3), glass = ['#37596b', '#3b6073', '#40677a', '#365767', '#456e81'], o = { bay: 1.6, floor: 4, glass, slab: .7, slabCol: '#3a454b', fin: '#4a555a', finW: .14, finD: .22, min: 1.15, corner: '#8f989b' }, wh = { ...o, glass: ['#c9d3d6', '#d8dfe0', '#bccace'], slabCol: '#e4e7e6', fin: '#eceeec' };
   const low = k.ring(find('varso', -1013, 949, 177)), mid = k.ring(find('varso', -1008, 966, 205)), top = k.ring(find('varso', -1008, 974, 230));
   for (const [r, a, b] of [[low, 12, 172], [mid, 12, 200], [top, 200, 206]]) k.curtain(() => r, a, b, o); for (const [r, a, b] of [[low, 172, 181], [mid, 200, 209], [top, 206, 230]]) { k.curtain(() => r, a, b, wh); k.cap('metal', '#8d9496', r, b - 1.2); }
-  for (const r of [low, mid]) { k.facade(r, -2, 12, [{ y: .2, h: 7.6, w: 3.6, deep: .3, lit: true, frame: '#2d3336', cross: .5 }], { mat: 'metal', col: '#4b5458', bay: 4, min: 2 }); }
-  const [u, v] = k.local(-1012, 984); mast(k, u, v, 205, 306, 2.1, [[240, 2.8], [250, 2.8], [260, 2.8], [274, 2.4]]); k.lathe('metal', '#c9cac6', u, v, [[.35, 300], [.12, 310]], 6);
+  yield; for (const r of [low, mid]) { k.facade(r, -2, 12, [{ y: .2, h: 7.6, w: 3.6, deep: .3, lit: true, frame: '#2d3336', cross: .5 }], { mat: 'metal', col: '#4b5458', bay: 4, min: 2 }); }
+  yield; const [u, v] = k.local(-1012, 984); mast(k, u, v, 205, 306, 2.1, [[240, 2.8], [250, 2.8], [260, 2.8], [274, 2.4]]); k.lathe('metal', '#c9cac6', u, v, [[.35, 300], [.12, 310]], 6);
   return k.build(world.group), k;
 }
 

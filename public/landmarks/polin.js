@@ -58,7 +58,7 @@ function print(k, list) {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: .5, roughness: .7, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); k.extra.push(m); return m;
 }
 
-export function polin(world) {
+export function* polin(world) {
   const o = world.buildings.find(b => b.hide === 'polin'), k = new Kit(X, o.y, Z, TURN), letters = [], sand = '#cdb795', conc = '#b9b3a6', land = (u, v) => world.land(X + u * C - v * T, Z + u * T + v * C) - o.y;
   const floor = land(DOOR, 15) + .06;
   const east = k.side([E, N], [E, S]), south = k.side([E, S], [W, S]), west = k.side([W, S], [W, N]), north = k.side([W, N], [E, N]);
@@ -68,14 +68,17 @@ export function polin(world) {
   skin(k, west, .5, H, [{ y0: 0, y1: WIN[2], l: () => S - WIN[1], r: () => S - WIN[0] }], letters);
   for (const [w, gaps] of [[east, [[doorL(0) - N, doorR(0) - N]]], [south, []], [north, []], [west, [[S - WIN[1], S - WIN[0]]]]]) { let s = 0; for (const [a, b] of [...gaps, [w.L, w.L]]) { k.block('stone', '#6f6d67', w, s, a, -3, .5, .1); s = b; } }
   k.face('glass', '#2c3a3a', [east.p(corner.l(.5), .5, -.1), east.p(east.L, .5, -.1), east.p(east.L, 5.6, -.1)], east.N); k.face('glass', '#2c3a3a', [south.p(0, .5, -.1), south.p(turn.r(.5), .5, -.1), south.p(0, 5.6, -.1)], south.N);
+  yield;
   // the roof, with its plant rooms behind the edge
   const box = rect(W, N, E, S); k.cornice('metal', '#6f7f77', box, [[.46, H, H + .18]]); k.cap('metal', '#7d807b', box, H + .1); for (const [u, v, a, b, h] of [[-14, -16, 22, 14, 2.4], [16, -18, 14, 10, 2], [8, 27, 20, 7, 1.8]]) k.box('metal', '#8b918c', u, H, v, a, h, b); k.box('glass', '#54676a', 1, H + .1, 10, 34, .7, 5);
+  yield;
   // the passage: two walls like the sides of a gorge, from the door to the great window
   const LEN = 30, ROWS = 14, U = i => mix(E + .47, W - .4, i / LEN), wave = (i, y, q) => Math.sin(Math.PI * i / LEN) * (2.6 * Math.sin(y * .24 + i * .33 + q) + 1.2 * Math.sin(i * .5 + q * 2)), top = i => mix(TOP, WIN[2], i / LEN);
   const left = (i, y) => mix(doorL(y), WIN[0], ease(i / LEN)) + wave(i, y, 0), right = (i, y) => mix(doorR(y), WIN[1], ease(i / LEN)) + wave(i, y, 1.4), at = f => (i, j) => { const y = mix(floor - .6, top(i), 1 - (1 - j / ROWS) ** 1.5); return [U(i), y, f(i, Math.max(0, Math.min(TOP, y)))]; };
   sheet(k, 'indoor', sand, at(left), LEN, ROWS, [0, 0, 1]); sheet(k, 'indoor', sand, at(right), LEN, ROWS, [0, 0, -1]);
   for (let i = 0; i < LEN; i++) { const q = y => [[U(i), y(i), left(i, TOP)], [U(i + 1), y(i + 1), left(i + 1, TOP)], [U(i + 1), y(i + 1), right(i + 1, TOP)], [U(i), y(i), right(i, TOP)]]; k.face(i % 6 === 3 ? 'lamp' : 'indoor', i % 6 === 3 ? '#fff4dc' : '#d9cbb0', q(top), [0, -1, 0]); for (let j = 0; j < 4; j++) k.face('tiles', '#a89c88', [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const v = mix(left(a, 0) - .4, right(a, 0) + .4, b / 4); return [U(a), land(U(a), v) + .06, v]; }), [0, 1, 0]); }
   k.box('indoor', '#d8ccb6', 2, floor + 6.2, 10, 3.2, .5, 34); for (const e of [-1.55, 1.55]) k.box('pane', '#a9bdb8', 2 + e, floor + 6.7, 10, .05, 1.1, 34); // the bridge inside
+  yield;
   // glass doors a few steps in, and the glass of the great window
   const gi = (E + .47 - DOOR) / (E - W + .87) * LEN, at2 = (f, y) => mix(f(Math.floor(gi), y), f(Math.ceil(gi), y), gi % 1);
   for (let y = floor; y < TOP - .2; y += .8) { const b = Math.min(TOP, y + .8); k.face('pane', '#9db5b2', [[DOOR, y, at2(left, Math.max(0, y))], [DOOR, y, at2(right, Math.max(0, y))], [DOOR, b, at2(right, b)], [DOOR, b, at2(left, b)]], [1, 0, 0]); }
@@ -84,7 +87,7 @@ export function polin(world) {
   for (let v = WIN[0]; v <= WIN[1] + .1; v += 3.5) k.box('metal', '#8f9a97', W + .25, floor, v, .3, WIN[2] - floor, .07); for (let y = 3.4; y < WIN[2]; y += 3.4) k.box('metal', '#8f9a97', W + .12, y, (WIN[0] + WIN[1]) / 2, .05, .05, WIN[1] - WIN[0]);
   // the low parts on the north side, by the ramp
   k.prism('stone', conc, [[W, N], [-31.1, -39.8], [-12.4, N]], -3, 1.3); k.box('metal', '#6f7f77', -2.2, -3, N - 1.8, 9.4, 7.4, 3.6);
-  const m = print(k, letters); k.build(world.group); world.props.push([m, 240, X, Z]); return k;
+  yield; const m = print(k, letters); k.build(world.group); world.props.push([m, 240, X, Z]); return k;
 }
 
 // Dark stone blocks on a plinth. Fighters in bronze face the museum, a relief of people driven out faces the street.
