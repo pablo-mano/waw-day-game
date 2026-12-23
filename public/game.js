@@ -12,7 +12,7 @@ import { ZOO } from './zoo/text.js';
 import { reportForm } from './report.js';
 import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
-import { Intro } from './intro.js';
+import { Intro, SPOTS } from './intro.js';
 import { Fountains } from './fountains.js';
 import { NIGHT, DAWN } from './light.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
@@ -62,6 +62,7 @@ function setQuality() {
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
+$('view').addEventListener('webglcontextrestored', () => location.reload()); // most meshes have no copy outside the graphics card; the place in the game is saved
 
 // ---------- state ----------
 const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
@@ -225,7 +226,7 @@ function begin(cont, from = 0) {
   leave(at); G.yaw = G.face = at === place.bar ? place.barYaw : at === place.start ? place.startYaw : G.yaw;
   if (cont || from) { show('hud'); play(); if (id === 'square') { hint('hScoot', 10000); setTimeout(() => G.mode === 'play' && hint('hPhone', 10000), 11000); } return; }
   if (G.vr) return endFilm(); // the flying camera would make the player sick
-  G.film = { t: 0, i: 0, shots: SHOTS() }; G.mode = 'film'; show('hud', false); show('film'); lock();
+  G.film = { t: 0, i: 0, shots: SHOTS() }; world.stream.ahead = [[place.start.x, place.start.z], SPOTS.at(-1)]; /* the first picture is from Powiśle */ G.mode = 'film'; show('hud', false); show('film'); lock();
 }
 function beginSide() { // straight to the door on Kasprzaka; the story stays where it is
   chal.stop(); show('title', false); G.started = true; G.side = true; store.set('step', G.step); room.userData.power(G.step >= CH2); organ.wake(); const a = place.officeYaw; leave(V(place.office.x + Math.sin(a) * 11, 0, place.office.z + Math.cos(a) * 11)); G.yaw = G.face = a + Math.PI; G.pitch = 0; show('hud'); objective(); play();
@@ -247,7 +248,7 @@ function pads(list, dots = []) { // the coloured keys of the musical bench, and 
   show('pads', !!list); if (!list) return; $('pads').firstElementChild.replaceChildren(...dots.map(d => { const i = document.createElement('i'); i.className = d ? 'on' : ''; return i; }));
   $('pads').lastElementChild.replaceChildren(...list.map(n => { const d = document.createElement('div'), k = document.createElement('kbd'); k.textContent = n.key; d.style.setProperty('--c', n.col); d.className = n.on ? 'on' : ''; d.append(k, n.name); return d; }));
 }
-function endFilm() { G.film = null; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
+function endFilm() { G.film = null; world.stream.ahead = []; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
 function stage(on) { // the city, the bar or the metro carriage: only one is shown
   chal?.lower(); if (under?.w) { under.drop(); show('hint', false); } daylight(); if (on) under?.hide();
   world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; scene.environmentIntensity = on ? .12 : .2; G.in = !!on;
@@ -255,7 +256,7 @@ function stage(on) { // the city, the bar or the metro carriage: only one is sho
 function goUp() { dismount(); stage(''); G.up = true; G.side = false; office.reset(); office.g.visible = true; scene.environmentIntensity = .42; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
 function goOut() { show('sub', false); leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
 function enter() { dismount(); stage('room'); G.pos.set(.4, 0, 3); G.yaw = Math.PI; G.face = Math.PI; }
-function leave(p) { stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
+function leave(p) { world.stream.rush(p.x, p.z); stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
 function dismount() { // the scooter stays where the player gets off
   if (!G.ride) return; G.ride = false; scooter.visible = false; const c = Math.cos(G.face), s = Math.sin(G.face), p = { x: G.pos.x + c * .55, y: G.pos.y, z: G.pos.z - s * .55 }; world.collide(p, .3); scooters.drop(p.x, p.z, G.face, G.pos.y); sounds.play('stand'); store.set('scoot', scooters.moved());
 }
@@ -536,7 +537,7 @@ async function boot() {
   words(); const synced = Promise.race([saves.start(), new Promise(r => setTimeout(r, 8000))]); setQuality(); const bar = v => $('bar').style.width = Math.round(v * 100) + '%';
   try {
     const people = Promise.all(['m013', 'm002', 'm024', 'f001', 'f005'].map(loadPerson)), fonts = Promise.race([Promise.all(['600 italic 40px Barlow', '500 40px Barlow', '600 40px Barlow'].map(f => document.fonts.load(f, 'Łódź'))).catch(() => { }), new Promise(r => setTimeout(r, 3500))]);
-    await world.load(v => bar(v * .9)); const p = await people; await fonts; src = { m013: p[0], m002: p[1], m024: p[2], f001: p[3], f005: p[4] };
+    await world.load(v => bar(v * .9), SPOTS); const p = await people; await fonts; src = { m013: p[0], m002: p[1], m024: p[2], f001: p[3], f005: p[4] };
     const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); scene.environment = place.sky = pm.fromScene(es, 0, 1, 9000).texture; scene.environmentIntensity = .2;
     scooter = makeScooter(); scooter.visible = false; scene.add(scooter); me = new Person(src.m013); scene.add(me.root); barFront(); stall(); buildRoom();
     const [sx, sz] = openSpot(S.PLACES.start, 2); place.start = V(sx, world.height(sx, sz), sz); const r = world.route(sx, sz, place.halina.x, place.halina.z), q = r[Math.min(6, r.length - 1)] || [sx + 1, sz]; place.startYaw = Math.atan2(q[0] - sx, q[1] - sz); G.face = G.yaw = place.startYaw;

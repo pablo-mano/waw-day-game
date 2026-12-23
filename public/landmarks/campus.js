@@ -185,11 +185,11 @@ function rest(k, names) {
   plain('neofilologia', '#dccba9', TILE, 'tile'); plain('iuridicum', '#d6cdba', SLATE, 'metal', 14.2); plain('jezyki', '#dfd0b2', SLATE, 'metal');
 }
 
-export function campus(world) {
+export function* campus(world) {
   // four meshes, so that the parts out of sight are not drawn
   const out = { tris: 0 }, part = (x, z, ...make) => { const k = new Campus(world, x, z); for (const f of make) f(k); k.o = [0, 0, 0]; k.build(world.group); out.tris += k.tris || 0; };
-  part(361, -352, palac, k => rest(k, ['polonistyka', 'prokuratorski'])); part(295, -324, biblioteka, k => wing(k, 'prawo', 1, gospel(k)), k => wing(k, 'orient', -1, knowledge(k)));
-  part(240, -390, aula, k => twin(k, 'audytoryjny', false)); part(140, -300, uruski, tyszkiewicz, k => rest(k, ['jezyki'])); part(300, -220, glowna, roch, k => twin(k, 'pomuzealny', true), k => rest(k, ['neofilologia', 'iuridicum'])); return out;
+  part(361, -352, palac, k => rest(k, ['polonistyka', 'prokuratorski'])); yield; part(295, -324, biblioteka, k => wing(k, 'prawo', 1, gospel(k)), k => wing(k, 'orient', -1, knowledge(k)));
+  yield; part(240, -390, aula, k => twin(k, 'audytoryjny', false)); yield; part(140, -300, uruski, tyszkiewicz, k => rest(k, ['jezyki'])); yield; part(300, -220, glowna, roch, k => twin(k, 'pomuzealny', true), k => rest(k, ['neofilologia', 'iuridicum'])); return out;
 }
 // the terraces of Kazimierz Palace and the porch of Auditorium Maximum are not in the map data, but have to be walked round
 export function campusSolids(world) {

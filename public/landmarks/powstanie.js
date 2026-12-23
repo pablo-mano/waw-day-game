@@ -237,8 +237,8 @@ function courtyard(k, world) {
   k.cap('metal', '#4d565b', ring, g + 13.02);
 }
 
-export function mpw(world) {
+export function* mpw(world) {
   const k = new Kit(X, world.land(X, Z), Z, TURN);
-  streetWing(k); boilerHall(k); lookout(k); memoryWall(k, world); frames(k, world); fence(k, world); courtyard(k, world);
+  streetWing(k); yield; boilerHall(k); lookout(k); yield; memoryWall(k, world); yield; frames(k, world); fence(k, world); yield; courtyard(k, world);
   k.build(world.group); return k;
 }

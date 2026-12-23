@@ -2,6 +2,7 @@
 // A Kit works in its own frame (u, y, v), where y = 0 is the ground, and becomes one mesh for each material.
 import * as THREE from '../lib/three.module.min.js';
 import { NIGHT } from '../light.js';
+import { light, small } from '../stream.js';
 
 export const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const NOISE = `
@@ -217,7 +218,7 @@ export class Kit {
     const g = new THREE.Group(); g.position.set(...this.at); g.rotation.y = -this.t;
     for (const [k, s] of Object.entries(this.sets)) {
       const o = new THREE.BufferGeometry(); o.setIndex(s.i); o.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(s.n, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(s.c, 3));
-      const m = new THREE.Mesh(o, MAT[k]); m.castShadow = m.receiveShadow = true; g.add(m); this.tris = (this.tris || 0) + s.i.length / 3;
+      const m = new THREE.Mesh(light(small(o)), MAT[k]); m.castShadow = m.receiveShadow = true; g.add(m); this.tris = (this.tris || 0) + s.i.length / 3;
     }
     this.extra.forEach(m => g.add(m)); this.sets = {}; g.updateMatrixWorld(true); g.traverse(o => o.matrixAutoUpdate = false); parent.add(g); this.group = g; return g;
   }

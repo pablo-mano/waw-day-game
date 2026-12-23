@@ -24,10 +24,11 @@ import { norblin, norblinBlocks, norblinReplaced } from './norblin.js';
 import { mpw, mpwBlocks, mpwReplaced } from './powstanie.js';
 import { elektrownia, elektrowniaBlocks, elektrowniaSolids } from './elektrownia.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
-import { prepareLibrary, library } from './buw.js';
+import { prepareLibrary, library, plantLibrary } from './buw.js';
 import { levelPark, fountainBlocks } from '../fountains.js';
 import { prepareKoszyki, koszyki } from './koszyki.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
+import { around } from '../world.js';
 import { castle, column, houses, mermaid, parasols } from './oldtown.js';
 
 const OFFICE_LOGO = snowflakeLogo; // signs for the office at Kasprzaka 4, or null for none
@@ -61,6 +62,13 @@ const REPLACED = {
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
 
+// where the landmarks stand that replace no blocks: x, z, half their size. A new one needs a line here
+const AT = { column: [-112, -1085, 4], mermaid: [-196, -1364, 4], parasols: [-196, -1364, 35], kopernik: [208, -62, 4], walls: [-300, -1300, 200], brama: [150, -256, 12], palma: [400, 628, 25], syrena: [1164, -307, 25], studnia: [-461.5, -1691.5, 6] };
+// blocks whose name does not begin with the name of their landmark; names that end with - are beginnings
+const PART = { market: 'houses', nowemiasto: 'rynek', cinema: 'museum', planetarium: 'naukowe', 'uw-': 'campus', 'ep-': 'elektrownia' };
+const OTHERS = ['john', 'metro', 'zoo', 'poniatowski']; // these are drawn elsewhere
+const NOW = ['lixa']; // the game needs to know where its office is from the start
+
 // small things are not drawn from further away than this
 const SMALL = { parasols: 420, mermaid: 420, column: 1200 };
 const COLUMN = [-112, -1085], MARKET = [-196, -1364], COPERNICUS = [208.3, -61.8];
@@ -79,7 +87,7 @@ export function prepareLandmarks(world) {
   // four café gardens and a kiosk stand in the market square as if they were houses
   const cafe = o => near(o, ...MARKET, 34) && !o.hide; world.cafes = world.buildings.filter(cafe); world.buildings = world.buildings.filter(o => !cafe(o));
   // the houses whose front is on the square
-  world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
+  const sees = faces(world.buildings); world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && sees(o)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
   world.buildings.push(...ujazdowBlocks(world));
   world.buildings.push(...koneserSolids(world));
@@ -96,18 +104,18 @@ export function prepareLandmarks(world) {
   world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
 }
 // true if nothing stands between the middle of the house and the middle of the square
-function faces(o, all) {
+function faces(all) { const round = all.filter(p => near(p, ...MARKET, 110)); return o => {
   const [x, z] = mid(o), D = Math.hypot(x - MARKET[0], z - MARKET[1]);
   // corner houses do not see the middle, so each house tries five points of the square
-  const close = all.filter(p => p !== o && near(p, ...MARKET, 110)), clear = (X, Z) => { for (let t = 0; t < 1; t += .04) { const q = [x + (X - x) * t, z + (Z - z) * t]; if (close.some(p => inRing(p.r, q[0], q[1]))) return false; } return true; };
+  const close = round.filter(p => p !== o), clear = (X, Z) => { for (let t = 0; t < 1; t += .04) { const q = [x + (X - x) * t, z + (Z - z) * t]; if (close.some(p => inRing(p.r, q[0], q[1]))) return false; } return true; };
   return D > 30 && [[0, 0], [22, 4], [-22, -4], [4, -22], [-4, 22]].some(([a, b]) => clear(MARKET[0] + a, MARKET[1] + b));
-}
+}; }
 const hidden = (world, name) => world.buildings.filter(o => o.hide === name);
 export function buildLandmarks(world) {
   const find = (name, x, z, h) => { let b = null, bd = 12; for (const o of world.buildings) if (o.hide === name && Math.abs(o.h - h) < .6) { const m = mid(o), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; b = o; } } if (!b) throw new Error(`${name} has no block at ${x}, ${z}`); return b; };
-  const out = {}; world.props = [];
-  for (const [name, make] of Object.entries({
-    ...(world.library ? { buw: library } : {}),
+  world.props = [];
+  const makers = {
+    ...(world.library ? { buw: function* (w) { const k = yield* library(w); yield; plantLibrary(w); return k; } } : {}),
     ...(world.koszyki ? { koszyki } : {}),
     florian,
     ujazdow,
@@ -124,11 +132,18 @@ export function buildLandmarks(world) {
     mpw,
     zacheta, filharmonia,
     norblin,
-    centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) })) {
-    if (REPLACED[name] && !world.buildings.some(o => o.hide === name)) continue;
-    const k = make(world, find); out[name] = k.tris; if (SMALL[name]) world.props.push([k.group, SMALL[name], ...MARKET]);
+    centralna, palace, varso, lim, zlota, lixa: (w, find) => lixa(w, find, OFFICE_LOGO && OFFICE_LOGO()), unit: w => unit(w, hidden(w, 'unit'), WARTA_LOGO && WARTA_LOGO()), mennica: w => mennica(w, hidden(w, 'mennica'), MBANK_LOGO && MBANK_LOGO()), tarasy: w => { const all = w.buildings.filter(o => o.hide === 'tarasy'), dome = o => !o.m && (o.h === 35 || o.h === 22) && o.r.length === 28; return tarasy(w, all.filter(dome), all.filter(o => !dome(o) && o.h > 3.5)); }, castle, anna, belfry, katedra, krzyz, staszic, kopernik: w => kopernik(w, COPERNICUS), barbakan: w => barbakan(w, hidden(w, 'barbakan')), walls, teatr: w => teatr(w, hidden(w, 'teatr')), grob, prezydencki, bristol, brama, ostrogski, mirowska, narodowy: w => narodowy(w, hidden(w, 'narodowy')), naukowe: w => kopernikC(w, hidden(w, 'naukowe')), spire, column: w => column(w, COLUMN), houses: w => houses(w, w.fronts, MARKET), mermaid: w => mermaid(w, MARKET), parasols: w => parasols(w, tables(w)) };
+  // whose blocks are these? Blocks with other names belong to the landmark their name begins with, or to the nearest one
+  const all = Object.entries(makers).filter(([name]) => !REPLACED[name] || world.buildings.some(o => o.hide === name)), names = all.map(e => e[0]), blocks = {}, spare = [];
+  for (const o of world.buildings) if (typeof o.hide === 'string' && !OTHERS.includes(o.hide)) { const n = PART[o.hide] || names.filter(q => o.hide.startsWith(q)).sort((p, q) => q.length - p.length)[0] || Object.keys(PART).filter(q => q.endsWith('-') && o.hide.startsWith(q)).map(q => PART[q])[0]; n && names.includes(n) ? (blocks[n] ??= []).push(o) : spare.push(o); }
+  for (const o of spare) { const [x, z] = mid(o); let b = null, bd = 90; for (const n in blocks) for (const q of blocks[n]) { const [u, v] = mid(q), d = Math.hypot(u - x, v - z); if (d < bd) { bd = d; b = n; } } if (b) blocks[b].push(o); else console.warn('no landmark takes the blocks of', o.hide); }
+  for (const [name, make] of all) {
+    const at = AT[name], list = blocks[name], tall = list ? Math.max(...list.map(o => o.h)) : 0;
+    const item = world.stream.add({ name, box: at ? [at[0] - at[2], at[1] - at[2], at[0] + at[2], at[1] + at[2]] : list ? around(list) : [0, 0, 0, 0], far: 700 + tall * 8, tall: tall > 60 ? tall : 0, plain: list ? world.mass(list, true) : null,
+      *make() { const r = make(world, find), k = typeof r?.next === 'function' ? yield* r : r; if (SMALL[name]) world.props.push([k.group, SMALL[name], ...MARKET]); } });
+    if (NOW.includes(name) || (!at && !list)) while (!world.stream.step(item)); // without a place to measure from, it is built at the start
+    if (!at && !list) { item.far = 1e9; console.warn('landmark without a place, built at the start:', name); }
   }
-  return out;
 }
 function tables(world) { // rows of parasols where the café gardens are, clear of the walking lanes
   const out = []; for (const o of world.cafes) { const [x, z] = mid(o); if (o.h < 5) continue; for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const u = x + (i - j) * 2.9, v = z + (i + j) * 2.9; if (Math.hypot(u - MARKET[0], v - MARKET[1]) > 7 && inRing(o.r, u, v)) out.push([u, v]); } } return out;

@@ -91,18 +91,20 @@ function page([lang, text, rtl], seed) {
 }
 const letters = (text, w, h, size, col, back) => picture(w, h, g => { if (back) { g.fillStyle = back; g.fillRect(0, 0, w, h); } g.fillStyle = col; g.font = `600 ${size}px Barlow, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + size * .04); });
 
-export function library(world) {
+export function* library(world) {
   const lib = world.library, k = new Kit(...AT, DEG), d = new Kit(...AT, DEG), top = y => y + H; // d: small things, not drawn from far away
   const glazing = [], pane = (...pts) => { for (let i = 1; i + 1 < pts.length; i++) glazing.push(...pts[0], ...pts[i], ...pts[i + 1]); };
   // a side whose outside is towards `to`
   const side = (a, b, to) => { const w = k.side(a, b); return w.n[0] * to[0] + w.n[1] * to[1] < 0 ? k.side(b, a) : w; }, box = (a, b, c, e) => [[a, c], [b, c], [b, e], [a, e]];
   const railing = (a, b, ya, yb, post = 2) => { cut([...a, ya], [...b, yb], post).forEach(([p, q]) => { for (const h of [.4, .75, 1.1]) d.bar('metal', STEEL, [p[0], p[2] + h, p[1]], [q[0], q[2] + h, q[1]], h > 1 ? .045 : .02, h > 1 ? .045 : .02, 4); d.bar('metal', STEEL, [p[0], p[2], p[1]], [p[0], p[2] + 1.1, p[1]], .035, .035, 4); }); };
 
+  yield;
   // ---- the front on Dobra
   const len = [0]; edges(FRONT, (a, b) => len.push(len.at(-1) + Math.hypot(b[0] - a[0], b[1] - a[1]))); const L = len.at(-1), along = s => { let i = 0; while (i + 2 < len.length && len[i + 1] < s) i++; const t = (s - len[i]) / (len[i + 1] - len[i]); return FRONT[i].map((q, j) => mix(q, FRONT[i + 1][j], t)); };
   edges(FRONT, (a, b) => { const w = side(a, b, [-1, 0]); k.wall(w, -1.5, 8.7, [{ y: .1, h: 3, w: 3, deep: .35, frame: DARK, fw: .05 }, { y: 3.9, h: 4.2, w: 3, deep: .35, frame: DARK, fw: .05 }], { mat: 'stone', col: STONE, bay: 3.4, glass: ['#2c3a3a', '#354645', '#40524f'], pier: [.36, .3], pierCol: COPPER }); k.panel('metal', DARK, w, 0, w.L, 8.7, H + .6, .1); k.block('metal', COPPER, w, 0, w.L, H + .6, H + .8, .35, -.3); k.block('metal', COPPER, w, 0, w.L, 8.55, 8.75, .3); });
   PAGES.forEach((p, i) => { const s = (i + .5) / 8 * (L - 6) + 1.5, a = along(s - 2), b = along(s + 2), w = side(a, b, [-1, 0]), c = w.p(w.L / 2, 5, .75); k.block('metal', DARK, w, -.12, w.L + .12, 1.35, 8.65, .72, 0); k.sign(page(p, i), ...c, 4, 7, w.n); });
   { const n = 'BIBLIOTEKA UNIWERSYTECKA'.split(''), step = 2.55, s0 = L / 2 - (n.length - 1) / 2 * step; n.forEach((ch, i) => { if (ch === ' ') return; const s = s0 + i * step, w = side(along(s - .8), along(s + .8), [-1, 0]); k.sign(letters(ch, 128, 128, 150, '#dbe6da'), ...w.p(w.L / 2, 9.65, .16), 1.35, 1.35, w.n); }); }
+  yield;
   // ---- the other walls: concrete with a green tinge, copper trellises for the vines
   const vines = lib.vines = [], outer = (a, b, to, o = {}) => {
     const w = side(a, b, to); if (w.L < 5) { k.panel('stone', STONE, w, 0, w.L, -2, H); } else k.wall(w, -2, H, o.blank ? [] : [{ y: .8, h: 2.3, w: 3.2, frame: DARK, fw: .05 }, { y: 4.3, h: 2.1, w: 3.2, frame: DARK, fw: .05 }, { y: 7.3, h: 1.6, w: 3.2, frame: DARK, fw: .05 }], { mat: 'stone', col: STONE, bay: 5.2, glass: ['#2c3a3a', '#37484a', '#465a58'], pier: [.4, .35], pierCol: COPPER });
@@ -112,11 +114,13 @@ export function library(world) {
   outer([WALL, -52.7], [45.9, -52.7], [0, -1]); outer([WALL, -52.7], [WALL, -45.5], [-1, 0]); outer([45.9, -52.7], [45.9, -16.7], [1, 0], { blank: true }); edges(EAST, (a, b) => outer(a, b, [b[1] - a[1] || 0, a[0] - b[0]])); outer([100.8, 53.4], [WALL, 53.5], [0, 1]); outer([WALL, 53.5], [WALL, 28.3], [-1, 0], { bare: true }); outer([-20.4, -51.9], [-44.9, -47.8], [0, -1]);
   outer(INNER.at(-1), [-22.2, 39.5], [1, .2], { bare: true }); k.panel('stone', STONE, side([-22.2, 39.5], FRONT.at(-1), [0, 1]), 0, .98, -2, H); outer(INNER[0], [-20.4, -51.9], [1, 0]);
   edges(closed(YARD), (a, b) => { const w = side(a, b, [20.4 - (a[0] + b[0]) / 2, 33 - (a[1] + b[1]) / 2]); k.wall(w, -1, H, [{ y: .4, h: 2.8, w: 3.6 }, { y: 4.2, h: 2.4, w: 3.6 }, { y: 7.4, h: 1.7, w: 3.6 }], { mat: 'plaster', col: '#b3b7a8', bay: 4.4, min: 4 }); });
+  yield;
   // ---- the ramp from the lower garden
   const S = lib.slope; for (const [u, e] of [[RAMP[0], -1], [RAMP[1], 1]]) for (const [a, b] of cut([RAMP[2]], [RAMP[3]], 4)) { k.face('stone', STONE, [[u, -2, a[0]], [u, -2, b[0]], [u, S(0, b[0]) + .3, b[0]], [u, S(0, a[0]) + .3, a[0]]], [e, 0, 0]); railing([u - e * .15, a[0]], [u - e * .15, b[0]], S(0, a[0]), S(0, b[0])); }
   { const n = 60, dv = (RAMP[3] - RAMP[2]) / n; for (let i = 0; i < n; i++) { const v = RAMP[2] + i * dv, y = S(0, v + dv * .5), lo = S(0, v - dv * .5); for (const [a, b] of [[RAMP[0], 50.4], [55.6, RAMP[1]]]) { k.face('stone', '#b6ad9a', [[a, y, v], [b, y, v], [b, y, v + dv], [a, y, v + dv]], [0, 1, 0]); k.face('stone', '#958d7d', [[a, lo - .02, v], [b, lo - .02, v], [b, y, v], [a, y, v]], [0, 0, -1]); } }
     const m = 14, D = (RAMP[3] - RAMP[2]) / m; k.walls('stone', STONE, box(RAMP[0], RAMP[1], RAMP[2], RAMP[2] + .3), -2, S(0, RAMP[2])); for (let i = 0; i < m; i++) { const v = RAMP[2] + i * D, y = S(0, v + D) + .15; k.box('stone', '#8f9384', 53, y - 1.4, v + D / 2, 5.2, 1.5, D); k.box('glass', '#4a6a72', 53, y + .06, v + D / 2 + .15, 4.4, .1, D - .5); k.face('glass', '#7f9ca2', [[51.2, y + .15, v - .03], [54.8, y + .15, v - .03], [54.8, y - .8, v - .03], [51.2, y - .8, v - .03]], [0, 0, -1]); } }
 
+  yield;
   // ---- the roof
   const lawn = '#75874a'; k.cap('plaster', lawn, MAIN, H, 1, [YARD, box(...[GLASS[0] + .01, GLASS[2], GLASS[1], GLASS[3]])]); k.cap('plaster', '#6f8547', CRESCENT, H); k.cap('stone', PAVE, box(62.4, 81, -16.5, 8), H + .05);
   for (const [w, ...p] of PATHS) { edges(p, (a, b) => d.cap('stone', PAVE, strip(a, b, w / 2), H + .09)); p.forEach(q => d.cap('stone', PAVE, circle(w / 2, 10, ...q), H + .09)); }
@@ -138,6 +142,7 @@ export function library(world) {
   for (const v of [-41.5, -34.3, -27]) for (let i = 0; i < 16; i++) if (rnd(i * 3 + v) > .3) vines.push([12.6 + i * 1.65, top(3.05), v + (rnd(i + v * 2) - .5) * 2.4, .62]);
   for (const [u, v, a] of [[34.8, -18.4, 0], [27.4, -18.4, 0], [20.4, -18.4, 0], [13.2, -18.4, 0], [38, 23.6, 0], [71.3, 21, 0], [84.5, 33.5, 0], [-26.5, 6, 1.5], [41.8, 36, 1.57]]) { d.box('stone', '#a99572', u, top(.42), v, 1.9, .07, .5, a); for (const e of [-.7, .7]) d.box('metal', DARK, u + Math.cos(a) * e, H, v + Math.sin(a) * e, .08, .42, .44, a); }
 
+  yield;
   // ---- the glazed street
   const F = lib.floor, W = '#aeb3a3'; for (const [a, b] of cut([-45.5], [28], 3)) k.face('indoor', '#a49b8b', [[inner(a[0]), F(a[0]), a[0]], [WALL + .1, F(a[0]), a[0]], [WALL + .1, F(b[0]), b[0]], [inner(b[0]), F(b[0]), b[0]]], [0, 1, 0]);
   for (const v of [-45.5, 28]) k.face('indoor', '#8f8778', [[inner(v), F(v), v], [WALL, F(v), v], [WALL, F(v) - 1, v], [inner(v), F(v) - 1, v]], [0, 0, v]);
@@ -148,6 +153,7 @@ export function library(world) {
   for (const [v, e] of [[28, 1], [-45.5, -1]]) { const a = inner(v), w = side([a, v], [WALL, v], [0, e]); k.block('metal', COPPER, w, 0, w.L, 5.6, H + .4, .3, -.3); for (const s of [0, w.L - .6]) k.block('metal', DARK, w, s, s + .6, -1, 5.6, .35, -.3); if (e < 0) { k.sign(letters('BUW', 512, 200, 170, '#e4ece2'), ...w.p(w.L / 2, 7.8, .33), 3.6, 1.4, w.n); continue; }
     const c = w.L / 2, P = (s, y, o) => w.p(c + s, y, o); for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) { const f = t => .55 + Math.sin(t * Math.PI * .8) * .5, t0 = i / 6, t1 = (i + 1) / 6; k.face('bronze', '#7e9a80', [P(s * t0 * 2.3, 6.9 + t0 * .25, f(t0)), P(s * t1 * 2.3, 6.9 + t1 * .25, f(t1)), P(s * t1 * 2.3, 9.7 + t1 * .25, f(t1)), P(s * t0 * 2.3, 9.7 + t0 * .25, f(t0))], w.N); } k.block('bronze', '#5d6f55', w, c + Math.min(0, s * 2.35), c + Math.max(0, s * 2.35), 6.8, 9.85, .5, .3); }
     k.sign(letters('HINC  OMNIA', 768, 128, 104, '#e4ece2'), ...P(0, 6.2, .33), 4.6, .77, w.n); for (const [s, t] of [[1, 'HINC'], [-1, 'OMNIA']]) k.sign(letters(t, 256, 128, 78, '#24382d'), ...P(s * 1.15, 8.5, 1.12), 1.5, .75, w.n); }
+  yield;
   // ---- the hall: stairs up to four columns with philosophers of the Lwów–Warsaw school, and the reading rooms under the glass
   const [h0, h1, h2] = HALL, n = 24; for (let i = 0; i < n; i++) { const u = -9.5 + i * 9 / n, y = lib.stair(u + 9 / n * .5, -1), lo = i ? lib.stair(u - 9 / n * .5, -1) : F(-1); k.face('indoor', '#b9b2a2', [[u, y, h0], [u + 9 / n, y, h0], [u + 9 / n, y, h1], [u, y, h1]], [0, 1, 0]); k.face('indoor', '#8f897b', [[u, lo - .02, h0], [u, lo - .02, h1], [u, y, h1], [u, y, h0]], [-1, 0, 0]); }
   k.face('indoor', '#a49b8b', [[WALL, F(h0), h0], [-9.5, F(h0), h0], [-9.5, F(h1), h1], [WALL, F(h1), h1]], [0, 1, 0]); k.cap('indoor', '#b9b2a2', box(-.5, h2, h0, h1), UP); for (const [v, e] of [[h0, 1], [h1, -1]]) { k.panel('indoor', W, side([WALL, v], [h2, v], [0, e]), 0, h2 - WALL, -1, UP); railing([WALL, v], [h2, v], UP, UP); } railing([h2, h0], [h2, h1], UP, UP);
@@ -155,6 +161,7 @@ export function library(world) {
   const BOOKS = ['#5a3029', '#343f4b', '#6b5c3c', '#434c3d', '#4f424f', '#857658']; for (let u = 10; u < 43; u += 3) for (const [a, b] of [[g1 + 1.5, -5], [-1.5, g3 - 1.5]]) { d.box('indoor', '#c5bda9', u, UP, (a + b) / 2, .7, 2.3, b - a); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { let v = a + .1; while (v < b - .5) { const l = .4 + rnd(u + v * 3 + i) * .9; d.face('indoor', BOOKS[Math.floor(rnd(v * 7 + i * 3 + u) * 6)], [[u + e * .36, UP + .12 + i * .44, v], [u + e * .36, UP + .12 + i * .44, Math.min(b - .1, v + l)], [u + e * .36, UP + .45 + i * .44, Math.min(b - .1, v + l)], [u + e * .36, UP + .45 + i * .44, v]], [e, 0, 0]); v += l + .04; } } }
   lib.saints.forEach((v, i) => { const y = UP + 2.7, b = '#a9ab9d'; k.box('indoor', b, 1.8, UP, v, 1, .3, 1); k.lathe('indoor', b, 1.8, v, [[.4, UP + .3], [.36, y - .15], [.5, y]], 12); d.lathe('indoor', '#8d9385', 1.8, v, [[.34, y], [.3, y + .7], [.36, y + 1.25], [.12, y + 1.45]], 8); d.ball('indoor', '#8d9385', 1.8, y + 1.62, v, .14, .19, .14, 8); d.box('indoor', '#c9c3b0', 1.5, y + .95, v + (i % 2 ? .12 : -.12), .06, .3, .24); k.sign(letters(['TWARDOWSKI', 'ŁUKASIEWICZ', 'TARSKI', 'LEŚNIEWSKI'][i], 512, 96, 62, '#3b4238'), 1.29, UP + .15, v, .98, .18, [-1, 0]); });
 
+  yield;
   // ---- at the entrance: a piece of the iron book stacks of the old library, painted fuchsia
   { const c = '#c2387f', y = world.land(660 - 7, -512) - AT[1]; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const u = -17.9 + i * 1.25, v = 46.4 + j * 1.52; k.box('metal', c, u, y - .5, v, .1, 5, .1); } for (const h of [0, 2.2, 4.4]) for (let i = 0; i <= 4; i++) { k.box('metal', c, -15.4, y + h, 46.4 + i * 1.52, 5.1, .1, .07); k.box('metal', c, -17.9 + i * 1.25, y + h, 49.44, .07, .1, 6.2); } for (let i = 0; i < 16; i++) k.box('metal', c, -17.7 + i * .31, y + 2.24, 49.44, .05, .05, 6.1); }
   // four overgrown steel frames by the pond
@@ -162,7 +169,7 @@ export function library(world) {
 
   // the panes let light through and throw no shadow
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(glazing, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a9c4c0', roughness: .15, metalness: .2, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); k.extra.push(m);
-  k.build(world.group); d.build(world.group); world.props.push([d.group, 650, 690, -575]); k.tris += d.tris; return k;
+  yield; k.build(world.group); yield; d.build(world.group); world.props.push([d.group, 650, 690, -575]); k.tris += d.tris; return k;
 }
 
 // ---------- plants, with the same leaves as the trees of the city ----------

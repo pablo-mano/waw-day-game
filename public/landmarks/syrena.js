@@ -40,7 +40,7 @@ function tailSkin(g, w, h, run) {
   g.globalAlpha = 1;
 }
 
-export function syrena(world) {
+export function* syrena(world) {
   const Y = level(world), low = lowest(world) - Y - .5, k = new Kit(AT[0], Y, AT[1], TURN * 180 / Math.PI), sand = '#cbb994', edge = '#b9ae98', [A, B] = BASIN;
   // the basin
   const outer = rect(-A, -B, A, B), inner = rect(-A + RIM, -B + RIM, A - RIM, B - RIM); k.walls('stone', edge, outer, low, EDGE); k.cap('stone', '#c6bca6', outer, EDGE, 1, [inner]);
@@ -48,6 +48,7 @@ export function syrena(world) {
   k.cap('glass', '#39565c', inner, WATER);
   for (const [u, l, w, a, b] of BLOCKS) { const r = rect(u - l / 2, -w / 2, u + l / 2, w / 2), t = rect(u - l / 2 + .05, -w / 2 + .05, u + l / 2 - .05, w / 2 - .05); k.walls('stone', sand, r, a, b - .05); k.hip('stone', '#d6c6a4', r, b - .05, b, 1 - .1 / w); k.cap('stone', '#d6c6a4', t, b); }
 
+  yield;
   // from the neck down to the bent tail, which folds back under her as if she knelt
   body(k, [[.03, 2.12, 0, .07, .075], [.02, 2.04, 0, .078, .08], [.005, 1.985, 0, .115, .095], [-.01, 1.94, 0, .2, .11], [-.02, 1.875, 0, .285, .135], [0, 1.73, 0, .29, .185], [0, 1.52, 0, .225, .16], [-.02, 1.34, 0, .19, .135], [-.02, 1.16, 0, .235, .165], [.02, .95, 0, .29, .215], [.2, .66, 0, .28, .22], [.44, .4, 0, .25, .2], [.42, .21, 0, .235, .19], [.12, .17, 0, .235, .175], [-.25, .17, 0, .215, .17], [-.65, .17, .03, .18, .155], [-1, .2, .08, .14, .13], [-1.28, .36, .1, .105, .1], [-1.44, .64, .08, .07, .07], [-1.5, .84, .06, .06, .045]], BRONZE, { n: 28, step: 5, skin: tailSkin });
   for (const e of [-1, 1]) body(k, [[-1.47, .74, .06, .05, .035], [-1.54, .92, .06 + e * .09, .15, .03], [-1.66, 1.08, .06 + e * .26, .21, .022], [-1.8, 1.2, .06 + e * .44, .14, .014], [-1.9, 1.26, .06 + e * .6, .005, .004]], (i, j) => j % 2 ? DARK : '#7c8d7d', { n: 16, side: [-.6, .8, 0] }); // the fin
@@ -58,12 +59,14 @@ export function syrena(world) {
   const ball = (u, y, v, a, b, c, col = BRONZE, n = 12) => k.ball('bronze', col, u * SIZE + FOOT[0], y * SIZE + FOOT[1], v * SIZE, a * SIZE, b * SIZE, c * SIZE, n);
   ball(-.025, 2.335, 0, .14, .15, .132, HAIR, 18); ball(-.125, 2.17, 0, .085, .08, .095, HAIR); ball(.168, 2.235, 0, .02, .035, .016); for (const e of [-1, 1]) ball(.146, 2.275, e * .042, .012, .01, .02, '#333e36', 8); ball(.158, 2.17, 0, .01, .01, .03, HAIR, 8);
 
+  yield;
   // right arm with the sword held high
   body(k, [[-.02, 1.84, .2, .08, .08], [-.01, 1.87, .29, .092, .09], [.03, 2.02, .43, .075, .075], [.08, 2.18, .53, .062, .062], [.12, 2.38, .5, .058, .055], [.14, 2.56, .45, .036, .036], [.15, 2.62, .44, .04, .045], [.155, 2.68, .435, .02, .02]], BRONZE, { n: 14, side: [1, 0, 0] });
   const bar = (col, a, b, r0, r1, n = 8) => k.bar('bronze', col, ...[a, b].map(p => [p[0] * SIZE + FOOT[0], p[1] * SIZE + FOOT[1], p[2] * SIZE]), r0, r1, n), steel = '#8b988a';
   ball(.115, 2.5, .455, .034, .034, .034, steel); bar(steel, [.12, 2.52, .454], [.165, 2.72, .43], .022, .022); bar(steel, [.05, 2.735, .44], [.29, 2.705, .418], .024, .024);
   body(k, [[.165, 2.72, .43, .042, .014], [.2, 2.9, .41, .04, .013], [.26, 3.2, .375, .034, .011], [.29, 3.35, .357, .003, .003]], steel, { n: 8, side: [1, 0, 0] });
 
+  yield;
   // left arm behind the shield
   body(k, [[-.02, 1.84, -.2, .08, .08], [-.01, 1.86, -.29, .092, .09], [.05, 1.7, -.42, .076, .076], [.12, 1.52, -.5, .064, .064], [.28, 1.5, -.5, .058, .056], [.42, 1.54, -.46, .038, .038], [.48, 1.56, -.44, .04, .045], [.52, 1.57, -.43, .02, .02]], BRONZE, { n: 14, side: [0, 1, 0] });
   const R = .47 * SIZE, cap = new THREE.SphereGeometry(R * 2.2, 40, 10, 0, Math.PI * 2, 0, Math.asin(1 / 2.2)), p = cap.attributes.position, uv = cap.attributes.uv, drop = R * 2.2 * Math.cos(Math.asin(1 / 2.2)); cap.translate(0, -drop, 0); for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / R / 2, .5 - p.getZ(i) / R / 2); cap.rotateX(Math.PI / 2);

@@ -205,17 +205,17 @@ function white(k, ring) {
   const street = k.side([84.7, 76.3], [84.8, 107.7]); for (let i = 0; i < 7; i++) { const s = 2.2 + i * 4.4; for (const y of [2, 6.6]) glazed(k, street, s - .6, s + .6, y, y + 2, 3, 4, .04, .03); }
 }
 
-export function elektrownia(world) {
+export function* elektrownia(world) {
   const one = n => world.buildings.find(b => b.hide === 'ep-' + n), y = world.land(X, Z), k = new Kit(X, y, Z, TURN), has = n => { const b = one(n); return b && k.ring(b); }; let r;
   if (one('hall')) { boilerHouse(k); turbineHall(k); }
-  if (r = has('link')) { canopy(k, r, 5.2); lines(k, [4.5, -22.9], [4.5, -17.45], [66.2, -24.6], [66.2, -17.45], 24, 5.3); }
+  yield; if (r = has('link')) { canopy(k, r, 5.2); lines(k, [4.5, -22.9], [4.5, -17.45], [66.2, -24.6], [66.2, -17.45], 24, 5.3); }
   if (r = has('atrium')) { canopy(k, r, 8); lines(k, [36.9, 17.5], [36.4, 29.3], [66.2, 17.5], [66.2, 29.3], 12, 8.1); lines(k, [60.4, 29.4], [66.2, 29.4], [60.4, 64], [66.5, 64], 14, 8.1); }
-  if (world.buildings.some(b => b.hide === 'ep-b4')) offices(k, grow(has('b4'), ARCADE)); if (has('b5')) offices(k, grow(has('b5'), ARCADE));
+  yield; if (world.buildings.some(b => b.hide === 'ep-b4')) offices(k, grow(has('b4'), ARCADE)); if (has('b5')) offices(k, grow(has('b5'), ARCADE));
   const b1 = world.buildings.filter(b => b.hide === 'ep-b1').sort((a, b) => (b.m === 4) - (a.m === 4))[0]; if (b1) offices(k, k.ring(b1), .22);
-  if (r = has('flats')) flats(k, r);
+  yield; if (r = has('flats')) flats(k, r);
   if (r = has('keson')) { k.facade(r, -1.5, 7.5, [{ y: .6, h: 4.8, w: 2.2, arch: 1, deep: .4, trim: '#7d4232', frame: STEEL }], { mat: 'brick', col: BRICK, bay: 4.4, min: 4, glass: ['#22303a', '#2b3b46'] }); k.cornice('brick', '#743e2f', r, [[.15, 6.5, 6.8], [.3, 6.8, 7.5]]); k.cap('metal', ROOF, r, 7.4); }
   // the switch house along the embankment: pale stone with narrow windows in pairs
-  if (r = has('switch')) { const S = '#c3a98c'; k.facade(r, -1.5, 14, [{ y: .9, h: 2.1, w: 1.15, deep: .4 }, { y: 4.7, h: 2.7, w: 1.15, deep: .4, frame: STEEL, thin: 1, sill: S }, { y: 9.2, h: 2.7, w: 1.15, deep: .4, frame: STEEL, thin: 1, sill: S }], { mat: 'stone', col: S, bay: 2.7, min: 2.4, glass: ['#22303a', '#2b3b46'] }); k.cornice('stone', '#b59b80', r, [[.12, 3.6, 3.9], [.35, 13.3, 14.2]]); k.cap('metal', ROOF, r, 14.1); }
+  yield; if (r = has('switch')) { const S = '#c3a98c'; k.facade(r, -1.5, 14, [{ y: .9, h: 2.1, w: 1.15, deep: .4 }, { y: 4.7, h: 2.7, w: 1.15, deep: .4, frame: STEEL, thin: 1, sill: S }, { y: 9.2, h: 2.7, w: 1.15, deep: .4, frame: STEEL, thin: 1, sill: S }], { mat: 'stone', col: S, bay: 2.7, min: 2.4, glass: ['#22303a', '#2b3b46'] }); k.cornice('stone', '#b59b80', r, [[.12, 3.6, 3.9], [.35, 13.3, 14.2]]); k.cap('metal', ROOF, r, 14.1); }
   if (r = has('white')) white(k, r);
   k.build(world.group); return k;
 }

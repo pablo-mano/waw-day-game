@@ -72,11 +72,14 @@ export class Zoo {
 
   // ---- what one sees ----
   kit(x, z) { const S = 150, i = Math.floor(x / S), j = Math.floor(z / S), k = i + ',' + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = Object.assign(new Kit((i + .5) * S, 0, (j + .5) * S), { wire: [], pane: [] })); return c; }
-  build() {
-    const g = this.group = new THREE.Group(); this.w.group.add(g); const M = this.materials();
-    for (const p of this.pens) { for (const l of p.lines) this.fence(l, p.kind); if (p.kind === 'cage') this.net(p.r, HIGH.cage); } for (const l of this.fences) this.fence(l, 'fence');
-    for (const h of this.home) this.house(h); this.gate(); this.water(M.water); for (const p of this.pens) this.fill(p); this.signs();
-    for (const k of this.cells.values()) { const o = k.build(g); for (const [list, mat] of [[k.wire, M.wire], [k.pane, M.pane]]) if (list.length) o.add(sheet(list, mat)); o.updateMatrixWorld(true); } this.cells = null;
+  // built when somebody comes near, a few enclosures at a time
+  stream(s) { const zoo = this; this.item = s.add({ name: 'zoo', box: this.box, far: 620, own: true, make: () => zoo.build() }); }
+  *build() {
+    this.herds = []; this.boards = []; this.cells = new Map(); this.on = false;
+    const g = this.group = new THREE.Group(); this.w.group.add(g); const M = this.materials(); let n = 0;
+    for (const p of this.pens) { for (const l of p.lines) this.fence(l, p.kind); if (p.kind === 'cage') this.net(p.r, HIGH.cage); if (++n % 6 === 0) yield; } for (const l of this.fences) this.fence(l, 'fence');
+    yield; for (const h of this.home) { this.house(h); if (++n % 4 === 0) yield; } this.gate(); yield; this.water(M.water); yield; for (const p of this.pens) { yield; this.fill(p); } yield; this.signs(); yield;
+    for (const k of this.cells.values()) { const o = k.build(g); for (const [list, mat] of [[k.wire, M.wire], [k.pane, M.pane]]) if (list.length) o.add(sheet(list, mat)); o.updateMatrixWorld(true); if (++n % 3 === 0) yield; } this.cells = null; this.start();
   }
   materials() {
     const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'); g.strokeStyle = '#59625c'; g.lineWidth = 4; g.beginPath(); for (const [a, b, d, e] of [[0, 32, 32, 0], [32, 0, 64, 32], [64, 32, 32, 64], [32, 64, 0, 32]]) { g.moveTo(a, b); g.lineTo(d, e); } g.stroke();
@@ -169,9 +172,9 @@ export class Zoo {
   }
   start() { for (const h of this.herds) this.group.add(h.mesh); }
   // the board within reach
-  near(p) { if (!this.group.visible) return null; let b = null, d = 2.6; for (const q of this.boards) { const e = Math.hypot(q.x + q.nx * .8 - p.x, q.z + q.nz * .8 - p.z); if (e < d) { d = e; b = q; } } return b && BOARDS[b.name]; }
+  near(p) { if (!this.item.on || !this.group.visible) return null; let b = null, d = 2.6; for (const q of this.boards) { const e = Math.hypot(q.x + q.nx * .8 - p.x, q.z + q.nz * .8 - p.z); if (e < d) { d = e; b = q; } } return b && BOARDS[b.name]; }
   tick(t, x, z, range) {
-    const b = this.box, d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); this.group.visible = d < 700; clock.value = t; const dt = Math.max(0, Math.min(.06, t - (this.t ?? t))); this.t = t; if (d > FAR) { if (this.on) for (const h of this.herds) h.mesh.visible = false; this.on = false; return; }
+    if (!this.item.on) return; const b = this.box, d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); this.group.visible = d < 700; clock.value = t; const dt = Math.max(0, Math.min(.06, t - (this.t ?? t))); this.t = t; if (d > FAR) { if (this.on) for (const h of this.herds) h.mesh.visible = false; this.on = false; return; }
     this.on = true; for (const h of this.herds) h.tick(dt, x, z, range < 600 ? 110 : FAR);
   }
 }

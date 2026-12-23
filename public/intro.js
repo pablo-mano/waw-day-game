@@ -8,6 +8,9 @@ import { Daylight, END } from './light.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (t, a = 0, b = 1) => THREE.MathUtils.smootherstep(t, a, b), rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 const PALACE = [-601, 638], MARKET = [-196, -1364], DIP = .3; // DIP: seconds of dark on each side of a cut
+// where the shots of the film are (the last is the Palace of Culture), built before the start; the menu shows two places more
+export const SPOTS = [[975, -850], [-188, -1355], [1560, -270], PALACE];
+const MORE = [[30, -550], [-112, -1085]];
 const NAMES = { river: ['The Vistula', 'Wisła'], market: ['Old Town Market Square', 'Rynek Starego Miasta'], train: ['Średnicowy Bridge', 'Most Średnicowy'], palace: ['Palace of Culture', 'Pałac Kultury i Nauki'], ride: ['Krakowskie Przedmieście', 'Krakowskie Przedmieście'], organ: ['Castle Square', 'Plac Zamkowy'] };
 
 // ---------- pigeons: pecking on the ground, startled, or circling in the air ----------
@@ -132,7 +135,7 @@ export class Intro {
   }
 
   // ---------- running them ----------
-  start(film) { this.on = true; this.film = film && !this.still; this.i = 0; this.go(); }
+  start(film) { this.on = true; this.world.stream.ahead = [...SPOTS, ...MORE]; this.film = film && !this.still; this.i = 0; this.go(); }
   get shot() { return (this.film ? this.film_ : this.loop)[this.i]; }
   go(cut = true) { // cut: the picture jumps to another place, and stays dark until the ground and trees there are ready
     const s = this.shot; this.t = 0; this.first = !cut; if (cut) { this.hide(); if (this.world.trains) this.world.trains.shift = 0; this.hold = 2; this.late = performance.now() + 700; for (const q of this.traffic.cars) q.x = undefined; for (const q of this.traffic.trams) q.x = undefined; for (const q of this.crowd.p) { q.n = undefined; q.root.visible = false; } this.crowd.warm = this.traffic.warm = false; }
@@ -160,5 +163,5 @@ export class Intro {
     if (this.t >= s.d) this.next();
   }
   // the game or the headset takes over
-  leave() { if (!this.on) return; if (this.film) this.day.reset(); this.on = this.film = false; this.hide(); this.dark(0); this.crowd.reach = undefined; this.cam.fov = 58; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.shift = 0; if (this.world.trains) this.world.trains.shift = 0; this.crowd.warm = this.traffic.warm = false; for (const q of this.crowd.p) { q.n = undefined; q.root.visible = false; } }
+  leave() { if (!this.on) return; if (this.film) this.day.reset(); this.on = this.film = false; this.world.stream.ahead = []; this.hide(); this.dark(0); this.crowd.reach = undefined; this.cam.fov = 58; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.shift = 0; if (this.world.trains) this.world.trains.shift = 0; this.crowd.warm = this.traffic.warm = false; for (const q of this.crowd.p) { q.n = undefined; q.root.visible = false; } }
 }
