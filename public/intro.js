@@ -81,7 +81,7 @@ export class Intro {
       { name: 'train', d: 3.9, h: [10.6, 12.2], fov: 44, wide: 110, start: () => { this.call(985); this.boat.visible = true; this.flock.soar(t => V(1530 - t * 12, 25, -225 + t * 6), 7); },
         tick: t => { const e = t / 3.9; pos.set(1590 - e * 22, 30 - e * 4, -300 + e * 36); look.set(1420 - e * 20, 27, -80); this.sail(6 + t); this.focus.set(1500, 10, -190); } },
       { name: 'palace', d: 6, h: [13.2, END], fov: 58, wide: 260, start: () => this.flock.soar(this.crows, 15),
-        tick: t => { const e = ease(t / 6), a = this.at(-520, 3, 330), b = this.circle(0); pos.lerpVectors(a, b, e); pos.y = a.y + (b.y - a.y) * ease(t / 6, .02, .95); look.set(PALACE[0], 135 - 27 * e, PALACE[1]); this.focus.set(PALACE[0], 40, PALACE[1]); } },
+        tick: t => { const e = ease(t / 6), a = this.at(-520, 15, 330), b = this.circle(0); pos.lerpVectors(a, b, e); pos.y = a.y + (b.y - a.y) * ease(t / 6, .02, .95); look.set(PALACE[0], 135 - 27 * e, PALACE[1]); this.focus.set(PALACE[0], 40, PALACE[1]); } },
     ];
   }
   scenes() {
