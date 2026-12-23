@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 M = 'public/models/'
 POLO = '#63b1ea'
 LOGO_AT = (570, 576)
+COLLAR = [(470, 524), (460, 490), (464, 464), (478, 446), (498, 437), (522, 436), (548, 446), (560, 466), (564, 496), (564, 518), (540, 513), (518, 512), (497, 503), (490, 513)]
 
 
 def hexed(k):
@@ -62,6 +63,17 @@ k = np.clip(1 + (lum / 205 - 1) * .9, .55, 1.12)[..., None]
 out = out * (1 - cloth[..., None]) + hexc(POLO) * (k * (1 - inside) + .8 * inside) * cloth[..., None]
 out[(y > 612) & (y < 629) & sleeves] *= .9  # the ribbed edge of the sleeves
 im = Image.fromarray(np.clip(out, 0, 255).astype('uint8'))
+# the collar: one clean shape over the brown one, and plain cloth around its opening
+plain = Image.new('L', im.size)
+ImageDraw.Draw(plain).rectangle((450, 430, 574, 556), fill=255)
+im.paste(hexed(.99), (0, 0), plain.filter(ImageFilter.GaussianBlur(12)))
+big = im.crop((440, 420, 584, 540)).resize((1152, 960), Image.LANCZOS)
+draw = ImageDraw.Draw(big)
+line = [((px - 440) * 8, (py - 420) * 8) for px, py in COLLAR]
+draw.polygon(line, fill=hexed(.9))
+draw.line(line + line[:1], fill=hexed(.74), width=9, joint='curve')
+im.paste(big.resize((144, 120), Image.LANCZOS), (440, 420))
+im.paste(hexed(.92), (325, 884, 700, 945))  # the inside of the collar
 logo = re.search(r"const FLAKE = '([^']+)'", open('public/landmarks/logo.js').read()).group(1)
 size, big = 34, 8
 mark = Image.new('L', (size * big, size * big))
@@ -73,7 +85,7 @@ for sub in svgelements.Path(logo).as_subpaths():
     draw.polygon([(p.x / 24 * size * big, p.y / 24 * size * big) for p in pts], fill=0 if hole else 255)
 im.paste((255, 255, 255), LOGO_AT, mark.resize((size, size), Image.LANCZOS))
 draw = ImageDraw.Draw(im)  # the button placket
-draw.rectangle((499, 505, 525, 606), outline=hexed(.72), width=2)
+draw.rectangle((499, 520, 525, 606), outline=hexed(.72), width=2)
 for by in (540, 578):
     draw.ellipse((508, by - 4, 516, by + 4), fill=(240, 244, 248), outline=hexed(.6))
 im.save(M + 'pawel_top.webp', quality=86, method=6)
@@ -95,5 +107,15 @@ out = out * (1 - chin * .75) + (soft * .35 + hexc('#d79a74') * .65) * chin * .75
 for cx in (425, 599):
     c = np.exp(-(((x - cx) / 48) ** 2 + ((y - 375) / 34) ** 2))[..., None] * .22
     out = out * (1 - c) + hexc('#e08468') * c
+# short sideburns: skin below them
+for x0, x1, tone in ((280, 306, out[380:400, 316:326]), (715, 739, out[380:400, 698:708])):
+    c = np.zeros((1024, 1024), np.float32)
+    c[330:430, x0:x1] = 1
+    c = np.asarray(Image.fromarray((c * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(4)), np.float32)[..., None] / 255
+    out = out * (1 - c) + tone.mean((0, 1)) * c
+# paler lips and clearer eyes
+c = np.exp(-(((x - 512) / 58) ** 4 + ((y - 416) / 20) ** 4))[..., None] * .5
+out = out * (1 - c) + hexc('#d89478') * c
+out[(y > 860) & (x > 200) & (x < 360)] *= 1.22
 out[skin_y & (hair < .3)] *= np.array([1.05, 1.01, 1.0], np.float32)
 save(out, 'pawel_head.webp')
