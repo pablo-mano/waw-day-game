@@ -56,7 +56,7 @@ export class River {
     for (let o = bank - 1.4, i = 0; o < tip; o += .5, i++) { const [x, z] = P(0, o); put(0, o, .46, .08, 2.6, y(x, z) - .04, wood[i % 3]); } for (let d = -4.9, i = 0; d <= 4.9; d += .5, i++) put(d, tip + 1.3, 2.6, .08, .46, .71, wood[(i + 1) % 3]);
     for (let o = bank + 2; o < tip; o += 3.5) for (const d of [-1.2, 1.2]) { const [x, z] = P(d, o); put(d, o, .2, 3, .2, y(x, z) - 1.4, '#5d4630'); } for (const d of [-4.7, 0, 4.7]) for (const o of [tip + .3, tip + 2.4]) put(d, o, .24, 3.4, .24, -.4, '#5d4630'); for (const d of [-3.4, 3.4]) { put(d, tip + 2.2, .3, .3, .3, .9, '#d9d4c4'); }
     const m = k.mesh(.9); g.add(m);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .5), new THREE.MeshStandardMaterial({ roughness: .6, map: this.g.canvasTex(736, 160, (c, W, H) => { c.fillStyle = '#0f3f86'; c.fillRect(0, 0, W, H); c.strokeStyle = '#fff'; c.lineWidth = 10; c.strokeRect(9, 9, W - 18, H - 18); c.fillStyle = '#fff'; c.font = '600 72px Barlow, sans-serif'; c.textAlign = 'center'; c.fillText(name, W / 2, 104, W - 60); }) })), [sx, sz] = P(2.5, bank - 1.6); sign.position.set(sx, w.land(sx, sz) + 2.1, sz); sign.rotation.y = yaw + Math.PI / 2; const back = sign.clone(); back.rotation.y += Math.PI; g.add(sign, back); const post = new Kit().box(.09, 2.3, .09, '#6a7278', sx, w.land(sx, sz) + 1.1, sz).mesh(); g.add(post); w.group.add(g);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .5), new THREE.MeshStandardMaterial({ roughness: .6, map: this.g.canvasTex(736, 160, (c, W, H) => { c.fillStyle = '#0f3f86'; c.fillRect(0, 0, W, H); c.strokeStyle = '#fff'; c.lineWidth = 10; c.strokeRect(9, 9, W - 18, H - 18); c.fillStyle = '#fff'; c.font = '600 72px Barlow, sans-serif'; c.textAlign = 'center'; c.fillText(name, W / 2, 104, W - 60); }) })), [sx, sz] = P(2.5, bank - 1.6); sign.position.set(sx, w.land(sx, sz) + 2.1, sz); sign.rotation.y = yaw + Math.PI / 2; const back = sign.clone(); back.rotation.y += Math.PI; for (const [q, e] of [[sign, 1], [back, -1]]) { q.position.x += Math.sin(sign.rotation.y) * .06 * e; q.position.z += Math.cos(sign.rotation.y) * .06 * e; } g.add(sign, back); const post = new Kit().box(.09, 2.3, .09, '#6a7278', sx, w.land(sx, sz) + 1.1, sz).mesh(); g.add(post); w.group.add(g);
     const v = ([x, z]) => V(x, w.height(x, z, 3), z), berth = P(0, tip + 4.15), pile = P(-3.2, bank - 4), stand = P(1.4, bank - 5.2);
     return { s, tip, yaw, g, end: V(...[P(0, tip + 1.2)].map(([x, z]) => [x, .75, z])[0]), berth: V(berth[0], WATER, berth[1]), pile: v(pile), stand: v(stand), land: v(P(-1.6, bank - 6.5)) };
   }
@@ -162,7 +162,7 @@ export class River {
       if (s < this.at1 - 420) { this.shipOn = false; this.ship.visible = false; }
     }
     for (const w of [...this.waves]) {
-      w.t += dt; const was = this.side(w); w.x += w.n[0] * 3.1 * dt; w.z += w.n[1] * 3.1 * dt; w.m.position.set(w.x, WATER, w.z); const fade = cap((34 - w.t) / 5, 0, 1); w.m.scale.y = fade * cap(w.t / 2, .1, 1); const now = this.side(w);
+      w.t += dt; const was = w.left ?? 1; w.x += w.n[0] * 3.1 * dt; w.z += w.n[1] * 3.1 * dt; w.m.position.set(w.x, WATER, w.z); const fade = cap((34 - w.t) / 5, 0, 1); w.m.scale.y = fade * cap(w.t / 2, .1, 1); const now = w.left = this.side(w);
       if (this.g.G.boat && !w.met && was > 0 && now <= 0 && fade > .5) { w.met = true; const h = Math.sin(this.a) * w.n[0] + Math.cos(this.a) * w.n[1]; this.g.sfx('splash'); if (h < -.7) this.good++; else { this.bad++; this.roll += (Math.sin(this.a - Math.atan2(w.n[0], w.n[1])) > 0 ? 1 : -1) * .3; if (this.bad === 1) this.crack(S.SAIL.rolled); } if (this.good === 3) this.say(S.SAIL.bow); }
       if (!fade) { w.m.removeFromParent(); this.waves.splice(this.waves.indexOf(w), 1); }
     }
@@ -211,7 +211,7 @@ export class River {
   pose(dt) {
     const s = Math.sin(this.a), c = Math.cos(this.a), h = (u, v) => this.swell(this.x + s * v + c * u, this.z + c * v - s * u), F = h(0, 3.4), B = h(0, -3.4), L = h(1, 0), R = h(-1, 0), k = Math.min(1, dt * 7);
     this.pitch += (Math.atan2(B - F, 6.8) - this.v * .0025 - this.pitch) * k; this.roll += (Math.atan2(L - R, 2) * .8 + this.turn * .09 * Math.min(1, Math.abs(this.v) / 4) + Math.sin(this.t * 1.1) * .012 - this.roll) * Math.min(1, dt * 2.4);
-    this.boat.position.set(this.x, WATER + .05 + (F + B) / 2 + Math.sin(this.t * .9) * .025, this.z); this.boat.rotation.set(this.pitch, this.a, this.roll, 'YXZ'); this.boat.updateMatrixWorld();
+    this.boat.position.set(this.x, WATER + .05 + Math.max((F + B) / 2, h(0, 0) * .85) + Math.sin(this.t * .9) * .025, this.z); this.boat.rotation.set(this.pitch, this.a, this.roll, 'YXZ'); this.boat.updateMatrixWorld();
   }
   people(dt) { // the player at the tiller, the captain on the bow
     const me = this.g.me(), r = me.root; r.visible = true; const p = this.boat.localToWorld(V(0, .19, -3.05)); r.position.copy(p); r.rotation.copy(this.boat.rotation); me.tick(dt, 0, 'sit');
