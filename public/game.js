@@ -549,7 +549,5 @@ async function boot() {
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
 touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
-// playing by touch is being tried out: on the public site a phone still gets a notice, and does not download the city unless asked to
-const noMouse = HANDY && location.hostname === 'waw-day.vercel.app';
 window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
-if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }
+boot();

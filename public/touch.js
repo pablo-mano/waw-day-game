@@ -16,7 +16,7 @@ export const WORDS = {
   hOff: ['You cannot catch a page from a scooter. Get off first.', 'Z hulajnogi nie złapiesz kartki. Najpierw zsiądź.'],
   hChase: ['The page flies off when you come close. Push the stick all the way and run after it.', 'Kartka odlatuje, gdy podejdziesz. Wychyl gałkę do końca i biegnij za nią.'],
   sens: ['Look speed', 'Szybkość rozglądania'],
-  pc: ['Test version for phones. If something does not work, tell us under Reports.', 'Wersja próbna na telefon. Jeśli coś nie działa, napisz w Zgłoszeniach.'],
+  pc: ['Playing on a phone is new. If something does not work, tell us under Reports.', 'Gra na telefonie to nowość. Jeśli coś nie działa, napisz w Zgłoszeniach.'],
 };
 // the same for parts of longer texts, most of them in the challenges: what a computer says, what a phone says, first in English, then in Polish
 const SAY = [[

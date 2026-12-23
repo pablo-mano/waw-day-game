@@ -8,7 +8,7 @@ Fourteen challenges can be played in any order from the menu or by walking up to
 
 It also runs in a headset, such as a Meta Quest: open the live site in the headset's own browser and choose "Play in VR". The controllers do what the keys do, and the menus appear on a board in front of you. `public/vr` holds all of that. `paint.js` draws the page's menus onto the board, so a new menu needs no work of its own as long as it is listed in `SCREENS` in `index.js`. Three challenges need a window and are left out in VR (`FLAT` in `public/challenges/index.js`). The headset starts at the middle one of three levels of detail and steps down by itself when it cannot keep up. WebXR needs https or localhost.
 
-The game is a static site with no build step. Serve the `public` folder and open it on a computer with a keyboard and mouse:
+The game is a static site with no build step. Serve the `public` folder and open it on a computer or a phone:
 
     python3 -m http.server -d public 8000
 
@@ -18,7 +18,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 
 - `public/game.js`: player, camera, story flow, menus, minimap
 - `public/phone.js`: the phone. Small in the corner, it holds the minimap (drawn by `game.js`) and the objective; open, it has Maps, Böber and Messages. `APPS` lists the apps in the order of their keys. The messages of the story are `SMS` in `story.js`, by step, and those of the challenges are `sms` in `challenges/text.js`; a new step or challenge needs one
-- `public/touch.js`: playing by touch: a stick on the left half of the screen, looking around on the right half, and buttons that press the game's keys. It switches on at the first touch and off at the first key or mouse button. Hints that name a key need a second wording in `WORDS` or, for a part of a longer text, in `SAY`; a challenge with keys of its own needs its buttons in `MORE`; an objective a `tap` next to its `more`. The public site still shows phones a notice (`noMouse` in `game.js`); any other address lets them play
+- `public/touch.js`: playing by touch: a stick on the left half of the screen, looking around on the right half, and buttons that press the game's keys. It switches on at the first touch and off at the first key or mouse button. Hints that name a key need a second wording in `WORDS` or, for a part of a longer text, in `SAY`; a challenge with keys of its own needs its buttons in `MORE`; an objective a `tap` next to its `more`.
 - `public/lite.js`: what is drawn on a phone with the graphics on "Low": less far, fewer shadows. It goes down a level by itself when pictures come late, and remembers it
 - `public/world.js`: ground, buildings, river, bridges, trees, route finding
 - `public/stream.js`: what is built when. Landmarks, 480 m squares of plain houses and the zoo are built only when the player gets near (700 m, further for tall buildings), a little in each frame, and taken away again further off; until then a plain mass from the map outlines stands there. Collisions, roads and the minimap are always there. To add a landmark, list it in `landmarks/index.js` as before: its place comes from the blocks it replaces, and one that replaces none needs a line in `AT`, or it is built at the start with a warning in the console. A big one should be a generator (`function*`) with a `yield` between its parts, so that no frame takes long. Meshes keep no copy outside the graphics card, so do not read `geometry.attributes` of a `Kit` after it has been drawn
