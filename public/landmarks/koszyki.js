@@ -116,11 +116,12 @@ function gatehouse(k, g, foot, names) {
 }
 
 // ---------- everything else ----------
-export function koszyki(world) {
+export function* koszyki(world) {
   const hall = world.koszyki, Y = hall.y, gr = hall.ground, k = new Kit(AT[0], Y, AT[1], DEG), d = new Kit(AT[0], Y, AT[1], DEG), foot = -1.6, glazing = [], pane = (...p) => { for (let i = 1; i + 1 < p.length; i++) glazing.push(...p[0], ...p[i], ...p[i + 1]); };
   const side = (a, b, to) => { const w = k.side(a, b); return w.n[0] * to[0] + w.n[1] * to[1] < 0 ? k.side(b, a) : w; }, F = 'Georgia, serif';
   gatehouse(k, GATE, foot, [words('PIEKARNIA', 512, 128, 84, '#9c4a3a', F), words('KAWA · CIASTO', 512, 128, 66, '#9c4a3a', F)]); gatehouse(k, -GATE, foot, [words('BAR', 512, 128, 100, '#9c4a3a', F), words('KWIATY', 512, 128, 92, '#9c4a3a', F)]);
 
+  yield;
   // ---- brick walls of the gatehouses and the hall
   const band = (w, a = 0, b = w.L) => { k.block('stone', CONCRETE, w, a, b, 6.75, 7, .05); k.block('stone', CONCRETE, w, a, b, EAVE - .15, EAVE + .1, .1, -.5); };
   const slits = [.9, 1.55, 2.2, 2.85, 5, 5.65], big = (c, w = 4.3) => ({ a: c - w / 2, b: c + w / 2, y0: 3.55, y1: 6.7, bars: [8, 5] });
@@ -145,12 +146,14 @@ export function koszyki(world) {
     const V = [[V0, foot], [V1, foot], [V1, EAVE], [NV[1] + .3, AISLE], [NV[1] + .3, CLEAR], [40.7, RIDGE], [NV[0] - .3, CLEAR], [NV[0] - .3, AISLE], [V0, EAVE]], parts = [[V[0], V[1], V[2], V[3], V[7], V[8]], [V[7], V[3], V[4], V[5], V[6]]]; for (const p of parts) { k.face('brick', BRICK, p.map(([v, y]) => [e * HU, y, v]), [e, 0, 0]); d.face('indoor', '#a97f69', p.map(([v, y]) => [e * (HU - .5), y, v]), [-e, 0, 0]); }
     k.box('stone', CONCRETE, e * (HU - .25), RIDGE - .1, 40.7, .7, .5, .8);
   }
+  yield;
   // ---- roofs and the row of windows over the nave
   const slope = (v0, y0, v1, y1) => { const n = [0, 1, (v0 > v1 ? 1 : -1) * .25]; k.face('metal', ZINC, [[-HU, y0, v0], [HU, y0, v0], [HU, y1, v1], [-HU, y1, v1]], n); for (let u = -HU; u <= HU; u += 1.55) k.face('metal', '#6e787b', [[u - .03, y0 + .03, v0], [u + .03, y0 + .03, v0], [u + .03, y1 + .03, v1], [u - .03, y1 + .03, v1]], n); };
   slope(V0 - .15, EAVE + .1, NV[0] - .2, AISLE); slope(V1 + .15, EAVE + .1, NV[1] + .2, AISLE); slope(NV[0] - 1.1, CLEAR - .1, 40.7, RIDGE + .1); slope(NV[1] + 1.1, CLEAR - .1, 40.7, RIDGE + .1); k.box('metal', '#5f696c', 0, RIDGE, 40.7, HU * 2, .22, .5);
   for (const [v, e] of [[NV[0] - .2, -1], [NV[1] + .2, 1]]) { for (const s of [1, -1]) { k.face('metal', DARK, [[-HU, AISLE - .1, v], [HU, AISLE - .1, v], [HU, 10.75, v], [-HU, 10.75, v]], [0, 0, e * s]); k.face('metal', DARK, [[-HU, 12.95, v], [HU, 12.95, v], [HU, CLEAR + .4, v], [-HU, CLEAR + .4, v]], [0, 0, e * s]); } k.face('metal', DARK, [[-HU, CLEAR - .15, v + e * .9], [HU, CLEAR - .15, v + e * .9], [HU, CLEAR + .1, v], [-HU, CLEAR + .1, v]], [0, -1, 0]); pane([-HU, 10.75, v], [HU, 10.75, v], [HU, 12.95, v], [-HU, 12.95, v]);
     for (let i = 0; i <= 36; i++) k.box('metal', i % 3 ? DARK : '#2e3638', -HU + i * HU / 18, 10.7, v, i % 3 ? .09 : .26, 2.3, .14); for (const y of [11.3, 11.85, 12.4]) k.box('metal', DARK, 0, y, v, HU * 2, .04, .05); for (let i = 0; i < 144; i++) if (i % 4) k.box('metal', DARK, -HU + i * HU / 72, 10.75, v, .035, 2.2, .04); }
 
+  yield;
   // ---- inside the hall
   const floorCol = i => ['#8b8880', '#84817a', '#918e86'][Math.floor(rnd(i) * 3)]; for (let u = -HU, i = 0; u < HU - .1; u += HU / 6) for (let v = V0; v < V1 - .1; v += (V1 - V0) / 4) d.cap('indoor', floorCol(i++), box(u, u + HU / 6, v, v + (V1 - V0) / 4), 0);
   // wooden ceilings on green purlins
@@ -175,6 +178,7 @@ export function koszyki(world) {
   // the ways out to the courtyard and to the lane
   for (const [a, b, v0, v1] of [[-IN, IN, V0, NV[0] - .2], [-GATE - WAY, -GATE + WAY, V0, NV[0] - .2], [GATE - WAY, GATE + WAY, V0, NV[0] - .2], [...SOUTH, NV[1] + .2, V1], [-SOUTH[1], -SOUTH[0], NV[1] + .2, V1]]) for (const [u, e] of [[a, 1], [b, -1]]) pierced(d, side([u, v0], [u, v1], [e, 0]), 0, 3.75, [{ a: 1.2, b: v1 - v0 - 1.2, y0: .4, y1: 3, glass: 'lit', tint: '#7c684c', bars: [4, 1] }], { mat: 'indoor', col: '#a97f69', deep: .15 });
 
+  yield;
   // ---- stalls under the gallery
   const NAMES = ['PIEROGI', 'RYBY', 'WINO', 'SERY', 'KAWA', 'RAMEN', 'CHLEB', 'LODY', 'OWOCE', 'ZUPY', 'TAPAS', 'KWIATY', 'PIZZA', 'SOKI', 'CIASTA', 'HERBATA', 'SAŁATKI'], TILES = ['#3f6f63', '#a5503f', '#d6c9a8', '#35566e', '#c08a3a', '#6d4a5b', '#e0dccf', '#4d5b3c'], GOODS = ['#c7823c', '#a83a2e', '#d9b64a', '#5f7f3c', '#e8dcc0', '#7a4a30', '#b4542f', '#8fa05a']; let n = 0;
   const stall = (u, v, e, half) => { // e: which way it faces
@@ -185,6 +189,7 @@ export function koszyki(world) {
   };
   for (const u of [6.2, 12.4, 18.6, 24.8].flatMap(q => [-q, q])) stall(u, NV[0] - .2, 1, 2.95); for (const u of [0, ...[12.4, 18.6, 24.8, 31].flatMap(q => [-q, q])]) stall(u, NV[1] + .2, -1, u ? 2.95 : 2.9);
   for (const e of [-1, 1]) { const w = side([e * 34, NV[0]], [e * 34, NV[1]], [-e, 0]); pierced(d, w, 0, 3.75, [1, 5, 9].map(a => ({ a, b: a + 3, y0: .3, y1: 3.1, glass: 'lit', tint: '#7b6549', bars: [3, 1] })), { mat: 'indoor', col: '#2b2d2e', deep: .15 }); d.sign(words(e > 0 ? 'KSIĄŻKI' : 'DELIKATESY', 512, 96, 72, '#ffe9bd'), e * 33.9, 3.42, 40.7, 3.2, .6, [-e, 0], .9); }
+  yield;
   // ---- bars with stools, shelves of bottles on green frames, and lamps like fans of light over the middle one
   BARS.forEach(([a, b, c, e], j) => { const u = (a + b) / 2, v = (c + e) / 2, L = b - a, W = e - c; for (const [x, z, w, h] of [[u, c + .3, L, .6], [u, e - .3, L, .6], [a + .3, v, .6, W - 1.2], [b - .3, v, .6, W - 1.2]]) { d.box('indoor', j ? '#35566e' : '#3f6f63', x, 0, z, w, 1.05, h); d.box('indoor', '#7a5636', x, 1.05, z, w + .1, .06, h + .1); }
     d.cap('indoor', '#5d5a55', box(a, b, c, e), .02); for (const x of [a + .3, b - .3, ...(j ? [] : [u])]) for (const z of [c + .3, e - .3]) d.box('indoor', STEEL, x, 1.1, z, .09, 1.75, .09); for (const z of [c + .3, e - .3]) { d.box('indoor', STEEL, u, 2.8, z, L, .1, .12); for (const y of [2.05]) d.box('metal', DARK, u, y, z, L - .7, .03, .3); for (let x = a + .7; x < b - .6; x += .17) { const r = rnd(x * 7.7 + z); if (r > .2) d.lathe('indoor', ['#3d6b4a', '#7a4a2a', '#c9b26a', '#6b2f34', '#d8d5c8'][Math.floor(r * 97) % 5], x, z, [[.045, 2.08], [.045, 2.28], [.015, 2.35], [.018, 2.44]], 5); } }
@@ -193,6 +198,7 @@ export function koszyki(world) {
   { const c = [0, 7.6, 40.7]; d.lathe('metal', DARK, 0, 40.7, [[0, 7.1], [.45, 7.25], [.62, 7.7], [.4, 8.1], [0, 8.2]], 12); d.bar('metal', DARK, [0, 8.1, 40.7], [0, 14.6, 40.7], .03); for (const e of [-1, 1]) for (let i = -2; i < 3; i++) d.bar('lamp', '#fffaf0', [e * .55, c[1] + i * .05, 40.7 + i * .06], [e * 2.7, c[1] + i * .3, 40.7 + i * .22], .07, .07, 6); }
   TABLES.forEach(([u, v]) => { d.box('indoor', '#a97c4d', u, .72, v, 2, .05, .8); for (const x of [-.85, .85]) for (const z of [-.3, .3]) d.box('metal', DARK, u + x, 0, v + z, .05, .72, .05); for (const z of [-.62, .62]) { d.box('indoor', '#8a6238', u, .42, v + z, 1.9, .05, .28); for (const x of [-.8, .8]) for (const q of [-.1, .1]) d.box('metal', DARK, u + x, 0, v + z + q, .04, .42, .04); } for (const x of [-.5, .3]) d.lathe('indoor', '#e6e0d2', u + x, v + x * .3, [[.05, .77], [.13, .8], [.12, .805], [0, .785]], 8); });
 
+  yield;
   // ---- the glazed lane behind the hall, and the low shops on its other side
   { const [a, b, z] = LANE, w = side([a, z], [b, z], [0, -1]), low = 4.6; for (let u = a, i = 0; u < b - .1; u += .9) for (let j = 0; j < 5; j++, i++) k.cap('stone', ['#7f807c', '#8d8c85', '#73767a', '#99948a'][Math.floor(rnd(i * 1.7) * 4)], box(u, Math.min(b, u + .9), V1 + j * .82, V1 + (j + 1) * .82), .005);
     const H = []; for (let s = .6; s < w.L - 3; s += 4.52) H.push({ a: s, b: s + 3.6, y0: .15, y1: 3.2, glass: 'lit', tint: ['#7e6a4e', '#65604f', '#86694a'][H.length % 3], bars: [3, 1] }); pierced(k, w, foot, low, H, { mat: 'indoor', col: '#a3a098', deep: .3 }); H.slice(0, 9).forEach((h, i) => k.sign(words(['NALEŚNIKI', 'KSIĘGARNIA', 'DOM', 'HUMMUS', 'ROWERY', 'CERAMIKA', 'SUSHI', 'PAPIER', 'ZIELNIK'][i], 512, 96, 66, '#fff3da'), ...w.p((h.a + h.b) / 2, 3.75, .03), 2.8, .52, w.n, .7));
@@ -201,6 +207,7 @@ export function koszyki(world) {
     for (const [u, e] of [[a, -1], [b, 1]]) { pane([u, 3, V1], [u, 3, z], [u, top[1], z], [u, bot[1], V1]); for (let i = 0; i <= 4; i++) { const v = V1 + (z - V1) * i / 4; k.box('metal', DARK, u, i % 4 ? 3 : 0, v, .09, bot[1] + (top[1] - bot[1]) * i / 4 - (i % 4 ? 3 : 0), .09); } k.box('metal', DARK, u, 2.95, (V1 + z) / 2, .12, .12, z - V1); k.cap('stone', '#85847d', e < 0 ? box(u - 1.6, u, V1, z) : box(u, u + 1.6, V1, z), (x, v) => gr(u + e * 1.6, v) * Math.min(1, Math.abs(x - u) / 1.6) + .02); }
     for (const u of [-18.6, -12.4, -3, 3, 12.4, 18.6]) { k.bar('metal', GREEN, [u, 4.2, V1], [u, 4.2, V1 + .6], .03); k.ball('lamp', '#ffeccb', u, 3.95, V1 + .62, .24, .24, .24, 12); } }
 
+  yield;
   // ---- the courtyard: dark steel verandas, a canopy along the street, slabs with strips of light
   const back = (u, v) => gr(u, v); { const [pu, pv, p0] = PORCH, wall = GATE - GW, T = 3.05, roof = (r) => { k.prism('metal', '#2b2f31', r, T, T + .22); k.cap('metal', '#3c4143', r, T, -1); };
     for (const e of [-1, 1]) { const q = (a, b, c, d) => e < 0 ? box(-b, -a, c, d) : box(a, b, c, d); roof(q(pu - .8, wall, p0 - .1, V0)); d.cap('indoor', '#93806a', q(pu, wall, p0, V0), .06); d.cap('indoor', '#93806a', q(IN, pu, pv, V0), .06);
@@ -212,6 +219,7 @@ export function koszyki(world) {
   for (const [u, v, w, e] of SEATS) k.box('stone', '#c4c2bb', u, back(u, v) - .2, v, w, .75, e); TREES.forEach(([u, v], j) => { k.cap('stone', '#4c4a44', Array.from({ length: 12 }, (_, i) => [u + Math.cos(i / 6 * Math.PI) * .95, v + Math.sin(i / 6 * Math.PI) * .95]), (x, y) => back(x, y) + .07); for (let i = 0; i < 26; i++) { const a = rnd(i + j * 40) * 6.3, r = .3 + rnd(i * 2.3 + j) * .55, x = u + Math.cos(a) * r, z = v + Math.sin(a) * r; d.bar('plaster', ['#c9b27a', '#b89d62', '#8f9458'][i % 3], [x, back(u, v), z], [x + Math.cos(a) * .3, back(u, v) + .5 + rnd(i * 5.1) * .6, z + Math.sin(a) * .3], .012, .004, 3); } });
   k.sign(words('63', 128, 128, 84, '#ffffff'), 4, 2.4, V0 - .03, .5, .5, [0, -1]);
 
+  yield;
   // ---- the three concrete office houses, and the glass between them and the hall
   const grid = (r, floors, y0, H, set, not) => { const T = y0 + floors * H; k.facade(r, foot, T, [{ y: .3, h: 3.3, w: 1.15, deep: .5, thin: true }, ...Array.from({ length: floors - 1 }, (_, i) => ({ y: y0 + (i + 1) * H + .35, h: H - .75, w: .85, deep: .5, thin: true }))], { mat: 'plaster', col: CONCRETE, bay: 1.62, pad: .2, min: 3, not, glass: ['#2c3a42', '#35464f', '#26343b', '#3e4d53'] }); for (let i = 1; i <= floors; i++) k.cornice('plaster', '#c4c1b9', r, [[.05, y0 + i * H - .12, y0 + i * H + .12]]); k.cap('metal', '#6f7371', r, T); const c = r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]), t = r.map(p => [c[0] + (p[0] - c[0]) * set, c[1] + (p[1] - c[1]) * set]); k.prism('glass', '#2c363b', t, T, T + 2.8); k.cap('metal', '#6f7371', t, T + 2.82); };
   grid(OFFICES.east, 6, 1, 4.2, .8); grid(OFFICES.west, 5, 1.3, 4.3, .78);
@@ -222,7 +230,7 @@ export function koszyki(world) {
 
   // panes let light through and throw no shadow
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(glazing, 3)); g.computeVertexNormals(); k.extra.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a9c0bd', roughness: .12, metalness: .2, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false })));
-  k.build(world.group); d.build(world.group); d.group.traverse(o => { if (o.isMesh) o.castShadow = false; }); world.props.push([d.group, 320, ...out([0, 40])]); k.tris += d.tris; return k;
+  yield; k.build(world.group); yield; d.build(world.group); d.group.traverse(o => { if (o.isMesh) o.castShadow = false; }); world.props.push([d.group, 320, ...out([0, 40])]); k.tris += d.tris; return k;
 }
 
 // the people in the hall: they are only there when somebody is close

@@ -5,7 +5,7 @@ import { NIGHT } from './light.js';
 import { prepareMetro } from './metro/index.js';
 import { Ways } from './ways.js';
 import { Decks } from './decks.js';
-import { plantLibrary } from './landmarks/buw.js';
+import { Stream, light, small } from './stream.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
@@ -24,9 +24,10 @@ const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x 
 const plane = ([a, p, q], x, z) => { const d = (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]), u = ((x - a[0]) * (q[1] - a[1]) - (z - a[1]) * (q[0] - a[0])) / d, v = ((p[0] - a[0]) * (z - a[1]) - (p[1] - a[1]) * (x - a[0])) / d; return a[2] + (p[2] - a[2]) * u + (q[2] - a[2]) * v; };
 
 export class World {
-  constructor() { this.group = new THREE.Group(); this.near = new Map(); this.decks = new Decks(this); this.uniforms = { time: { value: 0 } }; }
+  constructor() { this.group = new THREE.Group(); this.near = new Map(); this.decks = new Decks(this); this.uniforms = { time: { value: 0 } }; this.stream = new Stream(this); }
 
-  async load(progress) {
+  // first: places [x, z] that are seen right after the start, so what stands there is built before it
+  async load(progress, first = []) {
     const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points', 'wz', 'rail', 'zoo'];
     let done = 0;
     const got = await Promise.all(names.map(async n => {
@@ -40,9 +41,11 @@ export class World {
     prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); preparePoniatowski(this); prepareSrednicowy(this); prepareMetro(this); this.zoo = new Zoo(this, this.zooPlan); this.index(); progress(.68); await pause();
     this.graph(); progress(.76); await pause();
     this.ground(); progress(.86); await pause();
-    this.buildBuildings(); progress(.96); await pause();
-    this.landmarks = buildLandmarks(this); progress(.98); await pause();
-    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.plants(); plantLibrary(this); this.zoo.build(); this.zoo.start(); progress(1);
+    this.buildBuildings(); this.plants(); progress(.9); await pause();
+    buildLandmarks(this); progress(.92); await pause();
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.zoo.stream(this.stream); progress(.94); await pause();
+    let n = 0; for (const [x, z] of first) { let t = performance.now(); for (const _ of this.stream.rushing(x, z, 450)) if (performance.now() - t > 60) { await pause(); t = performance.now(); } progress(.94 + .06 * ++n / first.length); }
+    progress(1);
   }
 
   // ---------- lookups ----------
@@ -264,7 +267,7 @@ export class World {
     const px = 4096, k = px / D, cv = Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: px }), g = cv.getContext('2d');
     g.fillStyle = '#aaa294'; g.fillRect(0, 0, cv.width, px);
     this.paint(g, X0, Z0, k, { a: this.areas, r: this.roads.filter(o => !o.b && !o.u), b: [], x: [] }, false);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const tex = once(new THREE.CanvasTexture(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     this.baseMat = this.groundMat(tex); this.tiles = [];
     const seg = CH / S;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -321,24 +324,33 @@ export class World {
       const px = 1536, cv = Object.assign(document.createElement('canvas'), { width: px, height: px }), g = cv.getContext('2d');
       g.fillStyle = '#aaa294'; g.fillRect(0, 0, px, px);
       this.paint(g, X0 + (k % NX) * CH, Z0 + Math.floor(k / NX) * CH, px / CH, this.chunks[k], true);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.channel = 1;
+      const t = once(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.channel = 1;
       const m = this.groundMat(t); this.near.set(k, m); this.tiles[k].material = m; return true;
     }
     return false;
   }
 
   // ---------- buildings ----------
+  // Squares of the city. Far away each is one plain mass; the houses with their roofs are built when the player comes closer.
   buildBuildings() {
-    const big = 480, sets = new Map(); this.blocks = [];
+    const big = 480, cells = new Map(); this.blocks = []; this.mat = this.facade();
+    for (const o of this.buildings) {
+      if (o.hide) continue; // a landmark stands here
+      const key = Math.floor(((o.box[0] + o.box[2]) / 2 - X0) / big) + ',' + Math.floor(((o.box[1] + o.box[3]) / 2 - Z0) / big), c = cells.get(key); c ? c.push(o) : cells.set(key, [o]);
+    }
+    for (const [name, list] of cells) this.stream.add({ name, box: around(list), far: 800, plain: this.mass(list, true), make: () => { this.mass(list, false); } });
+  }
+  // plain: seen from afar, with simpler outlines, flat roofs and without sheds. Unlike the houses it is added to the list of what the haze can hide
+  mass(list, plain) {
+    const s = { p: [], n: [], c: [], u: [], t: [], i: [] };
     const town = ['#d9a760', '#c98a63', '#8fa07a', '#e0c890', '#c77a5c', '#d8b8a0', '#a9b0a0', '#e2b56f', '#b9695a', '#cfc0a0'], warm = ['#d9c9a8', '#cdb894', '#c9b9a4', '#d6c2a0', '#bfa988', '#cbb0a0', '#c7c0b2', '#b9a58c', '#dccfb8', '#c4a184'], pale = ['#c9c5bb', '#d3cec2', '#bdb8ae', '#cfc4b0', '#c2c4c4'], glass = ['#8fa3ad', '#7f929c', '#9aa8ac', '#6f838e'];
     const C = new THREE.Color(), R = new THREE.Color();
-    this.buildings.forEach((o, bi) => {
-      if (o.hide) return; // a landmark stands here
-      const cx = (o.box[0] + o.box[2]) / 2, cz = (o.box[1] + o.box[3]) / 2, key = Math.floor((cx - X0) / big) + ',' + Math.floor((cz - Z0) / big);
-      let s = sets.get(key); if (!s) sets.set(key, s = { p: [], n: [], c: [], u: [], t: [], i: [] });
+    for (let o of list) {
+      const cx = (o.box[0] + o.box[2]) / 2, cz = (o.box[1] + o.box[3]) / 2;
+      if (plain) { const w = o.box[2] - o.box[0], d = o.box[3] - o.box[1]; if (o.h < 6 && w * d < 160) continue; const roof = o.i || o.s ? Math.min(o.q, o.h - (o.m || 0) - .1) : 0; o = { ...o, i: 0, s: 0, flat: o.i, h: o.h - roof * (o.s ? .35 : .5), r: plainer(o.r), o: (o.o || []).filter(h => Math.abs(area(h)) > 40000).map(plainer) }; }
       const seed = rnd(o.g), k = o.k || 0, old = cx > -900 && cx < 200 && cz < -720 && cz > -1900;
       const pal = k === 0 ? (old ? town : warm) : k === 1 ? pale : glass; C.set(k === 3 ? '#cdbd9b' : pal[Math.floor(seed * pal.length)]).multiplyScalar(.8);
-      const y0 = o.y + (o.m || 0) - (o.m ? 0 : 3), roofH = o.i || o.s ? o.q : 0, top = o.y + o.h - (o.i || o.s ? Math.min(roofH, o.h - (o.m || 0) - .1) : 0);
+      const y0 = o.y + (o.m || 0) - (o.m ? 0 : 3), roofH = o.i || o.s ? o.q : 0, hip = o.i || o.flat, top = o.y + o.h - (o.i || o.s ? Math.min(roofH, o.h - (o.m || 0) - .1) : 0);
       const cell = [2.7, 3.1, 1.6, 3][k], shop = k === 0 && o.h > 9 && !o.m && rnd(o.g + .5) > (old ? .62 : .45) ? 1 : 0;
       const wall = (r, flip) => {
         const n = r.length;
@@ -353,7 +365,7 @@ export class World {
       };
       const ccw = area(o.r) > 0; wall(o.r, ccw); (o.o || []).forEach(h => wall(h, !(area(h) > 0)));
       // roofs
-      if (k === 3) R.set('#a99a7d'); else if (old || (o.i && seed < .3)) R.set('#a4553c').offsetHSL(0, 0, (seed - .5) * .08); else R.set(k === 2 ? '#6b7073' : o.i ? '#77695f' : '#8b8781').offsetHSL(0, 0, (seed - .5) * .1);
+      if (k === 3) R.set('#a99a7d'); else if (old || (hip && seed < .3)) R.set('#a4553c').offsetHSL(0, 0, (seed - .5) * .08); else R.set(k === 2 ? '#6b7073' : hip ? '#77695f' : '#8b8781').offsetHSL(0, 0, (seed - .5) * .1);
       const tri = (a, b, c) => {
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
         let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; if (n[1] < 0) { [b, c] = [c, b]; n = n.map(q => -q); }
@@ -374,13 +386,10 @@ export class World {
           tri(f(i, st[q]), f(i + 1, st[q]), f(i + 1, st[q + 1])); if (st[q + 1][0]) tri(f(i, st[q]), f(i + 1, st[q + 1]), f(i, st[q + 1]));
         }
       } else flat(o.r, o.o, top);
-    });
-    const mat = this.facade();
-    for (const s of sets.values()) {
-      const g = new THREE.BufferGeometry(); g.setIndex(s.i);
-      for (const [n, a, q] of [['position', s.p, 3], ['normal', s.n, 3], ['color', s.c, 3], ['uv', s.u, 2], ['aT', s.t, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, q));
-      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; this.group.add(m); this.blocks.push(m);
     }
+    const g = new THREE.BufferGeometry(); g.setIndex(s.i);
+    for (const [n, a, q] of [['position', s.p, 3], ['normal', s.n, 3], ['color', s.c, 3], ['uv', s.u, 2], ['aT', s.t, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, q));
+    const m = new THREE.Mesh(light(small(g)), this.mat); m.castShadow = m.receiveShadow = true; this.group.add(m); if (plain) this.blocks.push(m); return m;
   }
   facade() {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide });
@@ -520,16 +529,29 @@ export class World {
   // blocks and ground that the haze hides anyway are not drawn
   cull(x, z, far) {
     if (Math.hypot(x - (this.cx ?? 1e9), z - (this.cz ?? 1e9)) < 40 && far === this.cf) return; Object.assign(this, { cx: x, cz: z, cf: far });
-    for (const m of [...this.blocks, ...this.tiles]) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < far; }
+    for (const m of this.tiles) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < far; }
+    for (const o of this.stream.items) { const seen = o.tall || this.stream.away(o, x, z) < far; if (o.plain) o.plain.visible = seen && !o.on; if (o.on && !o.own) o.g.visible = seen; }
   }
-  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); this.busy = this.detail(x, z) || this.grow(x, z, range); }
+  tick(t, x, z, range) {
+    this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004);
+    this.busy = this.detail(x, z) || this.grow(x, z, range) || this.stream.tick(x, z, range < 600 ? .75 : range < 1200 ? 1 : 1.35);
+  }
 }
 
 const NOISE = `
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 `;
+// a picture that is painted once: when the graphics card has it, the canvas gives its memory back
+const once = t => { t.onUpdate = () => { t.onUpdate = null; t.image.width = t.image.height = 0; }; return t; };
 function area(r) { let a = 0; for (let i = 0, n = r.length; i < n; i += 2) a += r[i] * r[(i + 3) % n] - r[(i + 2) % n] * r[i + 1]; return a; }
+// an outline without the corners that hardly show; at least four stay
+function plainer(r, near = 12) {
+  let p = []; for (let i = 0; i < r.length; i += 2) p.push([r[i], r[i + 1]]);
+  for (let gone = true; gone && p.length > 4;) { gone = false; for (let i = 0; i < p.length && p.length > 4; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > 1 && Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / l < near) { p.splice(i, 1); gone = true; } } near = Math.min(near, 5); }
+  return p.flat();
+}
+export const around = list => list.reduce((b, o) => { for (let i = 0; i < o.r.length; i += 2) { b[0] = Math.min(b[0], o.r[i] / 10); b[1] = Math.min(b[1], o.r[i + 1] / 10); b[2] = Math.max(b[2], o.r[i] / 10); b[3] = Math.max(b[3], o.r[i + 1] / 10); } return b; }, [1e9, 1e9, -1e9, -1e9]);
 function pip(r, x, z) { x *= 10; z *= 10; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
 // joins geometries; a colour given with each is written into its vertices
 export function merge(list, cols) {
