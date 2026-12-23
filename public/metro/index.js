@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { Person } from '../actors.js';
 import { PLANS } from './plans.js';
 import { Station } from './station.js';
+import { running } from '../ads.js';
 import { materials, light, posters, V } from './mesher.js';
 
 const FAR = 320, HOLES = 12; // stairwells that can be cut out of the ground at one time
@@ -56,6 +57,7 @@ export class Under {
   shut(x, y, z) { return !this.w.st.air(x, y, z); }
   drop() { this.w = null; }
   hide() { for (const s of this.list) if (s.group) s.group.visible = false; }
+  advert() { const w = this.w; return !!w && !w.lane && running() && (w.st.adverts || []).some(a => Math.abs(a.y - w.y) < .5 && Math.hypot(a.u - w.u, a.v - w.v) < 2.2); } // is the player in front of the event's poster
   door() { const w = this.w; if (!w || w.lane) return null; for (const t of w.st.trains) if (Math.abs(t.h.y - w.y) < .3) { const k = t.door(w.u, w.v); if (k) return k; } return null; }
   // off a train of this line, coming from the station before
   arrive(id, line, from) {

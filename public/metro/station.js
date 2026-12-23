@@ -1,6 +1,6 @@
 // One underground station: its shape for walking and for the camera, and its meshes.
 import * as THREE from '../lib/three.module.min.js';
-import { Mesher, V, cut, sign, badge, nameWall } from './mesher.js';
+import { Mesher, V, cut, sign, badge, nameWall, POSTERS, ADVERT } from './mesher.js';
 import { Trains } from './trains.js';
 
 const DIR = { '+u': [1, 0], '-u': [-1, 0], '+v': [0, 1], '-v': [0, -1] };
@@ -99,7 +99,7 @@ export class Station {
   // ---------- building ----------
   build(scene, mats, tools) {
     const all = this.group = new THREE.Group(), deep = this.deep = new THREE.Group(), mid = this.mid = new THREE.Group(), top = this.top = new THREE.Group(); all.position.set(this.x, this.y, this.z); all.rotation.y = this.plan.a; all.add(deep, mid, top); scene.add(all);
-    this.mats = mats; this.tools = tools; this.belts = []; this.sheet = mats.poster; const m = new Mesher(), d = new Mesher(), t = new Mesher();
+    this.mats = mats; this.tools = tools; this.belts = []; this.adverts = []; this.sheet = mats.poster; const m = new Mesher(), d = new Mesher(), t = new Mesher();
     for (const r of this.rooms) if (!r.hall) this.room(r.y === this.plan.rooms[0][5] ? m : d, r);
     for (const h of this.halls) this.hall(d, h);
     this.furnish(m);
@@ -124,9 +124,10 @@ export class Station {
         if (b - a < .02) return; m.face([P(a, y0), P(b, y0), P(b, y1), P(a, y1)], mat, eye); if (!trim) return; const E = (p, k) => { p[u ? 'x' : 'z'] += inn * k; return p; };
         m.face([E(P(a, y0), .03), E(P(b, y0), .03), E(P(b, y0 + .14), .03), E(P(a, y0 + .14), .03)], 'dark', eye); m.face([E(P(a, y1 - .32), .02), E(P(b, y1 - .32), .02), E(P(b, y1 - .24), .02), E(P(a, y1 - .24), .02)], L.trim, eye);
         // pictures and light boxes, where there is room for them
-        const n = Math.floor((b - a) / 7.5); for (let i = 0; i < n; i++) { const c = a + (i + .5) * (b - a) / n, nth = this.nth = (this.nth || 0) + 1, k = (nth >> 1) % 4, H = 1.75, W = 1.24, q = [E(P(c - W / 2, y0 + .75), .05), E(P(c + W / 2, y0 + .75), .05), E(P(c + W / 2, y0 + .75 + H), .05), E(P(c - W / 2, y0 + .75 + H), .05)], turn = (side === 'n' || side === 'e') ? 0 : 1; // the picture must not be seen in a mirror
+        const n = Math.floor((b - a) / 7.5); for (let i = 0; i < n; i++) { const c = a + (i + .5) * (b - a) / n, nth = this.nth = (this.nth || 0) + 1, k = (nth >> 1) % POSTERS, H = 1.75, W = 1.24, q = [E(P(c - W / 2, y0 + .75), .05), E(P(c + W / 2, y0 + .75), .05), E(P(c + W / 2, y0 + .75 + H), .05), E(P(c - W / 2, y0 + .75 + H), .05)], turn = (side === 'n' || side === 'e') ? 0 : 1; // the picture must not be seen in a mirror
           if (look === 'm2' && nth % 2) { m.face([E(P(c - 1.9, y0 + .45), .04), E(P(c + 1.9, y0 + .45), .04), E(P(c + 1.9, y1 - .55), .04), E(P(c - 1.9, y1 - .55), .04)], 'box', eye); continue; } // a sheet of lit glass
-          m.face(q, 'poster', eye, false, p => { let f = ((u ? p.z : p.x) - c + W / 2) / W; if (turn !== 0) f = 1 - f; return [(k + f) / 4, (p.y - y0 - .75) / H]; }); }
+          if (k === ADVERT) this.adverts.push({ u: q[0].x / 2 + q[1].x / 2, v: q[0].z / 2 + q[1].z / 2, y: y0 });
+          m.face(q, 'poster', eye, false, p => { let f = ((u ? p.z : p.x) - c + W / 2) / W; if (turn !== 0) f = 1 - f; return [(k + f) / POSTERS, (p.y - y0 - .75) / H]; }); }
       };
       let a = lo; for (const [p, q, h, f] of list) {
         run(a, p); a = Math.max(a, q); if (!f?.arch) { if (y0 + h < y1 - .01) m.face([P(p, y0 + h), P(q, y0 + h), P(q, y1), P(p, y1)], mat, eye); }
