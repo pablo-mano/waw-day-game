@@ -16,10 +16,12 @@ import { promisify } from 'node:util';
 import { key } from '../public/voices/key.js';
 import * as S from '../public/story.js';
 import * as C from '../public/challenges/text.js';
+import { STORIES } from '../public/clocks.js';
 
 const OUT = new URL('../public/voices/', import.meta.url).pathname, MODEL = 'eleven_v4', run = promisify(execFile);
 // who speaks how: the voice of the ElevenLabs library for Polish, its name after the line; for English a voice of OpenAI and what it is told about the character
 const CAST = {
+  Narrator: ['zdwAPb4WozCI524QfkGq', 'fable', 'the narrator of a warm, slightly humorous story: calm, clear, unhurried'], // Kamil, a calm storyteller
   'Dziadek Felek': ['xsSg7GkDPDhaGZpbKOLn', 'cedar', 'a warm grandfather in his seventies, an old clockmaker: low, slightly gravelly, unhurried, a little self-mocking'], // Tomasz Z, chosen by the author
   'Babcia Marysia': ['gHGjEjdr2LBds0XHTsvg', 'marin', 'a loving grandmother in her seventies: soft, mature, unhurried, with a gently teasing smile'], // Wanda, chosen by the author
   'Pani Halina': ['H3IcxEgdFxIEJAqMc0Bc', 'coral', 'a flower seller in her sixties: warm, chatty, a little amused'], // Joanna
@@ -48,7 +50,7 @@ const CAST = {
   'Pan Mietek, saksofonista': ['fm56ETThd0xxRkmPJBxH', 'ballad', 'a jazz saxophonist: laid-back, smoky, melancholic'], // Dorian, calm
   'Iga, influencerka': ['hq1SDzCP9HutY7Ea9PAW', 'coral', 'an influencer in her twenties: bright, trendy, a little bored'], // Kinga, young and energetic
 };
-const GRAN = C.SOUP.gran[1], FELEK = 'Dziadek Felek', MARYSIA = 'Babcia Marysia', cast = who => CAST[who === GRAN ? MARYSIA : who], voice = (who, l) => cast(who)?.[l ? 0 : 1]; // l: 0 English, 1 Polish
+const NARRATOR = 'Narrator', GRAN = C.SOUP.gran[1], FELEK = 'Dziadek Felek', MARYSIA = 'Babcia Marysia', cast = who => CAST[who === GRAN ? MARYSIA : who], voice = (who, l) => cast(who)?.[l ? 0 : 1]; // l: 0 English, 1 Polish
 
 // every line as it is shown: { l, who, name, text, parts }, who: the Polish name, name: the one on the screen, parts: who says which piece of it, if it is not one person
 function lines() {
@@ -58,7 +60,12 @@ function lines() {
   for (const x of S.MOORED) add(S.TALK.bronka[0][0], x); for (const x of flat(S.SAIL)) add(S.TALK.bronka[0][0], x); for (const x of flat(S.DRIVE)) add(S.TALK.zygmunt[0][0], x);
   for (const l of [...S.FIRST, S.HOST]) add(...l);
   for (const c of Object.values(C)) for (const [w, x] of [...c.intro || [], ...c.soldier || []]) add(w, x);
-  // letters: Felek reads them, and Marysia what she has added. Only what they wrote is read, not the sentence about where it was found
+  // the narrator: stories of the clocks, ends of the chapters and of the challenges, what is found and the thirteen strokes
+  const tale = (x, w = '') => add(w, x, x.map(s => [[NARRATOR, s.replace(/ F\.(?=”$)/, '')]]));
+  for (const s of STORIES) tale(s.x); tale(S.CACHE[1]); for (const [k, x] of Object.entries(S.T)) if (/^end\d+[DZ]$/.test(k)) tale(x);
+  for (const c of Object.values(C)) for (const k of ['over', 'overLate', 'overCold', 'overKind']) if (c[k]) flat(c[k]).forEach(x => tale(x));
+  for (const k of S.DIALS) tale(S.GEARS[k], S.GEARS.who); for (const x of S.STRUCK) add(['The clock', 'Zegar'], x, x.map(s => [[NARRATOR, s.split(' ')[0]]])); // only the number: the next stroke comes after two seconds
+  // letters: Felek reads them, and Marysia what she has added; the narrator says where they were found
   for (const [, x] of [S.LETTER, S.NOTE, S.LETTER3, S.RECEIPT, S.SPRING]) add('', x, x.map(letter));
   for (const x of S.PAGES) add(S.SMS.letter[0][0], x.x);
   for (const l of Object.values(S.SMS).flat()) add(...l, l[1][0] === S.RIDDLES[1][0] ? l[1].map(letter) : null); for (const c of Object.values(C)) if (c.sms) add(c.intro[0][0], c.sms);
@@ -74,9 +81,9 @@ function lines() {
 
 // a letter as [who, what they say]
 function letter(x, l) {
-  const said = x.match(/[“„]([^”]{60,})”$/)?.[1] || x, nth = { 1: ['One', 'Jeden'], 2: ['Two', 'Dwa'], 3: ['Three', 'Trzy'], 4: ['Four', 'Cztery'] };
+  const found = x.match(/^([^“„]*)[“„]([^”]{60,})”$/), said = found?.[2] || x, nth = { 1: ['One', 'Jeden'], 2: ['Two', 'Dwa'], 3: ['Three', 'Trzy'], 4: ['Four', 'Cztery'] };
   const [his, hers] = said.split(/\n\nPS (?:from Maria|od Marysi): |(?<=\n\nFeli?[xe]k?)\n\n/), tidy = s => s.replace(/ [FM]\.$/, '').replace(/^(\d)\. /gm, (_, n) => `${nth[n][l]}. `);
-  return [[FELEK, tidy(his)], ...hers ? [[MARYSIA, tidy(hers)]] : []];
+  return [...found ? [[NARRATOR, found[1].trim()]] : [], [FELEK, tidy(his)], ...hers ? [[MARYSIA, tidy(hers)]] : []];
 }
 
 let spent = 0; // three at a time below: ElevenLabs allows no more on this plan
