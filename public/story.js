@@ -14,10 +14,16 @@ export const T = {
   whose: ['Whose page is this?', 'Czyja to kartka?'], radom: ['Grandpa, Radom', 'Dziadek, Radom'], opoczno: ['Grandma, Opoczno', 'Babcia, Opoczno'], wrongP: ['Mr Kazimierz coughs politely. Look at it again.', 'Pan Kazimierz grzecznie chrząka. Przyjrzyj się jeszcze raz.'],
   first: ['The book is whole again. Whose soup goes on the first page?', 'Zeszyt jest znów cały. Czyja zupa będzie na pierwszej stronie?'], pagesN: ['pages caught', 'złapanych kartek'],
   ch1: ['Chapter 1: The keys to the bar', 'Rozdział 1: Klucze do baru'], ch2: ['Chapter 2: The recipe book', 'Rozdział 2: Zeszyt z przepisami'],
+  ch3: ['Chapter 3: The striped bowls', 'Rozdział 3: Miski w paski'], ch3D: ['Both soups have to be served in striped bowls. They are waiting in the river port, and the only way back is by boat.', 'Obie zupy podaje się w miskach w paski. Czekają w porcie rzecznym, a droga powrotna prowadzi Wisłą.'],
   ch1D: ['Your grandparents, one from Radom and one from Opoczno, have handed you their closed milk bar in Powiśle. Get there from Warszawa Centralna.', 'Dziadek z Radomia i babcia z Opoczna oddają ci swój zamknięty bar mleczny na Powiślu. Dojedź tam z Warszawy Centralnej.'],
   ch2D: ['The recipe book is somewhere in the Old Town, and it is not in one piece.', 'Zeszyt z przepisami jest gdzieś na Starym Mieście, i to nie w jednym kawałku.'],
   end1: ['Chapter 1 complete', 'Koniec rozdziału 1'], end1D: ['The lights are on, but the recipe book is gone, both the Radom half and the Opoczno half. Mrs Halina says to ask Mr Kazimierz, who plays the barrel organ on Castle Square.', 'Światło już się pali, ale zniknął zeszyt z przepisami, i radomska połowa, i opoczyńska. Pani Halina radzi zapytać pana Kazimierza, który gra na katarynce na placu Zamkowym.'], end1B: ['Start Chapter 2', 'Zacznij rozdział 2'],
-  end2: ['Chapter 2 complete', 'Koniec rozdziału 2'], end2D: ['The book has two halves again, but both soups end with the same words: “serve in the striped bowls”. Nobody has seen those bowls since the river flooded the cellar. Chapter 3 will lead to the Vistula. Until then, the city is yours to explore.', 'Zeszyt znów ma dwie połowy, ale oba przepisy na zupę kończą się tak samo: „podawać w miskach w paski”. Nikt nie widział tych misek, odkąd Wisła zalała piwnicę. Rozdział 3 zaprowadzi cię nad rzekę. Do tego czasu możesz zwiedzać miasto.'],
+  end2: ['Chapter 2 complete', 'Koniec rozdziału 2'], end2D: ['The book has two halves again, but both soups end with the same words: “serve in the striped bowls”. Nobody has seen those bowls since the river flooded the cellar.', 'Zeszyt znów ma dwie połowy, ale oba przepisy na zupę kończą się tak samo: „podawać w miskach w paski”. Nikt nie widział tych misek, odkąd Wisła zalała piwnicę.'], end2B: ['Start Chapter 3', 'Zacznij rozdział 3'],
+  end3: ['Chapter 3 complete', 'Koniec rozdziału 3'], end3D: ['Ten bowls are back on their shelf. Two places are empty, Felek’s and Marysia’s, and the receipt leads to Praga, to an old tram. That is Chapter 4, which is not built yet. Until then the boat is yours: it waits at the boulevards.', 'Dziesięć misek wróciło na półkę. Dwa miejsca są puste, Felka i Marysi, a pokwitowanie prowadzi na Pragę, do starego tramwaju. To już rozdział 4, który jeszcze nie powstał. Do tego czasu łódź jest twoja i czeka przy bulwarach.'],
+  end3N: ['Glued together by Captain Bronka: {n}.', 'Sklejone przez kapitan Bronkę: {n}.'], end3Z: ['Not one bowl was broken. Captain Bronka says that has never happened before.', 'Nie stłukła się ani jedna. Kapitan Bronka mówi, że to się jeszcze nie zdarzyło.'],
+  hBoat: ['W is the motor, S goes backwards, A and D steer. The boat turns slowly and the current carries it, so steer early. Hard knocks break bowls.', 'W to silnik, S to wstecz, A i D sterują. Łódź skręca powoli i niesie ją prąd, więc skręcaj wcześniej. Mocne uderzenie tłucze miskę.'], hEdge: ['This is as far as the boat goes.', 'Dalej łódź nie popłynie.'], hFree: ['The boat waits at the boulevards, at the end of the landing stage. Sail whenever you like, and moor there or in the port.', 'Łódź czeka przy bulwarach, na końcu pomostu. Pływaj, kiedy chcesz, a zacumujesz tam albo w porcie.'],
+  putCrates: ['Put the crates into the boat', 'Włóż skrzynie do łodzi'], getAboard: ['Get into the boat', 'Wejdź na łódź'], moorIt: ['Moor the boat', 'Zacumuj'], river: ['Vistula', 'Wisła'], rideBoat: ['A Böber cannot swim, whatever the name says. Moor first.', 'Böber nie pływa, choć nazwa obiecuje. Najpierw zacumuj.'], dry: ['Cloths', 'Pasiaki'],
+  shelf: ['The bowl shelf', 'Półka na miski'], shelfUp: ['Top shelf', 'Górna półka'], shelfLow: ['Bottom shelf', 'Dolna półka'], shelfWin: ['◀ window', '◀ okno'], shelfStove: ['kitchen ▶', 'kuchnia ▶'], shelfOf: ['Under the bowl', 'Pod miską'], shelfNo: ['The bowl wobbles there. Read the bottom once more.', 'Miska się tam chwieje. Przeczytaj spód jeszcze raz.'], shelfDone: ['Ten bowls, and two empty places in the middle. There is something at the bottom of the last crate.', 'Dziesięć misek i dwa puste miejsca na środku. Na dnie ostatniej skrzyni coś leży.'], shelfRead: ['Look into the crate', 'Zajrzyj do skrzyni'], shelfCell: ['place {n}', 'miejsce {n}'],
   side1: ['Side quest: Coffee on the 4th floor', 'Zadanie poboczne: Kawa na 4. piętrze'], side1D: ['Take the lift at the Snowflake office on Kasprzaka and have a coffee with Paweł Manowiecki, Solution Engineer. Your place in the story is kept.', 'Wjedź windą w biurze Snowflake na Kasprzaka i wypij kawę z Pawłem Manowieckim, Solution Engineerem. Twoje miejsce w fabule zostaje zapisane.'],
   hSide: ['Side quest: somebody on the 4th floor of the Snowflake office would like a coffee with you. Go in through the main door.', 'Zadanie poboczne: na 4. piętrze biura Snowflake ktoś chętnie napije się z tobą kawy. Wejdź głównym wejściem.'], hSideEnd: ['Side quest complete: Coffee on the 4th floor. Stay as long as you like. The lift takes you back down.', 'Zadanie poboczne ukończone: Kawa na 4. piętrze. Zostań, ile chcesz. Winda zwiezie cię na dół.'],
   goUp: ['Take the lift to the 4th floor', 'Wjedź windą na 4. piętro'], goOut: ['Take the lift down', 'Zjedź windą na dół'], which: ['What will you have?', 'Jaka kawa?'], whichD: ['Paweł makes it for you and has the same.', 'Paweł zrobi ją dla ciebie i weźmie to samo.'],
@@ -144,7 +150,9 @@ export const PAGES = [
 ];
 
 // say: the objective; more: the line under it; to: a place on the map; do: what the key does there
-export const STEPS = [ // a saved game keeps the number of its step, so add new ones at the end of the story
+// a saved game keeps the number of its step, so add new ones at the end of the story, before the last one: whoever had finished then goes on with the new chapter. A save on an account keeps the id: give the last step a new id then, and add the old one to OLD in save.js
+// boat: this step happens on the water
+export const STEPS = [
   { id: 'letter', say: ['Read Grandpa’s letter', 'Przeczytaj list od dziadka'], more: ['Press E', 'Naciśnij E'], tap: ['Tap the blue button', 'Dotknij niebieskiego przycisku'], any: 'letter' },
   { id: 'keys', say: ['Get the keys from Mrs Halina', 'Odbierz klucze od pani Haliny'], more: ['Her flower stall is near Nowy Świat', 'Jej stragan z kwiatami jest przy Nowym Świecie'], to: 'halina', r: 3.4, key: ['Talk to Mrs Halina', 'Porozmawiaj z panią Haliną'], does: 'halina' },
   { id: 'bar', say: ['Go to the milk bar', 'Idź do baru mlecznego'], more: ['Down the slope in Powiśle', 'W dół skarpy, na Powiśle'], to: 'bar', r: 3.2, key: ['Unlock the door', 'Otwórz drzwi'], does: 'enter' },
@@ -153,7 +161,72 @@ export const STEPS = [ // a saved game keeps the number of its step, so add new 
   { id: 'square', ch: 2, say: ['Find Mr Kazimierz on Castle Square', 'Znajdź pana Kazimierza na placu Zamkowym'], more: ['He plays the barrel organ. It is a long way, so take a scooter.', 'Gra na katarynce. To daleko, więc weź hulajnogę.'], to: 'kazimierz', r: 3.2, key: ['Talk to Mr Kazimierz', 'Porozmawiaj z panem Kazimierzem'], does: 'kazimierz' },
   { id: 'pages', say: ['Catch the pages of the recipe book', 'Złap kartki z zeszytu'], more: ['Search on foot around the Old Town Market Square', 'Szukaj pieszo wokół Rynku Starego Miasta'], pages: true },
   { id: 'sort', say: ['Take the pages back to Mr Kazimierz', 'Zanieś kartki panu Kazimierzowi'], more: ['He is on Castle Square', 'Jest na placu Zamkowym'], to: 'kazimierz', r: 3.2, key: ['Show him the pages', 'Pokaż mu kartki'], does: 'sort' },
-  { id: 'free', say: ['Explore Warsaw', 'Zwiedzaj Warszawę'], more: ['Chapter 3 is not built yet', 'Rozdział 3 jeszcze nie powstał'], free: true },
+  { id: 'bronka', ch: 3, say: ['Find Captain Bronka in the river port', 'Znajdź kapitan Bronkę w porcie'], more: ['Port Czerniakowski, south of Poniatowski Bridge', 'Port Czerniakowski, na południe od mostu Poniatowskiego'], to: 'bronka', r: 3.4, key: ['Talk to Captain Bronka', 'Porozmawiaj z kapitan Bronką'], does: 'bronka' },
+  { id: 'crates', say: ['Load the six crates into the boat', 'Załaduj sześć skrzyń na łódź'], more: ['Two at a time, from the bank to the end of the landing stage', 'Po dwie, z brzegu na koniec pomostu'], to: 'crates', r: 2.6, key: ['Pick up two crates', 'Weź dwie skrzynie'], does: 'crate' },
+  { id: 'sail', boat: true, say: ['Sail out to the yellow buoy', 'Wypłyń do żółtej boi'], more: ['W: motor, A and D: steer', 'W: silnik, A i D: ster'], tap: ['Left thumb: forwards is the motor, sideways steers', 'Lewy kciuk: do przodu silnik, na boki ster'], to: 'sail' },
+  { id: 'cloths', boat: true, say: ['Fish out the striped cloths', 'Wyłów pasiaki'], more: ['Sail over them before they soak through', 'Najedź na nie, zanim nasiąkną'], to: 'sail' },
+  { id: 'bridges', boat: true, say: ['Sail on to Powiśle', 'Płyń na Powiśle'], more: ['Go between the red and green buoys, round the sandbanks', 'Między czerwonymi i zielonymi bojami, obok łach'], to: 'sail' },
+  { id: 'moor', boat: true, say: ['Moor at the boulevards', 'Zacumuj przy bulwarach'], more: ['Slowly, alongside the landing stage', 'Powoli, wzdłuż pomostu'], to: 'sail' },
+  { id: 'home', say: ['Go to the milk bar', 'Idź do baru mlecznego'], more: ['The crates are already on their way there', 'Skrzynie już tam jadą'], to: 'bar', r: 3.2, key: ['Open the door', 'Otwórz drzwi'], does: 'home' },
+  { id: 'shelf', say: ['Put the bowls on their shelf', 'Ustaw miski na półce'], more: ['On the wall to the left of the counter', 'Na ścianie na lewo od lady'], room: 'shelf', r: 1.9, key: ['Unpack the bowls', 'Rozpakuj miski'], does: 'shelf' },
+  { id: 'roam', say: ['Explore Warsaw', 'Zwiedzaj Warszawę'], more: ['Chapter 4 is not built yet', 'Rozdział 4 jeszcze nie powstał'], free: true },
+];
+
+// ---------- chapter 3 ----------
+const CB = ['Captain Bronka', 'Kapitan Bronka'];
+Object.assign(TALK, {
+ bronka: [
+  [CB, ['The striped bowls? At last. I have been drying them for so long that they could be in a museum.', 'Miski w paski? No nareszcie. Suszą się u mnie tak długo, że mogłyby trafić do muzeum.']],
+  [CB, ['Your grandfather brought them at night, up to his knees in water. He said he would be back in the morning. He did not say which one.', 'Twój dziadek przyniósł je w nocy, po kolana w wodzie. Powiedział, że wróci rano. Nie powiedział, którego dnia.']],
+  [CB, ['Six crates. By road they would shake to pieces, so we go by water. You steer, and I complain.', 'Sześć skrzyń. Na bruku by się potłukły, więc popłyniemy. Ty sterujesz, ja narzekam.']],
+  [CB, ['One does not fight the Vistula. One asks her nicely, and then she does as she likes anyway.', 'Z Wisłą się nie walczy. Wisłę się grzecznie prosi, a potem i tak robi swoje.']],
+ ],
+ moored: [ // the second line is one of MOORED
+  [CB, ['And there we are. You bring her in like somebody who has read about it. That is a compliment.', 'No i jesteśmy. Cumujesz jak ktoś, kto o tym czytał. To komplement.']],
+  [CB, ['', '']],
+  [CB, ['Go to the bar, the crates will be there before you. The boat stays here. Take her whenever you like, she gets bored.', 'Idź do baru, skrzynie będą tam przed tobą. Łódź zostaje tutaj. Bierz ją, kiedy chcesz, bo się nudzi.']],
+ ],
+});
+export const MOORED = [ // by how many bowls broke: none, one or two, more
+  ['And not one bowl broken. I will have to sit down.', 'I ani jednej stłuczonej miski. Muszę usiąść.'],
+  ['Something cracked on the way, but I have glue. A bowl with a scar has something to tell.', 'Coś po drodze trzasnęło, ale mam klej. Miska z blizną ma przynajmniej co opowiadać.'],
+  ['I have been gluing since the bridge. Some of them are now more glue than bowl, but the stripes match.', 'Kleję od samego mostu. Niektóre to już więcej kleju niż miski, ale paski się zgadzają.'],
+];
+export const SAIL = { // what the captain says on the way
+  wind: ['The wind! The striped cloths are going! After them, before they soak through!', 'Wiatr! Pasiaki lecą! Za nimi, zanim nasiąkną!'],
+  soaked: ['That one is soaked. I have it on the boathook. It will dry on the stove.', 'Ten już nasiąkł. Mam go na bosaku. Wyschnie przy kuchence.'],
+  allDry: ['All five, and dry! Marysia would kiss you. And then check the corners.', 'Wszystkie pięć i suche! Marysia by cię ucałowała. A potem sprawdziła rogi.'],
+  bridges: ['Now the bridges. Keep between the red buoy and the green one, and give the sandbanks room.', 'Teraz mosty. Trzymaj się między czerwoną boją a zieloną i omijaj łachy.'],
+  ship: ['A tour boat ahead. Stay on the left, by the Warsaw bank, and let it pass.', 'Przed nami statek wycieczkowy. Trzymaj się lewej, od strony Śródmieścia, i niech płynie.'],
+  wave: ['Waves from the right! Turn the bow to them, or they will roll us!', 'Fale z prawej! Obróć się do nich dziobem, bo nas przechylą!'],
+  bow: ['Straight over all three. Who taught you that? Certainly not Felek.', 'Równo przez wszystkie trzy. Kto cię tego nauczył? Na pewno nie Felek.'],
+  rolled: ['From the side! Did you hear that? That was a bowl.', 'Bokiem! Słychać było? To była miska.'],
+  sand: ['A sandbank. The Vistula puts them somewhere else every night. Go round it, the terns live here.', 'Łacha. Wisła co noc układa je gdzie indziej. Opłyń ją, tu mieszkają rybitwy.'],
+  crack: [['That was a bowl. I know that sound.', 'To była miska. Znam ten dźwięk.'], ['Gently! There is soup in those bowls, only not yet.', 'Delikatnie! W tych miskach jest zupa, tylko jeszcze nie teraz.'], ['Another one. Good that I bought the big glue.', 'Kolejna. Dobrze, że kupiłam duży klej.']],
+  slow: ['Off the motor. She runs on by herself, so start to slow down now and come in along the landing stage.', 'Zdejmij gaz. Łódź jeszcze sama popłynie, więc zwalniaj już teraz i podejdź wzdłuż pomostu.'],
+};
+// the bowls in the order they come out of the crates: whose they are, what is written underneath, and the place: 0 to 5 is the top shelf from the window to the kitchen, 6 to 11 the bottom one. 2 and 3 stay empty
+export const BOWLS = [
+  { n: 'Halina', at: 0, x: ['Halina. Top shelf, right by the window. From there one sees the whole street.', 'Halina. Górna półka, przy samym oknie. Stamtąd widać całą ulicę.'] },
+  { n: 'Kazimierz', at: 6, x: ['Kazimierz. Directly under Halina. He plays, and she pretends not to listen.', 'Kazimierz. Dokładnie pod Haliną. On gra, a ona udaje, że nie słucha.'] },
+  { n: 'Bronka', at: 5, x: ['Bronka. Top shelf, but at the kitchen end. Back from the river she wants to be near the stove.', 'Bronka. Górna półka, ale od strony kuchni. Jak wraca znad wody, chce być blisko pieca.'] },
+  { n: 'Walenty', at: 11, x: ['Walenty. Under Bronka. She will see to it that he does not lose the bowl.', 'Walenty. Pod Bronką. Ona dopilnuje, żeby nie zgubił miski.'] },
+  { n: 'Ignacy', at: 10, x: ['Ignacy. Next to Walenty. One loses things, the other finds them.', 'Ignacy. Obok Walentego. Jeden gubi, drugi znajduje.'] },
+  { n: 'Zosia', at: 4, x: ['Zosia. Between the middle and Bronka, on the top shelf. She likes to be in on everything.', 'Zosia. Na górze, zaraz obok Bronki. Lubi być na bieżąco.'] },
+  { n: 'Stefan', at: 1, x: ['Stefan. Next to Halina, on the top shelf. He brings her newspapers for her flowers.', 'Stefan. Na górze, obok Haliny. Przynosi jej gazety do kwiatów.'] },
+  { n: 'Aniela', at: 7, x: ['Aniela. Under Stefan, because she never lets him finish a sentence.', 'Aniela. Pod Stefanem, bo nigdy nie daje mu dokończyć zdania.'] },
+  { n: 'Wanda', at: 8, x: ['Wanda. Next to Aniela. They share the bread and the gossip.', 'Wanda. Obok Anieli. Dzielą się chlebem i plotkami.'] },
+  { n: 'Tadeusz', at: 9, x: ['Tadeusz. Whatever is left on the bottom shelf. He always comes last.', 'Tadeusz. To, co zostanie na dolnej półce. Zawsze przychodzi ostatni.'] },
+];
+export const EMPTY = { 2: 'Felek', 3: 'Marysia' };
+export const LETTER3 = [
+  ['A letter from the last crate', 'List z ostatniej skrzyni'],
+  ['Marysia,\n\nwe can cook the soup again, but there is only one set of these bowls. I painted them in Radom, and I copied the stripes from your apron from Opoczno. It is the first thing we made together, and nobody quarrelled over it.\n\nThat is why I carry out the bowls first, and the recipe book after them.\n\nFelek',
+    'Marysiu,\n\nzupę możemy ugotować od nowa, a miski są jedne. Ja je malowałem w Radomiu, a paski przerysowałem z Twojej zapaski z Opoczna. To pierwsza rzecz, którą zrobiliśmy razem, i nikt się przy niej nie pokłócił.\n\nDlatego najpierw wynoszę miski, a potem zeszyt.\n\nFelek'],
+];
+export const RECEIPT = [
+  ['A receipt, pinned to the letter', 'Pokwitowanie, przypięte do listu'],
+  ['Borrowed: 2 bowls, striped, Felek’s and Marysia’s.\nFor: a moment.\n\nZygmunt, tram driver, Praga', 'Pożyczono: 2 miski w paski, Felka i Marysi.\nNa: chwilę.\n\nZygmunt, motorniczy z Pragi'],
 ];
 
 export const CREDITS = [
@@ -167,7 +240,7 @@ export const CREDITS = [
 ];
 
 // The missions as text messages. The story is one conversation: these come in when its step begins. Each challenge has its own message (sms) in challenges/text.js.
-const FELEK = ['Grandpa Felek', 'Dziadek Felek'], MARYSIA = ['Grandma Marysia', 'Babcia Marysia'], HALINA = ['Mrs Halina', 'Pani Halina'], KAZIMIERZ = ['Mr Kazimierz', 'Pan Kazimierz'];
+const FELEK = ['Grandpa Felek', 'Dziadek Felek'], MARYSIA = ['Grandma Marysia', 'Babcia Marysia'], HALINA = ['Mrs Halina', 'Pani Halina'], KAZIMIERZ = ['Mr Kazimierz', 'Pan Kazimierz'], BRONKA = ['Captain Bronka', 'Kapitan Bronka'];
 export const SMS = {
   letter: [[FELEK, ['Are you at Centralna yet? There is a letter from me in your pocket. Read it before you go anywhere.', 'Jesteś już na Centralnej? W kieszeni masz list ode mnie. Przeczytaj go, zanim gdziekolwiek ruszysz.']]],
   keys: [[MARYSIA, ['Halina has the keys. Flower stall, near Nowy Świat. Say good morning first.', 'Klucze ma Halina. Stragan z kwiatami, przy Nowym Świecie. Najpierw powiedz dzień dobry.']]],
@@ -177,6 +250,14 @@ export const SMS = {
   square: [[HALINA, ['The recipe book has gone. Ask Mr Kazimierz, he plays the barrel organ on Castle Square.', 'Zeszyt z przepisami przepadł. Zapytaj pana Kazimierza, gra na katarynce na placu Zamkowym.']], [FELEK, ['It is a long way. Take a scooter. Or that beaver.', 'To daleko. Weź hulajnogę. Albo tego bobra.']]],
   pages: [[KAZIMIERZ, ['Eight pages, all around the Old Town Market Square. Go on foot, paper does not trust wheels.', 'Osiem kartek, wszystkie wokół Rynku Starego Miasta. Idź pieszo, papier nie ufa kółkom.']]],
   sort: [[KAZIMIERZ, ['All eight? Bring them to Castle Square and we will see whose is whose.', 'Wszystkie osiem? Przynieś je na plac Zamkowy, zobaczymy, która czyja.']]],
-  free: [[MARYSIA, ['The book is whole again. Now rest, and have a look at Warsaw.', 'Zeszyt znów jest cały. Teraz odpocznij i pozwiedzaj Warszawę.']], [FELEK, ['And find those striped bowls.', 'I znajdź te miski w paski.']]],
+  bronka: [[MARYSIA, ['The bowls? Felek was going to pick them up.', 'Miski miał odebrać Felek.']], [FELEK, ['Marysia was going to pick them up.', 'Miała odebrać Marysia.']], [HALINA, ['It has been like this for years. Go to the port, to Captain Bronka.', 'Od lat to samo. Jedź do portu, do kapitan Bronki.']]],
+  crates: [[FELEK, ['Lift with your legs, not with your back. I packed those crates myself.', 'Podnoś z nóg, nie z pleców. Sam te skrzynie pakowałem.']]],
+  sail: [[BRONKA, ['The boat is ready. Out to the yellow buoy first, so that you get the feel of her.', 'Łódź gotowa. Najpierw do żółtej boi, żebyście się poznały, ty i rzeka.']]],
+  cloths: [[MARYSIA, ['I hope the striped cloths are tied down.', 'Mam nadzieję, że pasiaki są dobrze przywiązane.']]],
+  bridges: [[HALINA, ['I can see a tour boat from the slope. Mind the waves!', 'Ze skarpy widać statek wycieczkowy. Uważaj na fale!']]],
+  moor: [[BRONKA, ['Slowly now. A landing stage does not give way.', 'Teraz powoli. Pomost nie ustąpi.']]],
+  home: [[BRONKA, ['My nephew has taken the crates to the bar on his cargo bike.', 'Skrzynie zawiózł do baru mój siostrzeniec, rowerem towarowym.']]],
+  shelf: [[MARYSIA, ['Every bowl has its own place. It says so on the bottom.', 'Każda miska ma swoje miejsce. Jest napisane na spodzie.']]],
+  roam: [[MARYSIA, ['So he saved the bowls first. He never told me.', 'Czyli najpierw wyniósł miski. Nigdy mi nie powiedział.']], [FELEK, ['You never asked. Now, where is Zygmunt with our two?', 'Bo nie pytałaś. A gdzie jest Zygmunt z naszymi dwiema?']]],
   side: [[PM, ['Hi, it’s Paweł from Snowflake. Kasprzaka 4, 4th floor. Come up for a coffee, I’ll make it.', 'Cześć, tu Paweł ze Snowflake. Kasprzaka 4, 4. piętro. Wpadnij na kawę, ja robię.']]],
 };

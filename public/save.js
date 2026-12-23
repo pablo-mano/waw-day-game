@@ -1,5 +1,6 @@
 // The saved game. It always lives in this browser; a player who signs in with Google also gets a copy on their account, so it can go on elsewhere.
-const STORY = ['step', 'pages', 'soup', 'at'], LATER = ['scoot', 'at']; // LATER: changes too small and too frequent to send at once
+const STORY = ['step', 'pages', 'soup', 'bowls', 'at'], LATER = ['scoot', 'at']; // LATER: changes too small and too frequent to send at once
+const OLD = { free: 'bronka' }; // where a story goes on that had ended before the next chapter existed
 const SOON = 2000, SLOW = 120000, RETRY = 60000;
 
 // ---------- the save as data ----------
@@ -27,8 +28,8 @@ export class Saves {
   get works() { this.store.put('try', 1); return this.store.get('try', 0) === 1; } // false where the browser keeps nothing: then there is nothing to send either
 
   pack() {
-    const g = (k, d) => this.store.get(k, d), n = g('step', null), step = n === null ? null : this.steps[n], story = step ? { step, pages: g('pages', []), scoot: g('scoot', {}) } : null, soup = g('soup', null), at = g('at', null);
-    if (story && at) story.at = at; if (story && soup !== null) story.soup = soup;
+    const g = (k, d) => this.store.get(k, d), n = g('step', null), step = n === null ? null : this.steps[n], story = step ? { step, pages: g('pages', []), scoot: g('scoot', {}) } : null, soup = g('soup', null), bowls = g('bowls', 0), at = g('at', null);
+    if (story && at) story.at = at; if (story && soup !== null) story.soup = soup; if (story && bowls) story.bowls = bowls;
     return { v: 1, story, coffee: g('coffee', 0) ? 1 : 0, ch: g('ch', {}) };
   }
   unpack(s) {
@@ -54,6 +55,7 @@ export class Saves {
   }
   expired() { this.sync = { ...this.sync, out: true }; this.say('saveOut'); }
   meet({ player, name, rev, at, save }) { // compares the account with this browser
+    if (save?.story && OLD[save.story.step]) save.story.step = OLD[save.story.step];
     const s = this.sync, mine = this.pack(), same = s?.player === player, dirty = s?.base ? JSON.stringify(mine) !== s.base : !empty(mine), known = { player, name: name ?? s?.name ?? '', rev, at }; this.choice = null;
     if (same && rev === s.rev) { this.sync = { ...known, base: s.base }; this.say(''); if (dirty) this.push(); return; }
     if (!save) { if (s && !same && !dirty) this.set({ v: 1, story: null, coffee: 0, ch: {} }); this.sync = { ...known, base: '' }; this.say(''); return this.push(); }

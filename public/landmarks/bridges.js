@@ -68,6 +68,7 @@ function swietokrzyski(world) {
   const top = leg(1, 60, 0, 4.1, 2.5, 84.6, 0, 2.2, 1.55); k.face('plaster', CON, top, up); const b = [X(PYLON - 2.2, -17, 6.2), X(PYLON - 2.2, 17, 6.2)]; k.bar('plaster', CON, X(PYLON, -17.6, 6.4), X(PYLON, 17.6, 6.4), 1.7, 1.7, 4); // the beam under the deck
   // 12 cables to each side of each edge
   for (const e of [-1, 1]) for (const [w, first, gapM] of [[-1, 19, 13], [1, 17, 10.7]]) for (let i = 0; i < 12; i++) { const d = PYLON + w * (first + i * gapM), y = 61.5 + i * 1.75, q = at(d, e * (HALF - .45)); k.bar('metal', WHITE, [q[0], deck(d) + .1, q[1]], X(PYLON + w * 1.6, e * (3.4 - i * .13), y), .11, .11, 5); k.bar('metal', STEEL, [q[0], deck(d) + .1, q[1]], [0, 1, 2].map(j => [q[0], deck(d) + .1, q[1]][j] + (X(PYLON, e * 3, y)[j] - [q[0], deck(d) + .1, q[1]][j]) * .018), .2, .2, 6); }
+  for (const [d, t, r] of [...PIERS.map(d => [d, 8.2, 1.6]), [PYLON, 17, 3.4]]) for (const e of [-1, 1]) (world.piers ??= []).push([...at(d, e * t), ...at(d, e * t), r, 'swietokrzyski']); // what a boat runs into
   for (const d of PIERS) for (const e of [-1, 1]) { const t = e * 8.2, q = at(d, d < RAMP && e > 0 ? 5 : t), y = Math.min(world.land(...q), 0) - 1.5; k.lathe('plaster', CON, q[0], q[1], [[1.5, y], [1.35, deck(d) - 2.4]], 14); if (e < 0) { const a = at(d, -10.5), b = at(d, d < RAMP ? 7 : 10.5); k.bar('plaster', CON, [a[0], deck(d) - 2.8, a[1]], [b[0], deck(d) - 2.8, b[1]], 1.1, 1.1, 4); } }
   for (const [d, a, b] of [[D0 + .6, -HALF, 9.3], [D1 - .6, -HALF, HALF]]) { const p = at(d, a), q = at(d, b), y = Math.min(world.land(...p), world.land(...q)) - 1, w = k.side(p, q); for (const o of [-.6, .6]) k.face('stone', '#b3ada0', [w.p(0, y, o), w.p(w.L, y, o), w.p(w.L, deck(d) - .1, o), w.p(0, deck(d) - .1, o)], w.N.map(v => v * o)); }
   for (const e of [-1, 1]) { const [x, z] = at(PYLON, e * 16.95); world.solid.push([{ x, z }, 2]); } // people and routes go round the legs
@@ -93,6 +94,7 @@ function slasko(world) {
   const pos = x => { let i = 1; while (i < L.length - 1 && L[i][0] < x) i++; const a = L[i - 1], b = L[i], f = (x - a[0]) / (b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * f), u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; };
   for (let i = 0; i <= 6; i++) {
     const { p, u } = pos(SPANS[0] + (SPANS[1] - SPANS[0]) * i / 6), Q = (s, t) => [p[0] + u[0] * s - u[1] * t, p[1] + u[1] * s + u[0] * t], end = i % 6 === 0, g = Math.min(world.land(p[0], p[1]), end ? 99 : 0) - 1.5, w = end ? 1.6 : 2.1, r = f => (end ? [[-w, -10], [w, -10], [w, 10], [-w, 10]] : [[0, -14.5], [w, -10.5], [w, 10.5], [0, 14.5], [-w, 10.5], [-w, -10.5]]).map(([s, t]) => Q(s * f, t * f)), y = p[2] - 3.15;
+    if (!end) (world.piers ??= []).push([...Q(0, -12), ...Q(0, 12), 2.5, 'slaski']);
     if (end) { k.prism('stone', '#a99f8e', r(1), g, p[2] - (i ? .95 : .95)); continue; } k.prism('stone', '#a0978a', r(1.12), g, 3.2); k.prism('stone', '#a99f8e', r(1), 3.2, y - .8); k.prism('stone', '#bab09d', r(1.08), y - .8, y);
   }
   k.build(world.group); return k;

@@ -163,6 +163,7 @@ export function buildPoniatowski(world) {
     if (L > 20) for (const e of [-1, 1]) { const f = wall(c); k.box('stone', PALE, c, crown - .2, e * (f + .12), 1.1, 1.2, .3); } // keystone
   });
   k.face('stone', CONCRETE, [[D0, Y(D0) - 2, -12.5], [D0, Y(D0) - 2, 12.5], [D0, Y(D0), 12.5], [D0, Y(D0), -12.5]], [-1, 0, 0]);
+  for (let i = 1; i < SPANS; i++) (world.piers ??= []).push([...at(pier(i), -13), ...at(pier(i), 13), 3.4, 'poniatowski']); // what a boat runs into
   river(k, Y, G); stairs(k, Y, G); towers(k, Y, G);
   // west of the first arch the viaduct is still a bank with walls
   for (const [a, b] of row(D0, -774.5, 9)) for (const e of [-1, 1]) { const g = d => Math.min(Y(d) - .75, G(d, e * 13) - .6); if (Math.max(G(a, e * 13) - Y(a), G(b, e * 13) - Y(b)) < -.3) k.face('stone', CONCRETE, [[a, g(a), e * 12.5], [b, g(b), e * 12.5], [b, Y(b) - .75, e * 12.5], [a, Y(a) - .75, e * 12.5]], [0, 0, e]); }

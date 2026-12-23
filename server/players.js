@@ -67,7 +67,7 @@ export function clean(s) { // only what is listed here gets saved; null when it 
   if (t) {
     if (typeof t !== 'object' || typeof t.step !== 'string' || !/^[a-z0-9]{1,24}$/.test(t.step)) return null;
     out.story = { step: t.step, pages: Array.isArray(t.pages) ? [...new Set(t.pages)].filter(n => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 50) : [], scoot: Object.fromEntries(entries(t.scoot, 600).filter(([k, v]) => /^\d{1,4}$/.test(k) && nums(v, 4))) };
-    if (nums(t.at, 4)) out.story.at = t.at; if (t.soup === 0 || t.soup === 1) out.story.soup = t.soup;
+    if (nums(t.at, 4)) out.story.at = t.at; if (t.soup === 0 || t.soup === 1) out.story.soup = t.soup; if (Number.isInteger(t.bowls) && t.bowls > 0 && t.bowls < 10) out.story.bowls = t.bowls;
   }
   for (const [id, c] of entries(s.ch, 100)) if (/^[a-z0-9]{1,24}$/.test(id) && c && typeof c === 'object') out.ch[id] = Object.fromEntries(entries(c, 12).filter(([k, v]) => /^[a-z]{1,12}$/.test(k) && (typeof v === 'boolean' || (num(v) && (k !== 'stars' || (Number.isInteger(v) && v >= 0 && v <= 3))))));
   return out;

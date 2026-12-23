@@ -122,6 +122,7 @@ export function buildSrednicowy(world) {
 
 function river(k, L, { V, Y, beam, flat, wall, out, ahead }) {
   const down = [0, -1, 0], sets = [[-6.2, 2], [2.9, 10.6]], low = d => Y(d) - DEEP;
+  for (const d of PIERS) (L.w.piers ??= []).push([...L.at(d, -10), ...L.at(d, 15.4), 2.7, 'srednicowy']); // what a boat runs into
   PIERS.forEach((d, i) => { // granite below, concrete above, the ends pointed against the ice
     const g = L.land(d, 0), base = Math.min(-5, g - 2), end = i === 0 || i === PIERS.length - 1, ring = (w, m) => [[d - w, -8 - m], [d, -11.4 - m], [d + w, -8 - m], [d + w, 13.4 + m], [d, 16.8 + m], [d - w, 13.4 + m]].map(([u, s]) => { const p = V(u, s, 0); return [p[0], p[2]]; }), y = low(d) - .5; k.prism('stone', '#9a9081', ring(2.7, .3), base, 4.2); k.prism('stone', STONE, ring(2.3, 0), 4.2, y - .7); k.prism('stone', PALE, ring(2.6, .25), y - .7, y);
     if (end) { const f = [[d - 1.3, -6.4], [d + 1.3, -6.4], [d + 1.3, 11], [d - 1.3, 11]].map(([u, s]) => { const p = V(u, s, 0); return [p[0], p[2]]; }); k.prism('stone', CONCRETE, f, y, Y(d) - 2.5); } });
