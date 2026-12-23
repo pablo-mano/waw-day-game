@@ -9,9 +9,10 @@ import { plantLibrary } from './landmarks/buw.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
+import { Zoo } from './zoo/index.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
 
-export const X0 = -5280, Z0 = -2520, W = 7680, D = 5040, S = 20; // keep in step with tools/build_city.py
+export const X0 = -5280, Z0 = -3000, W = 7680, D = 5520, S = 20; // keep in step with tools/build_city.py
 const CH = 240, NX = W / CH, NZ = D / CH;
 const NXV = W / S + 1, NZV = D / S + 1;
 // road classes, in the order the data uses
@@ -26,22 +27,22 @@ export class World {
   constructor() { this.group = new THREE.Group(); this.near = new Map(); this.decks = new Decks(this); this.uniforms = { time: { value: 0 } }; }
 
   async load(progress) {
-    const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points', 'wz', 'rail'];
+    const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points', 'wz', 'rail', 'zoo'];
     let done = 0;
     const got = await Promise.all(names.map(async n => {
       const r = await fetch(`./data/${n}.json`);
       if (!r.ok) throw new Error(`${n}: ${r.status}`);
       const j = await r.json(); progress(++done / names.length * .6); return j;
     }));
-    names.forEach((n, i) => this[n === 'rail' ? 'railway' : n] = got[i]);
+    names.forEach((n, i) => this[{ rail: 'railway', zoo: 'zooPlan' }[n] || n] = got[i]);
     const pause = () => new Promise(r => setTimeout(r));
     this.pts = Object.fromEntries(this.points.map(p => [p.k, p.p]));
-    prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); preparePoniatowski(this); prepareSrednicowy(this); prepareMetro(this); this.index(); progress(.68); await pause();
+    prepareLandmarks(this); this.ways = new Ways(this); this.ways.wz.prepare(); prepareBridges(this); preparePoniatowski(this); prepareSrednicowy(this); prepareMetro(this); this.zoo = new Zoo(this, this.zooPlan); this.index(); progress(.68); await pause();
     this.graph(); progress(.76); await pause();
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); progress(.96); await pause();
     this.landmarks = buildLandmarks(this); progress(.98); await pause();
-    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.plants(); plantLibrary(this); progress(1);
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.plants(); plantLibrary(this); this.zoo.build(); this.zoo.start(); progress(1);
   }
 
   // ---------- lookups ----------
@@ -521,7 +522,7 @@ export class World {
     if (Math.hypot(x - (this.cx ?? 1e9), z - (this.cz ?? 1e9)) < 40 && far === this.cf) return; Object.assign(this, { cx: x, cz: z, cf: far });
     for (const m of [...this.blocks, ...this.tiles]) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < far; }
   }
-  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); this.busy = this.detail(x, z) || this.grow(x, z, range); }
+  tick(t, x, z, range) { this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004); this.busy = this.detail(x, z) || this.grow(x, z, range); }
 }
 
 const NOISE = `

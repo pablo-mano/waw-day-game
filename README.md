@@ -24,6 +24,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/intro.js`: the film after loading (a day in Warsaw from before dawn to 16:20, when the story starts; any key or click skips it) and the scenes that go on behind the menu. `filmed` and `scenes` list the shots; to add one, copy an entry. It is left out for players who ask their system for less motion, and when coming back to the menu from the game
 - `public/light.js`: the light of the day for that film: the sun's path, dawn and lit windows. The game itself always has the light of 16:20
 - `public/landmarks/buw.js`: the University Library: the copper front on Dobra, the glazed street one can walk through, the hall stairs, and the roof garden with its paths, footbridges and plants (outlines and paths from OpenStreetMap, in metres in the building's own frame)
+- `public/landmarks/elektrownia.js`: Elektrownia Powiśle: boiler house, turbine hall, offices, flats and switch houses, after the architects' plan and sections. All measures are in the boiler house's own frame
 - `public/decks.js`: floors to stand on above the ground, for the library's roof, stairs and footbridges. A block with `abs` only stops somebody at its own height, so it can be a railing on a roof
 - `public/actors.js`: people, cars, trams, scooter
 - `public/things.js`: parked scooters, recipe pages, barrel organ, car horns
@@ -31,9 +32,12 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/transport.js`: metro stations and rides, the Böber car
 - `public/metro`: the stations under the ground. `plans.js` has their plans in metres (rooms, stairs, platforms, taken from OpenStreetMap by hand), `station.js` turns a plan into meshes and says where one can walk, `trains.js` runs the trains, `index.js` ties them to the game. A platform with `side` has one track, and faces another one across the rails (Centrum). u must run towards Kabaty on M1 and towards Bródno on M2. To add a station, write its plan; without one it stays a kiosk with a menu
 - `public/office.js`: the 4th floor of the Snowflake office and the coffee side quest. The room stands inside the landmark at its true height, so its windows show the real city
+- `public/landmarks/powstanie.js`: the Warsaw Rising Museum with its lookout tower, the Memory Wall and the brick houses of its courtyard; the soldiers on the banners and the lettering on the wall are drawn, not real photographs or names
 - `public/landmarks/polin.js`, `krasinski.js`: the POLIN Museum with the Monument to the Ghetto Heroes, and Krasiński Palace
 - `public/landmarks/nowemiasto.js`: the New Town market square: St Casimir's Church with its convent, the well and the houses around
 - `public/fountains.js`: the Multimedia Fountain Park. By day the water plays by itself; key E at the edge of the pond starts the evening show, for which the sun goes down and afterwards returns to 16:20. `PLAY` holds the choreography (height and colour of each group of jets at a given second), `SCORE` the music, `story` the pictures on the water screen, `GROUND` the levelled ground under the basins
+- `public/zoo`: the Warsaw Zoo. `index.js` builds the grounds from `data/zoo.json` (fences, ponds, houses, boards) and says who lives where (`HERDS`), `animals.js` has the animals, `shape.js` the way they are modelled, posed and coloured, `herd.js` what they do all day, `text.js` the boards in both languages
+- `public/landmarks/magdalena.js`, `koneser.js`: in Praga, the Orthodox cathedral of St Mary Magdalene, and the former Koneser vodka factory with its square (rectification building and chimney, spirit store, bottling plant, workers' building, hotel, guardhouse with the gate)
 - `public/challenges`: the challenges from the menu, one file each. `index.js` starts and scores them, `base.js` has what they share, `text.js` their words. To add one, write a class like the others and list it in `index.js`
 - `public/story.js`: objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
@@ -80,8 +84,9 @@ Needs `pyarrow shapely numpy scipy pillow`. Overture keeps only recent releases,
     python tools/fetch_overture.py transportation segment
     for t in water land_use land infrastructure; do python tools/fetch_overture.py base $t; done
     python tools/build_city.py
+    python tools/build_zoo.py
 
-The map covers 7.7 by 5 km, from the west end of Kasprzaka to Praga. To change the area, edit the bounds in both `tools/build_city.py` and the first lines of `public/world.js`.
+The map covers 7.7 by 5.5 km, from the west end of Kasprzaka to Praga. To change the area, edit the bounds in both `tools/build_city.py` and the first lines of `public/world.js`.
 
 ## Sources
 
@@ -91,4 +96,5 @@ The map covers 7.7 by 5 km, from the west end of Kasprzaka to Praga. To change t
 - three.js, MIT. fflate, MIT. Barlow font, SIL OFL 1.1 (in `public/fonts`).
 - Metro stations: entrances, corridors and platforms stand close to where OpenStreetMap has them, straightened, and moved a few metres where a stairwell would open in a road or a house of the game; a few entrances are left out. The stairs from the halls to the platforms are partly guessed, and so is which entrances have escalators; depths, finishes and trains were made by eye from published descriptions. The lettering on the walls is our own, in the spirit of Wojciech Fangor's work on line M2, not a copy of it.
 - Fountain Park: outlines of the pond and the two long basins from OpenStreetMap; the numbers of nozzles and the size of the water screen from the City of Warsaw and OASE. Where the jets stand, how high they go, the place of the children's fountain and of the bench, and the whole show with its music and pictures are our own.
-- Landmark models: made for this project in code, by eye from photographs; no photographs or third-party models are included. The University Library was made without photographs, from OpenStreetMap and published descriptions; the order of its eight copper pages, the exact passages on them, heights and windows are guessed. The Snowflake logo outline is from Simple Icons, CC0; the logo is a trademark of Snowflake Inc. The Warta and mBank signs are drawn by hand from photographs of the towers; the logos are trademarks of TUiR Warta S.A. and mBank S.A.
+- Warsaw Zoo: the grounds, gates, fences, enclosures, ponds and houses stand where OpenStreetMap has them. Which animal lives in most enclosures is guessed (the map names only a few, such as the flamingos, the red panda and the monkeys' islands), and so are the look of the houses and the kinds of fence. The animals were modelled in code for this project; no photographs or third-party models are used.
+- Landmark models: made for this project in code, by eye from photographs; no photographs or third-party models are included. The University Library was made without photographs, from OpenStreetMap and published descriptions; the order of its eight copper pages, the exact passages on them, heights and windows are guessed. The Orthodox cathedral and the Koneser factory follow photographs on Wikimedia Commons and aerial imagery, with heights estimated from them. The Snowflake logo outline is from Simple Icons, CC0; the logo is a trademark of Snowflake Inc. The Warta and mBank signs are drawn by hand from photographs of the towers; the logos are trademarks of TUiR Warta S.A. and mBank S.A.

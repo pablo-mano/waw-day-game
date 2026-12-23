@@ -45,7 +45,7 @@ export const STATIONS = [
 ];
 export const RIDES = [ // where the app can take you, besides the current objective
   ['Warszawa Centralna', 'Warszawa Centralna', -705, 905], ['Milk bar, Powiśle', 'Bar mleczny, Powiśle', 806, -22], ['Castle Square', 'Plac Zamkowy', -40, -1080], ['Palace of Culture', 'Pałac Kultury i Nauki', -500, 640],
-  ['University Library', 'Biblioteka Uniwersytecka', 685, -574], ['Dworzec Wileński', 'Dworzec Wileński', 1418, -1811], ['National Stadium', 'Stadion Narodowy', 1800, -500], ['Fountain Park, New Town', 'Park Fontann, Nowe Miasto', -385, -1838, ['Evening show of water and light', 'Wieczorny pokaz wody i światła']], ['Kasprzaka, Wola', 'Kasprzaka, Wola', -2900, 1010],
+  ['University Library', 'Biblioteka Uniwersytecka', 685, -574], ['Dworzec Wileński', 'Dworzec Wileński', 1418, -1811], ['National Stadium', 'Stadion Narodowy', 1800, -500], ['Fountain Park, New Town', 'Park Fontann, Nowe Miasto', -385, -1838, ['Evening show of water and light', 'Wieczorny pokaz wody i światła']], ['Warsaw Zoo', 'Warszawskie Zoo', 640, -1862], ['Kasprzaka, Wola', 'Kasprzaka, Wola', -2900, 1010],
   ['Snowflake office, Kasprzaka 4', 'Biuro Snowflake, Kasprzaka 4', -2616, 884, ['Side quest: coffee on the 4th floor', 'Zadanie poboczne: kawa na 4. piętrze'], 'coffee'], // the last one: saved under this name once it is done, and then no longer mentioned
 ];
 export const DRIVERS = [['Marek', 'WA 4471K'], ['Ola', 'WX 8820C'], ['Tomek', 'WE 3096P'], ['Beata', 'WI 5512R']];

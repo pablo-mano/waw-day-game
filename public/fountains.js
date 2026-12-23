@@ -5,12 +5,13 @@
 import * as THREE from './lib/three.module.min.js';
 import { Kit, circle, grow, ccw, picture } from './landmarks/kit.js';
 import { Daylight, DAWN, END } from './light.js';
+import { X0, Z0, S } from './world.js';
 
 const POND = [-241, -1830], LONG = [[-259, -1910], [-225, -1857]], KIDS = [-266, -1893, 6.7], SCREEN = [-251.5, -1851, 30, 10], BENCH = [-286, -1866];
 const LENGTH = 112, DUSK = 7, NIGHTFALL = 21.4, HEAR = 230, FAR = 1100;
 // The park is a slope; the ground under the basins is made nearly level: [x, z, height] of the corners of the terrain squares
 const GROUND = [[-280, -1940, 9], [-260, -1940, 8.4], [-280, -1920, 9.1], [-260, -1920, 8.7], [-240, -1920, 7.7], [-280, -1900, 9.5], [-260, -1900, 8.8], [-240, -1900, 8.3], [-220, -1900, 6.9], [-280, -1880, 9.7], [-260, -1880, 8.9], [-240, -1880, 8.7], [-220, -1880, 7.7], [-280, -1860, 9.7], [-260, -1860, 9], [-240, -1860, 8.9], [-220, -1860, 8.4], [-200, -1860, 7.1], [-280, -1840, 9.8], [-260, -1840, 9], [-240, -1840, 8.9], [-220, -1840, 8.6], [-200, -1840, 7.6], [-280, -1820, 10.6], [-260, -1820, 9.2], [-240, -1820, 8.9], [-220, -1820, 8.6], [-200, -1820, 7.9], [-240, -1800, 9.3], [-220, -1800, 8.6], [-200, -1800, 8.1], [-240, -1780, 9.9], [-220, -1780, 9]];
-export function levelPark(world) { for (const [x, z, y] of GROUND) world.terrain[(z + 2520) / 20][(x + 5280) / 20] = Math.round(y * 10); }
+export function levelPark(world) { for (const [x, z, y] of GROUND) world.terrain[(z - Z0) / S][(x - X0) / S] = Math.round(y * 10); }
 
 const ringAt = (world, [x, z]) => { for (const o of world.areas) if (o.k === 9 && o.p.length === 1) { const r = o.p[0], n = r.length / 2; let a = 0, b = 0; for (let i = 0; i < r.length; i += 2) { a += r[i] / 10 / n; b += r[i + 1] / 10 / n; } if (Math.hypot(a - x, b - z) < 4) return ccw(Array.from({ length: n }, (_, i) => [r[i * 2] / 10, r[i * 2 + 1] / 10])); } return null; };
 const flat = r => r.flat().map(v => Math.round(v * 10));
