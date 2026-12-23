@@ -3,6 +3,7 @@ import { centralna, palace, tarasy, varso, lim, zlota } from './centre.js';
 import { polin, getto, polinBlocks } from './polin.js';
 import { krasinski, PILLARS } from './krasinski.js';
 import { lixa } from './wola.js';
+import { ujazdow, ujazdowBlocks } from './ujazdow.js';
 import { unit, mennica } from './rondo.js';
 import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
 import { teatr, grob, prezydencki, bristol, brama, ostrogski, mirowska, squareBlocks } from './squares.js';
@@ -45,6 +46,7 @@ const REPLACED = {
   ...mpwReplaced,
   ...elektrowniaBlocks,
   sejm: [890.6, 1362.6, 26.5, 90], sejmEast: [983, 1296.5, 9.8, 110], sejmSenate: [1018.9, 1329.8, 14, 5], sejmPass1: [974.6, 1334.8, 9.8, 5], sejmPass2: [999.6, 1332, 9.8, 5], sejmLink: [894, 1391.7, 9.8, 5], sejmHouse: [898, 1418.3, 22.5, 60],
+  ujazdow: [1074.7, 2001, 8.8, 45], ujazdowLab: [1066.9, 2067.3, 9, 5],
   zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
@@ -73,6 +75,7 @@ export function prepareLandmarks(world) {
   // the houses whose front is on the square
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
+  world.buildings.push(...ujazdowBlocks(world));
   world.buildings.push(...koneserSolids(world));
   world.buildings.push(...campusSolids(world));
   world.buildings.push(...pwBlocks(world)); openArcades(world);
@@ -100,6 +103,7 @@ export function buildLandmarks(world) {
     ...(world.library ? { buw: library } : {}),
     ...(world.koszyki ? { koszyki } : {}),
     florian,
+    ujazdow,
     magdalena, koneser, kordegarda,
     sejm,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
