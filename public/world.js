@@ -1,7 +1,7 @@
 // The city: terrain, painted ground, buildings, water, bridges, trees, lamps, and the lookups the game needs.
 import * as THREE from './lib/three.module.min.js';
 import { Streets } from './streets.js';
-import { NIGHT } from './light.js';
+import { NIGHT, lamplit, paintLamps, shining, sparks } from './light.js';
 import { prepareMetro } from './metro/index.js';
 import { Ways } from './ways.js';
 import { Decks } from './decks.js';
@@ -43,7 +43,7 @@ export class World {
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); this.plants(); progress(.9); await pause();
     buildLandmarks(this); progress(.92); await pause();
-    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.zoo.stream(this.stream); progress(.94); await pause();
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.zoo.stream(this.stream); this.lampList(); progress(.94); await pause();
     let n = 0; for (const [x, z] of first) { let t = performance.now(); for (const _ of this.stream.rushing(x, z, 450)) if (performance.now() - t > 60) { await pause(); t = performance.now(); } progress(.94 + .06 * ++n / first.length); }
     progress(1);
   }
@@ -299,7 +299,7 @@ export class World {
   groundMat(map) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: .93 });
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
+      lamplit(s); Object.assign(s.uniforms, { holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;${NOISE}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -394,7 +394,7 @@ export class World {
   facade() {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = s => {
-      s.uniforms.night = NIGHT;
+      lamplit(s); s.uniforms.night = NIGHT;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT;flat varying vec3 vT;varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=aT;vU=uv;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         flat varying vec3 vT;varying vec2 vU;uniform float night;float gGlass=0.,gLit=0.,gHome=0.;${NOISE}
@@ -421,7 +421,7 @@ export class World {
             vec3 gl=mix(vec3(.05,.065,.075),vec3(.16,.19,.2),r*.6+f.y*.3); if(r>.72&&k<1.5) gl=mix(gl,vec3(.5,.46,.38),.55);
             gl*=1.-.55*smoothstep(half_.y-.06,half_.y,f.y-.5);
             if(k>1.5&&k<2.5) gl=mix(vec3(.09,.13,.16),c*.45,r*.5);
-            c=mix(c,gl,g*(1.-mul*.7)); gGlass=g*(1.-mul); gLit=g*step(.93,r)*(1.-step(1.5,k)); gHome=mix(g*step(.66,hh(id+se*37.)),cov*in_*.3,far);
+            c=mix(c,gl,g*(1.-mul*.7)); gGlass=g*(1.-mul); gLit=g*step(.93,r)*(1.-step(1.5,k)); gHome=mix(g*step(.66,hh(id+se*37.)),cov*in_*(k>1.5&&k<2.5?.1:.3),far);
             if(sh>.5&&vU.y<4.2){ float x=vU.x*.5; vec2 p=vec2(fract(x),vU.y), ww=vec2(max(fwidth(x),.004),max(fwidth(vU.y),.01)); float hs=hh(vec2(floor(x),se*77.));
               float win=bx(p,vec2(.5,1.75),vec2(.43,1.35),ww); float sg=bx(p,vec2(.5,3.5),vec2(.46,.27),ww);
               vec3 sc=hs<.25?vec3(.12,.2,.33):hs<.5?vec3(.42,.12,.1):hs<.75?vec3(.13,.28,.2):vec3(.16,.15,.15);
@@ -430,7 +430,7 @@ export class World {
           } diffuseColor.rgb=c; }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.08,gGlass);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(floor(vT.x+.01)==2.)metalnessFactor=.55*gGlass;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.38)*(gLit*.35+gHome*night*.75);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.38)*(gLit*(.35+.65*night)+gHome*night*.75);');
     };
     return m;
   }
@@ -489,16 +489,34 @@ export class World {
       const o = new THREE.BufferGeometry(); o.setIndex(ix); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return o;
     };
     const leaf = new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide, roughness: .9 });
-    leaf.onBeforeCompile = s => { s.uniforms.time = this.uniforms.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{vec4 w=instanceMatrix*vec4(position,1.);transformed+=.035*vec3(sin(time*1.3+w.x*.7+w.y),0.,cos(time*1.1+w.z*.7+w.y));}');
+    leaf.onBeforeCompile = s => { lamplit(s); s.uniforms.time = this.uniforms.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{vec4 w=instanceMatrix*vec4(position,1.);transformed+=.035*vec3(sin(time*1.3+w.x*.7+w.y),0.,cos(time*1.1+w.z*.7+w.y));}');
       // light both faces of a leaf card alike
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
     const trunkG = new THREE.CylinderGeometry(.11, .19, 1, 6); trunkG.translate(0, .5, 0);
     this.kit = { near: geo(38, 1), far: geo(12, 1), leaf, trunkG, trunkM: new THREE.MeshStandardMaterial({ color: '#5d4e40', roughness: 1 }) };
     const pole = new THREE.CylinderGeometry(.06, .1, 7, 6); pole.translate(0, 3.5, 0); const head = new THREE.BoxGeometry(.9, .12, .3); head.translate(.35, 7, 0);
-    this.kit.lampG = merge([pole, head]); this.kit.lampM = new THREE.MeshStandardMaterial({ color: '#3e4443', roughness: .6 });
+    this.kit.lampG = merge([pole, head], ['#3e4443', '#d9d2c0']); this.kit.lampM = shining(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'c.r>.5?vec3(3.,2.2,1.3):vec3(0.)'); this.moreLamps();
     const by = (p, k) => { for (let i = 0; i < p.length; i += 2) { const a = Math.floor((p[i] / 10 - X0) / CH), b = Math.floor((p[i + 1] / 10 - Z0) / CH), c = this.chunks[a + b * NX]; if (c) (c[k] ??= []).push(p[i] / 10, p[i + 1] / 10); } };
     by(this.pts.tree, 'tree'); by(this.pts.lamp, 'lamp'); this.pl = new Map();
   }
+  lampList() { // once the bridges have their final height
+    this.lamps = []; for (let i = 0; i < this.pts.lamp.length; i += 2) { const x = this.pts.lamp[i] / 10, z = this.pts.lamp[i + 1] / 10; this.lamps.push([x, this.height(x, z), z]); } this.group.add(sparks(this.lamps));
+  }
+  moreLamps() { // the map knows the lamps of about half the streets; the others get some of our own, 32 metres apart on both sides in turn
+    const L = this.pts.lamp, key = (x, z) => Math.floor(x / 30) + ',' + Math.floor(z / 30), grid = new Map(), put = (x, z) => { const k = key(x, z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z]); };
+    for (let i = 0; i < L.length; i += 2) put(L[i] / 10, L[i + 1] / 10);
+    const lone = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [p, q] of grid.get(key(x + a * 30, z + b * 30)) || []) if (Math.hypot(p - x, q - z) < 26) return false; return true; };
+    const stairs = (x, z) => (this.under || []).some(s => Math.hypot(x - s.x, z - s.z) < 260 && s.flights.some(f => { if (!f.street) return false; const [a, t] = s.on(f, ...s.local(x, z)); return a > -2 && a < f.open + 1.5 && Math.abs(t) < f.w + 1; }));
+    for (const o of this.roads) {
+      if (o.b || o.u || o.x || o.c < 2 || o.c > 7 && o.c !== 9) continue; let left = 12, side = 1;
+      for (let i = 0; i + 3 < o.p.length; i += 2) {
+        const x = o.p[i] / 10, z = o.p[i + 1] / 10, dx = o.p[i + 2] / 10 - x, dz = o.p[i + 3] / 10 - z, l = Math.hypot(dx, dz) || 1;
+        for (; left < l; left += 32) { const off = (RW[o.c] / 2 + .9) * (side = -side), a = x + dx / l * left - dz / l * off, b = z + dz / l * left + dx / l * off; if (lone(a, b) && !this.inside(a, b) && !this.streets.onRoad(a, b, .4) && !this.streets.onRail(a, b) && !stairs(a, b)) { put(a, b); L.push(Math.round(a * 10), Math.round(b * 10)); } }
+        left -= l;
+      }
+    }
+  }
+  *lampsNear(x, z, r) { for (const l of this.lamps) if (Math.abs(l[0] - x) < r && Math.abs(l[2] - z) < r) yield l; }
   grow(x, z, range) {
     let made = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -533,6 +551,7 @@ export class World {
     for (const o of this.stream.items) { const seen = o.tall || this.stream.away(o, x, z) < far; if (o.plain) o.plain.visible = seen && !o.on; if (o.on && !o.own) o.g.visible = seen; }
   }
   tick(t, x, z, range) {
+    paintLamps(x, z, (...a) => this.lampsNear(...a));
     this.ways.tick(t); tickLandmarks(this, x, z); this.trains?.tick(t + (this.trains.shift || 0), x, z); this.zoo.tick(t, x, z, range); this.cull(x, z, range < 600 ? 2800 : range < 1200 ? 3600 : 5200); this.uniforms.time.value = t; this.waves.offset.set(t * .006, t * .004);
     this.busy = this.detail(x, z) || this.grow(x, z, range) || this.stream.tick(x, z, range < 600 ? .75 : range < 1200 ? 1 : 1.35);
   }

@@ -1,7 +1,7 @@
 // Building blocks for the hand-made landmarks: walls with real window openings, cornices, columns, roofs.
 // A Kit works in its own frame (u, y, v), where y = 0 is the ground, and becomes one mesh for each material.
 import * as THREE from '../lib/three.module.min.js';
-import { NIGHT } from '../light.js';
+import { NIGHT, lamplit } from '../light.js';
 import { light, small } from '../stream.js';
 
 export const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -13,20 +13,22 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i)
 function weathered(blocks, roughness = .88, glow = 0) { // glow: for rooms and tunnels, where lamps light what the sun does not reach
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
+    lamplit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLp;varying vec3 vLn;${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 p=abs(vLn.y)>.7?vLp.xz:vec2(dot(vLp.xz,vec2(-vLn.z,vLn.x)),vLp.y);
         float n=vn(p*vec2(.5,.13))*.5+vn(p*vec2(2.3,1.1))*.3+vn(p*9.)*.2; diffuseColor.rgb*=.84+.3*n;
         ${blocks ? `if(abs(vLn.y)<.4){ vec2 q=p/vec2(${(blocks * 2.1).toFixed(2)},${blocks.toFixed(2)}); q.x+=.5*mod(floor(q.y),2.); vec2 w=fwidth(q),e=abs(fract(q)-.5);
           float l=max(smoothstep(.5-.012-w.x,.5,e.x),smoothstep(.5-.025-w.y,.5,e.y))*(1.-smoothstep(.12,.45,w.y));
           diffuseColor.rgb*=(1.-.2*l)*(1.+(hh(floor(q))-.5)*.13*(1.-smoothstep(.2,.7,w.y))); }` : ''} }`); if (glow) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.8)*${glow.toFixed(2)};`);
+    else s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.80,.55)*lampsOn*(.10+.42*exp(-max(vLp.y,0.)/28.))*(1.-.75*abs(vLn.y));`); // in the evening floodlights shine on the landmarks from below
   };
   m.customProgramCacheKey = () => 'landmark' + blocks + '/' + glow; return m;
 }
 function tiled() { // clay roof tiles
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
+    lamplit(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLp;varying vec3 vLn;${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 h=normalize(vLn.xz+1e-4); vec2 q=vec2(dot(vLp.xz,vec2(-h.y,h.x))/.24,vLp.y/.26); vec2 w=fwidth(q); float k=1.-smoothstep(.25,.8,max(w.x,w.y));
         diffuseColor.rgb*=.8+.3*vn(vLp.xz*.7)+.16*(hh(floor(q))-.5)*k; diffuseColor.rgb*=1.-k*(.34*smoothstep(.3,0.,fract(q.y))+.2*smoothstep(.3,.5,abs(fract(q.x)-.5))); }`);
@@ -37,7 +39,7 @@ function tiled() { // clay roof tiles
 function mirror() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .1 });
   m.onBeforeCompile = s => {
-    s.uniforms.night = NIGHT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    lamplit(s); s.uniforms.night = NIGHT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec3 V=normalize(vViewPosition), W=inverseTransformDirection(reflect(-V,normal),viewMatrix); float f=.16+.84*pow(1.-clamp(dot(normal,V),0.,1.),4.), y=W.y;
         vec3 sky=mix(vec3(.80,.66,.48),vec3(.36,.52,.70),smoothstep(0.,.42,y)); sky=mix(vec3(.20,.17,.14),sky,smoothstep(-.06,.05,y)); totalEmissiveRadiance+=sky*f*(.55+1.1*diffuseColor.b)*(1.-.94*night)+vec3(1.,.66,.32)*night*.5*step(.08,diffuseColor.r); }`);
   };

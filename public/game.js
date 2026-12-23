@@ -14,11 +14,11 @@ import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
 import { Intro, SPOTS } from './intro.js';
 import { Fountains } from './fountains.js';
-import { NIGHT, DAWN } from './light.js';
+import { Daylight, NIGHT, DAWN, MOON, END, HOUR, filled, beam } from './light.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
-let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET ? 0 : 1), sens = store.get('sens', 5);
+let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
 const CH2 = S.STEPS.findIndex(s => s.id === 'square');
 Object.assign(S.T, X.T, VT);
 const t = a => a[lang], T = k => S.T[k][lang];
@@ -33,15 +33,16 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 9
 scene.fog = new THREE.FogExp2(haze, .00034);
 const SUN = new THREE.Vector3(-.70, .55, .50).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN },
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN, moon: { value: MOON } },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 sun;uniform float t,night,dawn;
+  fragmentShader: `varying vec3 d;uniform vec3 sun,moon;uniform float t,night,dawn;
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
     vec3 c=mix(vec3(.80,.64,.45),vec3(.36,.52,.70),smoothstep(0.,.42,y));c=mix(c,vec3(.17,.33,.58),smoothstep(.3,1.,y));
     { float e=pow(s*.5+.5,2.); vec3 q=mix(mix(vec3(.62,.36,.36),vec3(1.1,.50,.26),e),mix(vec3(.24,.30,.50),vec3(.52,.42,.50),e),smoothstep(0.,.3,y)); q=mix(q,vec3(.10,.18,.42),smoothstep(.2,.9,y)); c=mix(c,q,dawn); c=mix(c,vec3(.012,.022,.06)+q*vec3(.16,.17,.24),night*.92); }
+    float m=dot(v,moon);if(night>.01&&moon.y>-.05){c+=vec3(.10,.13,.20)*(pow(max(m,0.),40.)*.5+pow(max(m,0.),900.))*night;vec3 e=normalize(cross(vec3(0.,1.,0.),moon));vec2 g=vec2(dot(v,e),dot(v,cross(moon,e)))*62.;c+=vec3(1.5,1.42,1.2)*(.72+.4*n(g*2.6+4.))*smoothstep(1.,.93,length(g))*step(0.,m)*night;}
     c+=vec3(1.,.62,.28)*(pow(s,6.)*.28+pow(s,60.)*.5)*(1.-.8*night);
     if(v.y>.015){vec2 p=v.xz/(v.y+.12)*1.5+t*.004;float q=fb(p),e=fb(p+sun.xz*.22);float a=smoothstep(.5,.78,q)*smoothstep(.015,.16,v.y);vec3 cl=mix(vec3(.60,.53,.52),vec3(1.12,.98,.82),clamp(.55+(q-e)*2.6,0.,1.));cl=mix(cl,cl*vec3(1.05,.66,.6),dawn)*(1.-.88*night);c=mix(c,cl,a*.85);}
     if(night>.01&&v.y>.05){vec2 g=vec2(atan(v.z,v.x)*70.,v.y*90.),i=floor(g);c+=vec3(.8,.85,1.)*night*night*step(.985,h(i))*smoothstep(.16,.0,length(fract(g)-.5))*smoothstep(.05,.3,v.y);}
@@ -53,6 +54,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.Sha
 scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffd9a8', 5.6), hemi = new THREE.HemisphereLight('#b9cde6', '#8b7a62', .22); sun.castShadow = true; scene.add(sun, sun.target, hemi);
 Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006; sun.shadow.normalBias = .035;
+const day = new Daylight({ scene, sun, hemi, SUN });
 const world = new World(), room = new THREE.Group(); scene.add(world.group); room.visible = false; scene.add(room);
 let RANGE = 900;
 const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); } };
@@ -65,7 +67,7 @@ addEventListener('resize', resize);
 $('view').addEventListener('webglcontextrestored', () => location.reload()); // most meshes have no copy outside the graphics card; the place in the game is saved
 
 // ---------- state ----------
-const G = { mode: 'load', step: store.get('step', 0), in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
+const G = { mode: 'load', step: store.get('step', 0), hour: END, in: false, pos: new THREE.Vector3(), vy: 0, yaw: 2.2, pitch: .12, face: 0, ride: false, v: 0, route: [], time: 0, film: null, talk: null, order: [], lit: false, started: store.get('step', -1) >= 0 };
 const place = {}; let me, halina, kazimierz, scooter, scooters, pages, organ, metro, intro, under, train, ride, office, traffic, crowd, guests, horn, sounds, chal, park, pin, neonOut, src, sound = store.get('sound', 1);
 const keys = new Set(), step = () => S.STEPS[G.step], quest = () => G.up ? S.SIDE[office.state] : G.side ? S.SIDE.go : chal?.quest() || step(); // quest: the side quest or challenge the player is on, else the story
 const target = s => s.pages ? pages.nearest(G.pos) : s.at || place[s.to] || null; // where in the city it leads
@@ -142,11 +144,12 @@ function buildRoom() {
   for (const [x, z] of [[-3.2, 1.2], [-.6, 1.8], [2.6, 1.1], [3, -1.4]]) { box(1, .05, 1, x, .76, z, cloth, room); box(.08, .74, .08, x, .38, z, steel, room); box(.5, .04, .5, x, .02, z, steel, room); for (const [a, b] of [[.8, 0], [-.8, 0]]) { box(.38, .05, .38, x + a, .46, z + b, wood, room); for (const [p, q] of [[.15, .15], [-.15, .15], [.15, -.15], [-.15, -.15]]) box(.035, .45, .035, x + a + p, .23, z + b + q, steel, room); } const s = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .13, 10), white); s.position.set(x, .85, z); room.add(s); }
   const paper = box(.24, .01, .32, 1, 1.08, -1.95, std('#fffbe9'), room); paper.rotation.y = .3; place.note = new THREE.Vector3(1, 0, -1.1);
   box(.12, .8, .62, 4.93, 1.6, -1.2, std('#5d6668', .4, { metalness: .5 }), room); box(.03, .62, .46, 4.86, 1.6, -1.2, std('#2b2f30'), room); place.board = new THREE.Vector3(4.1, 0, -1.2);
-  const bulbs = []; const lampM = new THREE.MeshStandardMaterial({ color: '#f5ead0', emissive: '#ffcf87', emissiveIntensity: 0 });
+  const dusk = new THREE.Color('#141d33'), bulbs = []; const lampM = new THREE.MeshStandardMaterial({ color: '#f5ead0', emissive: '#ffcf87', emissiveIntensity: 0 });
   for (const [x, z] of [[-2.6, .8], [1.8, .8], [-1, -2.4]]) { box(.015, .7, .015, x, 2.95, z, steel, room, false); const s = new THREE.Mesh(new THREE.SphereGeometry(.17, 18, 12), lampM); s.position.set(x, 2.5, z); room.add(s); const l = new THREE.PointLight('#ffc987', 0, 12, 1.6); l.position.set(x, 2.3, z); room.add(l); bulbs.push(l); } bulbs[1].castShadow = true;
   const day = new THREE.PointLight('#ffc890', 13, 13, 1.5); day.position.set(-1.4, 2.1, 3.2); const amb = new THREE.AmbientLight('#8d8f96', .75); room.add(day, amb);
   const neon = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .56), new THREE.MeshBasicMaterial({ map: neonText('Smacznego', '#ff6a4d', 140), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: '#332f2c' })); neon.position.set(-1.6, 2.75, -3.93); room.add(neon);
-  room.userData = { power(on) { G.lit = on; bulbs.forEach(l => l.intensity = on ? 11 : 0); lampM.emissiveIntensity = on ? 2 : 0; neon.material.color.set(on ? '#fff' : '#332f2c'); neonOut.material.color.set(on ? '#fff' : '#554'); } };
+  room.userData = { power(on) { G.lit = on; bulbs.forEach(l => l.intensity = on ? 11 : 0); lampM.emissiveIntensity = on ? 2 : 0; neon.material.color.set(on ? '#fff' : '#332f2c'); neonOut.material.color.set(on ? '#fff' : '#554'); },
+    outside(night) { pane.color.set('#d9b98a').lerp(dusk, night); day.intensity = 13 - 10 * night; amb.intensity = .75 - .2 * night; } }; // what comes in through the windows
   place.solidRoom = [[-4.25, -2.45, 1.85, -1.55], [-4.9, -4, .5, -3.2], ...[[-3.2, 1.2], [-.6, 1.8], [2.6, 1.1], [3, -1.4]].map(([x, z]) => [x - .6, z - .55, x + .6, z + .55])];
 }
 
@@ -170,7 +173,7 @@ function menu(p) {
   if (p === 'save') savePanel(pane, saves, T, lang, told, () => { if ($('menu').dataset.p === 'save') menu('save'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
@@ -181,6 +184,7 @@ function told(s) { // a saved story in a few words
 }
 function renew() { G.step = Math.min(S.STEPS.length - 1, store.get('step', 0)); G.started = store.get('step', -1) >= 0; pages.reset(store.get('pages', [])); scooters.restore(store.get('scoot', {})); if ($('menu').dataset.p !== 'save') menu('main'); objective(); } // after another saved game has been put in place
 function keepPlace() { // where to go on from; not inside, in a car or under the ground
+  store.put('hour', +G.hour.toFixed(2)); // only in this browser
   if (G.in || G.up || G.car || G.busy || under.w || G.mode === 'metro' || chal.on) return; const p = [G.pos.x, G.pos.z, G.pos.y, G.yaw].map(v => +v.toFixed(2)); if (p.every(Number.isFinite)) store.set('at', p);
 }
 function objective() { const s = quest(); if (!s) return; $('oT').textContent = t(s.say); $('oM').textContent = (s.pages && pages?.count ? `${pages.count} / ${S.PAGES.length} ${T('pagesN')}` : s.more ? t(s.more) : ''); }
@@ -194,7 +198,7 @@ function next() { G.step = Math.min(S.STEPS.length - 1, G.step + 1); store.set('
 
 // ---------- before the game: the day in Warsaw, then the menu ----------
 function opening() {
-  intro = new Intro({ scene, world, cam, SUN, sun, hemi, crowd, traffic, scooters, src, place, pages,
+  intro = new Intro({ scene, world, cam, day, crowd, traffic, scooters, src, place, pages,
     plate(name, h) { if (name) named(name); if (h !== null) { const m = Math.round(h * 12) * 5, s = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if ($('iH').textContent !== s) $('iH').textContent = s; } },
     dark: v => $('dip').style.opacity = v, done: cut => front(cut) });
   let back = false; try { back = !!sessionStorage.getItem('waw.menu'); sessionStorage.removeItem('waw.menu'); } catch { } // straight from the game to the menu: no film
@@ -219,7 +223,7 @@ const SHOTS = () => { const s = place.start; return [
   { d: 7, a: V(-395, 42, 575), b: V(-430, 74, 600), la: V(-617, 85, 643), lb: V(-617, 165, 643) },
   { d: 5.5, a: V(s.x + 30, s.y + 14, s.z + 18), b: V(s.x + 5, s.y + 2.4, s.z + 5), la: V(s.x, s.y + 3, s.z), lb: V(s.x, s.y + 1.5, s.z) }]; };
 function begin(cont, from = 0) {
-  chal.stop();  if (!cont) { G.step = from; store.set('step', from); pages.reset([]); store.set('pages', []); store.drop('at'); } show('title', false); $('title').classList.remove('pause'); G.started = true; G.route = []; objective(); organ.wake();
+  chal.stop(); G.hour = cont ? store.get('hour', END) : END; if (!cont) { G.step = from; store.set('step', from); pages.reset([]); store.set('pages', []); store.drop('at'); } show('title', false); $('title').classList.remove('pause'); G.started = true; G.route = []; objective(); organ.wake();
   const id = step().id, at = ['note', 'power'].includes(id) ? 'room' : { bar: place.halina, square: place.bar, pages: place.kazimierz, sort: place.kazimierz, free: place.kazimierz }[id] || place.start;
   room.userData.power(G.step >= CH2); if (at === 'room') { enter(); show('hud'); play(); return; }
   const back = cont && store.get('at', null); if (back && !world.inside(back[0], back[1], back[2])) { jump(V(back[0], 0, back[1]), back[3]); G.pos.y = world.height(back[0], back[1], back[2]); show('hud'); play(); return; }
@@ -251,9 +255,9 @@ function pads(list, dots = []) { // the coloured keys of the musical bench, and 
 function endFilm() { G.film = null; world.stream.ahead = []; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
 function stage(on) { // the city, the bar or the metro carriage: only one is shown
   chal?.lower(); if (under?.w) { under.drop(); show('hint', false); } daylight(); if (on) under?.hide();
-  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; scene.environmentIntensity = on ? .12 : .2; G.in = !!on;
+  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; G.in = !!on; passing(0);
 }
-function goUp() { dismount(); stage(''); G.up = true; G.side = false; office.reset(); office.g.visible = true; scene.environmentIntensity = .42; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
+function goUp() { dismount(); stage(''); G.up = true; G.side = false; office.reset(); office.g.visible = true; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
 function goOut() { show('sub', false); leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
 function enter() { dismount(); stage('room'); G.pos.set(.4, 0, 3); G.yaw = Math.PI; G.face = Math.PI; }
 function leave(p) { world.stream.rush(p.x, p.z); stage(''); G.pos.copy(p); G.pos.y = world.height(p.x, p.z); G.vy = 0; G.v = 0; G.ride = false; G.route = []; G.routeAt = 0; scooter.visible = false; me.root.visible = true; }
@@ -268,7 +272,7 @@ function closePhone() { show('phone', false); play(); }
 const BEAVER = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#7a4a28"><circle cx="15" cy="17" r="8"/><circle cx="49" cy="17" r="8"/><path d="M32 9c15 0 23 10 23 23 0 14-10 23-23 23S9 46 9 32C9 19 17 9 32 9z"/></g><circle cx="15" cy="17" r="4" fill="#d9a06b"/><circle cx="49" cy="17" r="4" fill="#d9a06b"/><path d="M27 42h10v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M32 43v14" stroke="#b9b2a6" stroke-width="1.4"/><ellipse cx="24" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="40" cy="38" rx="10" ry="8" fill="#d9a06b"/><ellipse cx="32" cy="31" rx="6.5" ry="4.6" fill="#2a1a12"/><circle cx="21" cy="25" r="3" fill="#1c120c"/><circle cx="43" cy="25" r="3" fill="#1c120c"/></svg>';
 function phone(view, msg) {
   const o = $('scr'); o.className = view; o.replaceChildren(); const el = (n, c, x, to = o) => { const e = document.createElement(n); if (c) e.className = c; if (x) e.textContent = x; to.append(e); return e; };
-  if (view === 'home') { el('div', 'clk', '16:' + String(20 + Math.floor(G.time / 60) % 40).padStart(2, '0')); el('div', 'city', 'Warszawa'); const b = el('button', 'app'); el('i', '', '', b).innerHTML = BEAVER; el('span', '', S.RIDE, b); b.onclick = () => phone('list'); b.focus({ preventScroll: true }); return; }
+  if (view === 'home') { el('div', 'clk', oclock(hour())); el('div', 'city', 'Warszawa'); const b = el('button', 'app'); el('i', '', '', b).innerHTML = BEAVER; el('span', '', S.RIDE, b); b.onclick = () => phone('list'); b.focus({ preventScroll: true }); return; }
   const top = el('header'); el('i', '', '', top).innerHTML = BEAVER; el('b', '', S.RIDE, top); el('span', '', view === 'list' ? T('whereTo') : '', top);
   if (view === 'list') {
     if (msg) el('p', 'err', msg); const g0 = goal(), list = [...(g0 ? [[T('goal'), g0.x, g0.z, t(quest().say)]] : []), ...S.RIDES.map(r => [r[lang], r[2], r[3], r[4] && !(r[5] && store.get(r[5], 0)) ? t(r[4]) : '']), ...chal.all.filter(c => c !== chal.going && !chal.best(c).done).map(c => [t(c.x.name), c.front.x, c.front.z, T('chal1')])].map(r => ({ r, d: Math.hypot(r[1] - G.pos.x, r[2] - G.pos.z) * 1.35 })).filter(e => e.d > 250);
@@ -431,13 +435,20 @@ function below(px, pz) { // on the stairs and under the ground; also keeps the p
   const q = under.walk(G.pos, px, pz, chal.solo); if (!q) return; if (q === 'in') { if (G.ride) { const x = G.pos.x, z = G.pos.z; G.pos.x = px; G.pos.z = pz; dismount(); G.pos.x = x; G.pos.z = z; G.v = Math.min(G.v, 1.9); } G.route = []; if (!G.toldBelow) { G.toldBelow = true; hint('hBelow', 11000); } } else { G.can = null; G.routeAt = 0; }
 }
 function daylight() { // undoes what lamps() does
-  if (!G.lamps) return; G.lamps = false; sun.intensity = 5.6; sun.color.set('#ffd9a8'); hemi.intensity = .22; scene.environment = place.sky; world.group.visible = sky.visible = true; const r = [55, 85, 110][quality]; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix();
+  if (!G.lamps) return; G.lamps = false; day.set(day.now); scene.environment = place.sky; world.group.visible = sky.visible = true; const r = [55, 85, 110][quality]; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix();
 }
 function lamps() { // the sun fades on the way down, and the same light then shines from the ceiling
-  if (!under.w) { if (G.lamps) { daylight(); scene.environmentIntensity = .2; scene.fog.density = .00034; } return; }
-  const d = under.depth, day = 1 - THREE.MathUtils.smoothstep(d, 2.4, 4), on = THREE.MathUtils.smoothstep(d, 4, 5.6), was = G.lamps; G.lamps = true; sun.intensity = 5.6 * day + 1.7 * on; sun.color.set(day > 0 ? '#ffd9a8' : '#fff3e2'); hemi.intensity = .22 + .2 * (1 - day); scene.environment = day > 0 ? place.sky : under.env; scene.environmentIntensity = day > 0 ? .2 + .3 * (1 - day) : .85; world.group.visible = sky.visible = !under.deep; scene.fog.density = day > 0 ? .00034 : 0;
-  const r = day > 0 ? [55, 85, 110][quality] : 20; if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
-  if (!day) { sun.target.position.copy(G.pos); sun.position.set(G.pos.x + 9, G.pos.y + 60, G.pos.z + 6); }
+  if (!under.w) { if (G.lamps) { daylight(); scene.fog.density = .00034; } return; }
+  const d = under.depth, up = 1 - THREE.MathUtils.smoothstep(d, 2.4, 4), on = THREE.MathUtils.smoothstep(d, 4, 5.6), was = G.lamps; G.lamps = true; day.set(day.now); sun.intensity = day.power * up + 1.7 * on; if (!up) sun.color.set('#fff3e2'); hemi.intensity = day.sky * up + .42 * (1 - up); hemi.color.lerp(day.base.sky, 1 - up); filled(day.fill * up + 1 - up); scene.environment = up > 0 ? place.sky : under.env; scene.environmentIntensity = up > 0 ? day.env * up + .5 * (1 - up) : .85; world.group.visible = sky.visible = !under.deep; scene.fog.density = up > 0 ? .00034 : 0;
+  const r = up > 0 ? [55, 85, 110][quality] : 20; if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
+  if (!up) { sun.target.position.copy(G.pos); sun.position.set(G.pos.x + 9, G.pos.y + 60, G.pos.z + 6); }
+}
+const hour = () => [G.hour, END, 23][hours], oclock = h => { const m = Math.floor(h * 60 + .01) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function passing(dt) { // the hours go by while somebody plays, and the light with them
+  if (!hours && !['load', 'title', 'pause'].includes(G.mode) && !G.film && !park?.on) G.hour = (G.hour + dt / HOUR) % 24;
+  const h = G.film ? END : hour(); if (Math.abs(h - (G.told ?? -9)) > 1 / 60) { G.told = h; const s = oclock(Math.floor(h * 12 + .01) / 12), k = $('scr').querySelector('.clk'); if ($('clock').textContent !== s) $('clock').textContent = s; if (k) k.textContent = oclock(h); }
+  day.set(park ? park.sky(h) : h); if (G.in) { scene.environmentIntensity = .12; filled(1); room.userData.outside(NIGHT.value); } else if (G.up) { scene.environmentIntensity = day.env * 1.4 + .14; filled(.45 + .55 * day.fill); }
+  if (G.mode !== 'pause') return; sun.position.copy(sun.target.position).addScaledVector(day.dir, 330); if (!G.in && !G.up) lamps(); // so that a change in the options shows behind the menu
 }
 function tasks() {
   $('skT').textContent = T('skipRide'); $('faT').textContent = T('faster');
@@ -494,6 +505,7 @@ const clock = new THREE.Clock(); let slow = 0;
 export function frame(dt) {
   G.time += dt; const c = $('view');
   const front = G.mode === 'title' && !G.vr; if (intro?.on && !front) { intro.leave(); shade([55, 85, 110][quality]); }
+  if (!front) passing(dt);
   if (front) { if (!intro.on) intro.start(false); intro.tick(dt, G.time, { x: innerWidth, y: innerHeight, left: aside() }, RANGE); shade(intro.wide); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
   else if (G.film) {
     const f = G.film, s = f.shots[f.i]; f.t += dt; const e = THREE.MathUtils.smootherstep(f.t / s.d, 0, 1) * .5 + f.t / s.d * .5; cam.position.lerpVectors(s.a, s.b, e); cam.lookAt(look.lerpVectors(s.la, s.lb, e)); me.root.visible = true; me.tick(dt, 0);
@@ -518,7 +530,7 @@ export function frame(dt) {
     organ.tick(G.mode === 'title' || G.film || G.talk || under.w ? 1e3 : kd);
     pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { sounds.play('page'); store.set('pages', pages.saved()); objective(); hint(got.x, 9000); if (pages.count === S.PAGES.length) next(); } }
     const r = sun.shadow.camera.right, tx = 2 * r / sun.shadow.mapSize.x; tmp.set(-Math.sin(G.yaw) * -r * .45, 0, Math.cos(G.yaw) * r * .45); const cx = p.x + (G.mode === 'title' || G.film ? 0 : tmp.x), cz = p.z + (G.mode === 'title' || G.film ? 0 : tmp.z);
-    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, front ? p.y : G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time + (intro?.clouds || 0); if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
+    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, front ? p.y : G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(day.dir, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time + (intro?.clouds || 0); if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
   }
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car);
   if (G.lit) neonOut.material.opacity = Math.sin(G.time * 31) > .985 ? .6 : 1;
@@ -539,17 +551,17 @@ async function boot() {
     const people = Promise.all(['m013', 'm002', 'm024', 'f001', 'f005'].map(loadPerson)), fonts = Promise.race([Promise.all(['600 italic 40px Barlow', '500 40px Barlow', '600 40px Barlow'].map(f => document.fonts.load(f, 'Łódź'))).catch(() => { }), new Promise(r => setTimeout(r, 3500))]);
     await world.load(v => bar(v * .9), SPOTS); const p = await people; await fonts; src = { m013: p[0], m002: p[1], m024: p[2], f001: p[3], f005: p[4] };
     const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); scene.environment = place.sky = pm.fromScene(es, 0, 1, 9000).texture; scene.environmentIntensity = .2;
-    scooter = makeScooter(); scooter.visible = false; scene.add(scooter); me = new Person(src.m013); scene.add(me.root); barFront(); stall(); buildRoom();
+    scooter = makeScooter(); scooter.visible = false; scooter.add(new THREE.Mesh(...beam(10, 1.7))); scene.add(scooter); me = new Person(src.m013); scene.add(me.root); barFront(); stall(); buildRoom();
     const [sx, sz] = openSpot(S.PLACES.start, 2); place.start = V(sx, world.height(sx, sz), sz); const r = world.route(sx, sz, place.halina.x, place.halina.z), q = r[Math.min(6, r.length - 1)] || [sx + 1, sz]; place.startYaw = Math.atan2(q[0] - sx, q[1] - sz); G.face = G.yaw = place.startYaw;
     pin = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, fog: false, toneMapped: false, map: canvasTex(128, 160, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 62, 54, .7, Math.PI - .7, true); g.lineTo(64, 154); g.closePath(); g.fill(); g.fillStyle = '#d42027'; g.beginPath(); g.arc(64, 62, 45, .72, Math.PI - .72, true); g.lineTo(64, 140); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 60, 17, 0, 7); g.fill(); }) })); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
-    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world); park = new Fountains({ scene, sun, hemi, SUN, world, sounds, organ, dark: v => $('dip').style.opacity = v });
+    oldTown(); scooters = new Scooters(world, scooter, [place.start, place.halina, place.bar, place.kazimierz], store.get('scoot', {})); pages = new Pages(world, S.PLACES.market, S.PAGES, store.get('pages', [])); organ = new Organ(); organ.on = !!sound; horn = new Horn(organ); sounds = new Sounds(organ, world); park = new Fountains({ world, sounds, organ, dark: v => $('dip').style.opacity = v });
     under = new Under({ scene, renderer, world, cam, lines: S.LINES, names: Object.fromEntries(S.STATIONS), src: [src.f001, src.m002, src.f005, src.m024], quality });
     metro = new Metro(world, S.LINES, S.STATIONS, openSpot, canvasTex, place.solid, under); place.solid.push(...world.solid); world.solid = place.solid; train = new Train(scene, [src.f001, src.m002, src.f005, src.m024], Person, canvasTex);
     traffic = new Traffic(world, world.group, [14, 30, 44][quality]); ride = new Ride(world, traffic, S.RIDE, canvasTex); crowd = new Crowd(world, world.group, [src.f001, src.m002, src.m024, src.f005], [6, 14, 20][quality]); guests = new Guests(world, world.group, Person, [src.f001, src.m002, src.m024, src.f005], [6, 11, 14][quality]); if (world.office) { office = new Office(scene, renderer, world.office, src, world.office.logo); place.office = V(world.office.x, 0, world.office.z); place.officeYaw = world.office.yaw; Object.defineProperty(place, 'pawelAt', { get: () => office.world(office.pawel.root.position) }); }
     chal = new Challenges({ world, scene, G, place, cam, renderer, src, store, scooters, canvasTex, openSpot, hint, objective, t, gauge, result, jump, clear, organ, me, keys, fade, paper, active: () => chal.on, best: c => chal.best(c), finish: r => chal.finish(r), sfx: k => horn.sfx(k), note: (...a) => horn.note(...a), pads, metro,
       talking: who => G.talk?.who === 'ch' && G.talk.by === who, talk(lines, who, then) { S.TALK.ch = lines.map(([n, x]) => [t(n), x]); place.chAt = who.p; talk('ch', 'ch', then); G.talk.by = who; } });
     under.free(); leave(place.start); bar(1);
-    vr = new VR({ renderer, scene, cam, sky, sun, world, G, S, store, clear, ride: () => ride, people: () => src, canvasTex, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
+    vr = new VR({ renderer, scene, cam, sky, sun, day, world, G, S, store, clear, ride: () => ride, people: () => src, canvasTex, office: () => office, train: () => train, me: () => me, chal: () => chal, under: () => under,
       quality(q) { const o = quality; if (q !== null) quality = q; else quality = store.get('q', HEADSET ? 0 : 1); if (o !== quality || q === null) setQuality(); },
       started() { if (chal.on?.flat) chal.stop(); keys.clear(); renderer.setAnimationLoop(loop); organ.wake(); if (G.mode === 'title' || G.mode === 'pause') menu('main'); },
       ended() { renderer.setAnimationLoop(null); keys.clear(); clock.getDelta(); requestAnimationFrame(loop); if (G.mode === 'title' || G.mode === 'pause') menu('main'); else pause(); }, failed() { hint('vrNo'); if (G.mode === 'title' || G.mode === 'pause') $('pane').append(Object.assign(document.createElement('p'), { className: 'warn', textContent: T('vrNo') })); } });
@@ -560,5 +572,5 @@ async function boot() {
 }
 // a phone has no way to play, so it does not download the city unless asked to
 const noMouse = !HEADSET && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { saves, get park() { return park; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, openPhone, phone, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 if (!noMouse) boot(); else { words(); $('lT').textContent = T('phoneT'); $('track').hidden = true; $('lB').hidden = false; $('lB').onclick = () => { $('lB').hidden = true; $('track').hidden = false; $('lT').textContent = T('loading'); boot(); }; }

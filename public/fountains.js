@@ -1,14 +1,14 @@
 // The Multimedia Fountain Park below the New Town: a pond, two long basins and jets in the pavement for children.
-// At 16:20 the water plays by daylight. Whoever asks at the edge gets the evening show: dusk falls, then light, music, lasers and pictures on a screen of water.
+// The water plays by itself all day. Whoever asks at the edge gets the evening show: dusk falls at once, then light, music, lasers and pictures on a screen of water.
 // Published: 367 nozzles, 60 of them in the long basins, a pond of 2200 m², a water screen 30 m wide and 10 m high. Outlines are from the map (OpenStreetMap).
 // Places and heights of the jets, the order of the show, its pictures and its music are our own.
 import * as THREE from './lib/three.module.min.js';
 import { Kit, circle, grow, ccw, picture } from './landmarks/kit.js';
-import { Daylight, DAWN, END } from './light.js';
 import { X0, Z0, S } from './world.js';
 
 const POND = [-241, -1830], LONG = [[-259, -1910], [-225, -1857]], KIDS = [-266, -1893, 6.7], SCREEN = [-251.5, -1851, 30, 10], BENCH = [-286, -1866];
-const LENGTH = 112, DUSK = 7, NIGHTFALL = 21.4, HEAR = 230, FAR = 1100;
+const NIGHT = [3.6, 21.8]; // it is dark before and after these hours
+const LENGTH = 112, DUSK = 7, HEAR = 230, FAR = 1100;
 // The park is a slope; the ground under the basins is made nearly level: [x, z, height] of the corners of the terrain squares
 const GROUND = [[-280, -1940, 9], [-260, -1940, 8.4], [-280, -1920, 9.1], [-260, -1920, 8.7], [-240, -1920, 7.7], [-280, -1900, 9.5], [-260, -1900, 8.8], [-240, -1900, 8.3], [-220, -1900, 6.9], [-280, -1880, 9.7], [-260, -1880, 8.9], [-240, -1880, 8.7], [-220, -1880, 7.7], [-280, -1860, 9.7], [-260, -1860, 9], [-240, -1860, 8.9], [-220, -1860, 8.4], [-200, -1860, 7.1], [-280, -1840, 9.8], [-260, -1840, 9], [-240, -1840, 8.9], [-220, -1840, 8.6], [-200, -1840, 7.6], [-280, -1820, 10.6], [-260, -1820, 9.2], [-240, -1820, 8.9], [-220, -1820, 8.6], [-200, -1820, 7.9], [-240, -1800, 9.3], [-220, -1800, 8.6], [-200, -1800, 8.1], [-240, -1780, 9.9], [-220, -1780, 9]];
 export function levelPark(world) { for (const [x, z, y] of GROUND) world.terrain[(z - Z0) / S][(x - X0) / S] = Math.round(y * 10); }
@@ -60,10 +60,10 @@ const part = (a, b, t, e = 1.5) => THREE.MathUtils.smoothstep(t, a, a + e) * (1 
 const PICTURES = 4, FIRST = 36, EACH = 9.5;
 
 export class Fountains {
-  // g: { scene, cam, sun, hemi, SUN, world, sounds, organ, dark(v) }
+  // g: { world, sounds, organ, dark(v) }
   constructor(g) {
     Object.assign(this, g); this.u = { T: { value: 0 }, show: { value: 0 }, light: { value: 1 }, pics: { value: null }, pic: { value: 0 }, veil: { value: 0 } }; this.state = ''; this.t = 0; this.idle = 0; this.next = 0;
-    if (!this.world.pools?.length) return; this.at = new THREE.Vector3(POND[0], this.world.pools[0].y, POND[1]); this.day = new Daylight(g);
+    if (!this.world.pools?.length) return; this.at = new THREE.Vector3(POND[0], this.world.pools[0].y, POND[1]);
     const G = this.g = new THREE.Group(); this.world.group.add(G); this.basins(); this.water(); this.jets(); this.glow(); this.screen(); this.lasers(); this.bench(); G.updateMatrixWorld(true); this.world.props.push([G, FAR, ...POND]);
   }
 
@@ -154,22 +154,20 @@ export class Fountains {
     if (!this.at || Math.hypot(p.x - POND[0], p.z - POND[1]) > 90) return false; const r = this.world.pools[0].ring; return r.some((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t) < 14; });
   }
   begin() {
-    if (this.on || !this.at) return; this.state = 'dusk'; this.t = 0;
-    this.fill = []; this.scene.traverse(o => { if (o.isAmbientLight) this.fill.push([o, o.intensity]); }); // the files of the people bring a light each, which would turn the night into day
+    if (this.on || !this.at) return; this.state = 'dusk'; this.t = this.e = 0;
   }
   stop() { if (this.on && this.state !== 'end') { this.state = 'end'; this.t = 0; } }
   cut() { if (!this.on) return; this.state = ''; this.still(); this.dark(0); } // at once, because the game goes somewhere else
-  still() { this.day.reset(); for (const [l, v] of this.fill || []) l.intensity = v; this.fill = null; this.u.show.value = 0; this.u.light.value = 1; this.night.visible = false; }
-  evening(e) { // without the pink sky and the bright haze of the dawn in the film, so that the lights on the water stand out
-    this.day.set(END + (NIGHTFALL - END) * e); const k = THREE.MathUtils.smoothstep(e, .6, 1); this.hemi.intensity *= 1 + .7 * k; DAWN.value *= 1 - .7 * k; this.scene.fog.color.multiplyScalar(1 - .75 * k); for (const [l, v] of this.fill) l.intensity = v * (1 - e);
-  }
+  still() { this.e = 0; this.u.show.value = 0; this.u.light.value = 1; this.night.visible = false; }
+  // the hour the sky shows: for the show it runs from the hour it is, h, into the nearest night, and afterwards it is h again
+  sky(h) { return !this.on || !this.e || h >= NIGHT[1] || h <= NIGHT[0] ? h : h + ((h < 12 ? NIGHT[0] : NIGHT[1]) - h) * this.e; }
   tick(dt, p) { // p: where the player is, or null when the show has to end at once
     if (!this.at) return; const u = this.u; this.idle += dt; if (this.on && !p) this.cut();
     if (!this.on) { u.T.value = this.idle % 4800 + 48; return; }
     this.t += dt; const t = this.t;
     if (this.state !== 'end' && Math.hypot(p.x - POND[0], p.z - POND[1]) > HEAR) { this.stop(); return; }
     if (this.state === 'dusk') { // the sun goes down in a few seconds, the water rests
-      const e = Math.min(1, t / DUSK); this.evening(THREE.MathUtils.smootherstep(e, 0, 1)); u.T.value = this.idle % 4800 + 48; u.light.value = Math.max(0, 1 - e * 1.25); if (e < 1) return; this.state = 'show'; this.t = this.next = 0; u.show.value = 1; u.light.value = 1; this.night.visible = true; u.T.value = 0; return;
+      const e = Math.min(1, t / DUSK); this.e = THREE.MathUtils.smootherstep(e, 0, 1); u.T.value = this.idle % 4800 + 48; u.light.value = Math.max(0, 1 - e * 1.25); if (e < 1) return; this.state = 'show'; this.t = this.next = 0; u.show.value = 1; u.light.value = 1; this.night.visible = true; u.T.value = 0; return;
     }
     if (this.state === 'end') { if (t < .9) { this.dark(t / .9); return; } if (u.show.value || this.night.visible || !this.back) { this.back = true; this.still(); } this.dark(Math.max(0, 1 - (t - 1.1) / 1.2)); if (t > 2.3) { this.state = ''; this.back = false; } return; }
     u.T.value = t; const c = part(34, 75, t, 2.5); u.veil.value = c; this.fan.visible = c > .01; u.pic.value = Math.max(0, Math.min(PICTURES - .001, (t - FIRST) / EACH));
