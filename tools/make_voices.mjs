@@ -62,12 +62,13 @@ function lines() {
   const X = C.SOUP, cap = s => s[0].toUpperCase() + s.slice(1); for (const x of [X.hello, X.bye, X.recall]) add(X.gran, x);
   for (const it of X.items) for (const v of [0, 1]) for (const s of X.say3) { // as in challenges/soup.js
     const text = [0, 1].map(l => s[l].replace('{a}', it[v][l]).replace('{A}', cap(it[v][l])).replace('{B}', cap(it[1 - v][l])).replace('{b}', it[1 - v][l]));
-    add(X.gran, text, text.map(x => x.match(/^(.*?) \(Felek .*?[“„](.*?)”\) (.*)$/)).map(m => m && [[GRAN, m[1]], [FELEK, m[2]], [GRAN, m[3]]]));
+    add(X.gran, text, text.map(x => x.match(/^(.*?) \(Fel(?:ek|ix) .*?[“„](.*?)”\) (.*)$/)).map(m => m && [[GRAN, m[1]], [FELEK, m[2]], [GRAN, m[3]]]));
   }
   return [...new Map(out.map(l => [key(l.name, l.text), l])).entries()].map(([id, l]) => ({ id, ...l }));
 }
 
-let spent = 0; const tmp = join(tmpdir(), 'waw-voices'); mkdirSync(tmp, { recursive: true }); // what ElevenLabs sent stays there until it is in public/voices, so nothing is paid for twice
+let spent = 0; // three at a time below: ElevenLabs allows no more on this plan
+ const tmp = join(tmpdir(), 'waw-voices'); mkdirSync(tmp, { recursive: true }); // what ElevenLabs sent stays there until it is in public/voices, so nothing is paid for twice
 const post = (url, headers, body) => fetch(url, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 async function speak(l, who, text, file) {
   if (existsSync(file)) return;
@@ -94,7 +95,7 @@ const old = has(), known = new Set(all.map(l => l.id)); let todo = all.filter(l 
 if (args.includes('--first')) todo = all.filter((l, i) => all.findIndex(m => m.name === l.name && m.l === l.l) === i && todo.includes(l));
 console.log(`${all.length} lines, ${old.size} recordings, to make now: ${todo.length}, ${todo.reduce((n, l) => n + l.text.length, 0)} characters`);
 if (!args.includes('--dry')) {
-  const bad = [], queue = [...todo]; await Promise.all([0, 1, 2, 3].map(async () => { for (let l; bad.length < 3 && (l = queue.shift());) try { await record(l); } catch (e) { bad.push(`${l.who}: ${e.message.trim().split('\n').slice(-2).join(' ').slice(0, 300)}`); } }));
+  const bad = [], queue = [...todo]; await Promise.all([0, 1, 2].map(async () => { for (let l; bad.length < 3 && (l = queue.shift());) try { await record(l); } catch (e) { bad.push(`${l.who}: ${e.message.trim().split('\n').slice(-2).join(' ').slice(0, 300)}`); } }));
   for (const id of old) if (!known.has(id)) rmSync(join(OUT, `${id}.mp3`));
   writeFileSync(join(OUT, 'index.json'), JSON.stringify([...has()].sort()) + '\n'); console.log(`ElevenLabs credits used: ${spent}`); if (bad.length) { console.error([...new Set(bad)].join('\n')); process.exitCode = 1; }
 }
