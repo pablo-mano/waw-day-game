@@ -21,6 +21,11 @@ export class Voices {
     this.stop(); if (!this.live || !list.length) return; const [[who, text], ...rest] = list, l = this.line = { state: 'load', t: 0, from: 0, rest, shown }; if (rest.length) this.soon(...rest[0]);
     this.load(who, text).then(b => { if (this.line !== l || l.state !== 'load') return; if (!b) { this.line = null; if (rest.length) this.read(rest, shown); return; } l.buffer = b; l.state = 'wait'; }); // tick starts it, if the game is not paused
   }
+  // the narrator, whose recordings have no name. A text may begin with a result that changes, such as "9 of 15 stars.": then the rest of it is read
+  async tell(texts, shown) {
+    const has = await this.list(), out = []; for (const x of texts) for (const m of x.matchAll(/(?:^|[.!?”] )(?=\S)/g)) { const rest = x.slice(m.index + m[0].length); if (has.has(key('', rest))) { out.push(['', rest]); break; } }
+    if (shown()) this.read(out, shown);
+  }
   start(l) {
     const c = this.organ.c, s = l.src = c.createBufferSource(); s.buffer = l.buffer; s.connect(c.destination); l.began = c.currentTime - l.from; l.state = 'play';
     s.onended = () => { if (l.src === s) { l.src = null; l.state = 'done'; l.t = 0; } }; s.start(0, l.from);
