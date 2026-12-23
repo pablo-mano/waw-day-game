@@ -6,6 +6,7 @@ import { anna, belfry, katedra, krzyz, staszic, kopernik } from './route.js';
 import { teatr, grob, prezydencki, bristol, brama, ostrogski, mirowska, squareBlocks } from './squares.js';
 import { narodowy, kopernikC, spire } from './modern.js';
 import { florian, florianBlocks } from './florian.js';
+import { zbawiciel, tenement, openArcades, politechnika, pwBlocks } from './zbawiciela.js';
 import { museum, museumBlocks } from './museum.js';
 import { muzeum, palma, muzeumBlocks } from './muzeum.js';
 import { syrena, syrenaBlocks } from './syrena.js';
@@ -26,6 +27,7 @@ const REPLACED = {
   anna: [-41.5, -968.5, 10.9, 20], belfry: [-75.8, -998.6, 25, 4], katedra: [-93.8, -1266.2, 24, 32], krzyz: [121.8, -137.6, 10.9, 10], staszic: [230.2, -12.3, 14.2, 10], barbakan: [-328.5, -1460.6, 10, 20],
   teatr: [-280, -636.5, 36, 160], grob: [-252.1, -384, 4.7, 5], prezydencki: [107.5, -628, 9.9, 80], bristol: [76, -545.6, 27.4, 5], ostrogski: [543.4, 113.5, 10.9, 5], mirowska: [-1057.5, -184.5, 10.9, 5],
   narodowy: [2094, -219, 46.2, 260, o => o.h > 14.6], naukowe: [933, -478.9, 6.6, 90], planetarium: [980.8, -501, 6.6, 30], spire: [-2107.2, 592, 180, 20],
+  zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
@@ -48,6 +50,7 @@ export function prepareLandmarks(world) {
   // the houses whose front is on the square
   world.fronts = world.buildings.filter(o => near(o, ...MARKET, 76) && !o.m && o.h > 8.5 && o.h < 21 && faces(o, world.buildings)); for (const o of world.fronts) o.hide = 'market';
   world.buildings.push(...florianBlocks(world));
+  world.buildings.push(...pwBlocks(world)); openArcades(world);
   world.buildings.push(...museumBlocks(world));
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
@@ -66,6 +69,7 @@ export function buildLandmarks(world) {
   const out = {}; world.props = [];
   for (const [name, make] of Object.entries({
     florian,
+    zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
     muzeum, palma,
