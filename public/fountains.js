@@ -70,7 +70,8 @@ export class Fountains {
   // ---------- the basins and Lindley's bench ----------
   basins() {
     const k = new Kit(0, 0, 0, 0);
-    for (const { ring, y, low } of this.world.pools) { const out = grow(ring, .45), top = y + .32; k.walls('stone', '#a9a297', out, low - .5, top); k.cap('stone', '#bcb5a9', out, top, 1, [ring]); ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; k.face('stone', '#7d7a72', [[a[0], y - .1, a[1]], [b[0], y - .1, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [a[1] - b[1], 0, b[0] - a[0]]); }); }
+    for (const { ring, y, low } of this.world.pools) { const out = grow(ring, .45), top = y + .32; const lip = [[.45, low - .5], [.45, top - .22], [.37, top - .07], [.22, top]].map(([d, h]) => [grow(ring, d), h]); // washed pebbles, rounded, good to sit on
+      for (let j = 0; j < 3; j++) out.forEach((_, i) => { const n = (i + 1) % out.length, [a, h] = lip[j], [b, g] = lip[j + 1]; k.face('plaster', '#bdbcb6', [[a[i][0], h, a[i][1]], [a[n][0], h, a[n][1]], [b[n][0], g, b[n][1]], [b[i][0], g, b[i][1]]], [a[n][1] - a[i][1], j ? .3 * j : 0, a[i][0] - a[n][0]]); }); k.cap('plaster', '#c6c5bf', lip[3][0], top, 1, [ring]); ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; k.face('stone', '#7d7a72', [[a[0], y - .1, a[1]], [b[0], y - .1, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [a[1] - b[1], 0, b[0] - a[0]]); }); }
     k.build(this.g);
   }
   bench() { // William Lindley's son, who built the city's waterworks, sits by the pond in bronze
