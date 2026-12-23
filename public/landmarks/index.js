@@ -12,6 +12,7 @@ import { zbawiciel, tenement, openArcades, politechnika, pwBlocks } from './zbaw
 import { museum, museumBlocks } from './museum.js';
 import { muzeum, palma, muzeumBlocks } from './muzeum.js';
 import { syrena, syrenaBlocks } from './syrena.js';
+import { sejm, sejmBlocks } from './sejm.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { snowflakeLogo, wartaLogo, mbankLogo } from './logo.js';
@@ -31,6 +32,7 @@ const REPLACED = {
   anna: [-41.5, -968.5, 10.9, 20], belfry: [-75.8, -998.6, 25, 4], katedra: [-93.8, -1266.2, 24, 32], krzyz: [121.8, -137.6, 10.9, 10], staszic: [230.2, -12.3, 14.2, 10], barbakan: [-328.5, -1460.6, 10, 20],
   teatr: [-280, -636.5, 36, 160], grob: [-252.1, -384, 4.7, 5], prezydencki: [107.5, -628, 9.9, 80], bristol: [76, -545.6, 27.4, 5], ostrogski: [543.4, 113.5, 10.9, 5], mirowska: [-1057.5, -184.5, 10.9, 5],
   narodowy: [2094, -219, 46.2, 260, o => o.h > 14.6], naukowe: [933, -478.9, 6.6, 90], planetarium: [980.8, -501, 6.6, 30], spire: [-2107.2, 592, 180, 20],
+  sejm: [890.6, 1362.6, 26.5, 90], sejmEast: [983, 1296.5, 9.8, 110], sejmSenate: [1018.9, 1329.8, 14, 5], sejmPass1: [974.6, 1334.8, 9.8, 5], sejmPass2: [999.6, 1332, 9.8, 5], sejmLink: [894, 1391.7, 9.8, 5], sejmHouse: [898, 1418.3, 22.5, 60],
   zbawiciel: [195.6, 2037.2, 34, 25], mdmW: [153.9, 1994.4, 24.1, 5], mdmE: [244.9, 1995.9, 24.1, 5], politechnika: [-338.8, 1863.5, 20, 6],
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
@@ -60,6 +62,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...museumBlocks(world));
   world.buildings.push(...muzeumBlocks(world));
   world.buildings.push(...syrenaBlocks(world));
+  world.buildings.push(...sejmBlocks(world));
   world.buildings.push(...artsBlocks(world));
   world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
 }
@@ -76,6 +79,7 @@ export function buildLandmarks(world) {
   const out = {}; world.props = [];
   for (const [name, make] of Object.entries({
     florian,
+    sejm,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
