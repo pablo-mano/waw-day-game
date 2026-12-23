@@ -3,6 +3,8 @@ import * as THREE from './lib/three.module.min.js';
 import { Streets } from './streets.js';
 import { prepareMetro } from './metro/index.js';
 import { Ways } from './ways.js';
+import { Decks } from './decks.js';
+import { plantLibrary } from './landmarks/buw.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
@@ -20,7 +22,7 @@ const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x 
 const plane = ([a, p, q], x, z) => { const d = (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]), u = ((x - a[0]) * (q[1] - a[1]) - (z - a[1]) * (q[0] - a[0])) / d, v = ((p[0] - a[0]) * (z - a[1]) - (p[1] - a[1]) * (x - a[0])) / d; return a[2] + (p[2] - a[2]) * u + (q[2] - a[2]) * v; };
 
 export class World {
-  constructor() { this.group = new THREE.Group(); this.near = new Map(); this.uniforms = { time: { value: 0 } }; }
+  constructor() { this.group = new THREE.Group(); this.near = new Map(); this.decks = new Decks(this); this.uniforms = { time: { value: 0 } }; }
 
   async load(progress) {
     const names = ['terrain', 'buildings', 'roads', 'areas', 'bridges', 'points', 'wz', 'rail'];
@@ -38,7 +40,7 @@ export class World {
     this.ground(); progress(.86); await pause();
     this.buildBuildings(); progress(.96); await pause();
     this.landmarks = buildLandmarks(this); progress(.98); await pause();
-    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.plants(); progress(1);
+    this.water(); this.buildBridges(); this.ways.wz.build(this.group); buildCrossings(this); if (this.poniatowski) buildPoniatowski(this); if (this.line) buildSrednicowy(this); this.plants(); plantLibrary(this); progress(1);
   }
 
   // ---------- lookups ----------
@@ -64,7 +66,7 @@ export class World {
       const by = s[1] + (s[4] - s[1]) * t;
       if (by > g && by - y < 1.6) g = by;
     }
-    return g;
+    return Math.max(g, this.decks.reach(x, z, y) ?? g);
   }
   key(x, z) { return Math.floor((x - X0) / 20) + Math.floor((z - Z0) / 20) * 1000; }
   put(map, x0, z0, x1, z1, v) {
@@ -122,7 +124,7 @@ export class World {
   inside(x, z, y) {
     if (y !== undefined && this.ways.find(x, z, y)) return null;
     for (const o of this.bGrid.get(this.key(x, z)) || []) {
-      const b = o.box; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+      const b = o.box; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue; if (y !== undefined && o.abs && (y > o.y + o.h || y + 1.5 < o.from)) continue;
       if (pip(o.r, x, z) && !(o.o || []).some(h => pip(h, x, z))) return o;
     }
     return null;
@@ -163,7 +165,7 @@ export class World {
   }
 
   // is there something solid at this point, for the camera of somebody at y0
-  shut(x, y, z, y0) { return this.ways.shut(x, y, z, y0) ?? ((this.inside(x, z)?.h ?? -1) + y0 > y || this.land(x, z) > y - .25); }
+  shut(x, y, z, y0) { return this.ways.shut(x, y, z, y0) ?? this.decks.shut(x, y, z, y0) ?? ((this.inside(x, z)?.h ?? -1) + y0 > y || this.land(x, z) > y - .25); }
 
   // ---------- route finding ----------
   graph() {
