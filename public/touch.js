@@ -11,6 +11,7 @@ const CODE = { E: 'KeyE', F: 'KeyF' };
 export const WORDS = {
   hWalk: ['Drag on the left half of the screen to walk, on the right half to look around.', 'Przesuwaj palcem po lewej połowie ekranu, żeby iść, a po prawej, żeby się rozejrzeć.'],
   hRun: ['Push the stick all the way to run.', 'Wychyl gałkę do końca, żeby biec.'],
+  hFast: ['Push the stick all the way to ride faster.', 'Wychyl gałkę do końca, żeby jechać szybciej.'],
   hScoot: ['Blue scooters stand all over the city and on your map. Walk up to one and tap the button. Get off wherever you like.', 'Niebieskie hulajnogi stoją w całym mieście i widać je na mapie. Podejdź do jednej i dotknij przycisku. Zsiąść możesz, gdzie chcesz.'],
   hPhone: ['Tap your objective, top left: your phone has the map, Böber and your messages. You can also look for a red M and take the metro.', 'Dotknij celu w lewym górnym rogu: w telefonie masz mapę, Böbera i wiadomości. Możesz też znaleźć czerwone M i jechać metrem.'],
   hOff: ['You cannot catch a page from a scooter. Get off first.', 'Z hulajnogi nie złapiesz kartki. Najpierw zsiądź.'],
@@ -26,7 +27,7 @@ const SAY = [[
   ['C: camera. H: show the place, for one star', 'Showing the place costs one star'], ['Get off the scooter first, with F.', 'Get off the scooter first.'], ['Perfect, press E', 'Perfect, take it'],
   ['hold Q to raise the mirror', 'hold the Mirror button to raise it'], ['let go of Q to polish it', 'let go to polish it'], ['Q: mirror', ''],
   ['Press L to read this again.', 'The “Price list” button shows this again.'], ['L: price list', ''], ['H rings Grandma again, but costs a star.', 'You can ring Grandma again, but it costs a star.'], ['H: ring Grandma again', 'Ringing again costs a star'],
-  ['Press E when it says', 'Tap the button when it says'], ['Jump on a scooter with F and', 'Jump on a scooter and'],
+  ['Press E when it says', 'Tap the button when it says'], ['Jump on a scooter with F and', 'Jump on a scooter and'], ['Hold Shift to ride faster', 'Push the stick all the way to ride faster'],
   ['play the same on the keys 1 to 6. R plays the phrase again', 'tap the same on the coloured keys. “Once more” plays the phrase again'], ['Your turn: keys 1 to 6. R: once more', 'Your turn: tap the coloured keys'], ['Repeating with R costs', 'Repeating costs'],
   ['H names the station, but counts', '“Name it” gives you the station, but counts'], ['H: name it', ''],
   ['L opens your notebook. Then go to the thief and press E.', 'A button opens your notebook. Then go to the thief and tap the blue button.'], ['L: notebook', ''], ['Open the notebook with L:', 'Open the notebook:'],
@@ -39,7 +40,7 @@ const SAY = [[
   ['C: aparat. H: pokaż miejsce, za jedną gwiazdkę', 'Pokazanie miejsca kosztuje gwiazdkę'], ['zsiądź z hulajnogi, klawiszem F.', 'zsiądź z hulajnogi.'], ['Idealnie, naciśnij E', 'Idealnie, rób zdjęcie'],
   ['przytrzymaj Q, żeby unieść lustro', 'przytrzymaj przycisk Lustro, żeby je unieść'], ['puść Q, żeby', 'puść, żeby'], ['Q: lustro', ''],
   ['Klawisz L pokaże cennik jeszcze raz.', 'Przycisk „Cennik” pokaże go jeszcze raz.'], ['L: cennik', ''], ['H dzwoni do babci jeszcze raz, ale kosztuje gwiazdkę.', 'Możesz zadzwonić do babci jeszcze raz, ale to kosztuje gwiazdkę.'], ['H: zadzwoń do babci jeszcze raz', 'Drugi telefon kosztuje gwiazdkę'],
-  ['Naciśnij E, gdy pojawi się', 'Dotknij przycisku, gdy pojawi się'], ['Wskocz na hulajnogę klawiszem F i', 'Wskocz na hulajnogę i'],
+  ['Naciśnij E, gdy pojawi się', 'Dotknij przycisku, gdy pojawi się'], ['Wskocz na hulajnogę klawiszem F i', 'Wskocz na hulajnogę i'], ['Shift przyspiesza', 'Gałka wychylona do końca przyspiesza'],
   ['zagraj to samo klawiszami od 1 do 6. R powtarza melodię', 'zagraj to samo na kolorowych klawiszach. „Powtórz” gra melodię od nowa'], ['Twoja kolej: klawisze od 1 do 6. R: powtórz', 'Twoja kolej: dotykaj kolorowych klawiszy'], ['Powtarzanie klawiszem R nic', 'Powtarzanie nic'],
   ['H poda nazwę stacji, ale', '„Podaj nazwę” zdradzi stację, ale'], ['H: podaj nazwę', ''],
   ['L otwiera notes. Potem podejdź do winnej osoby i naciśnij E.', 'Notes otwiera przycisk. Potem podejdź do winnej osoby i dotknij niebieskiego przycisku.'], ['L: notes', ''], ['Otwórz notes klawiszem L:', 'Otwórz notes:'],
@@ -57,7 +58,7 @@ const MORE = {
   fish: c => c.mode === 'wait' ? [['KeyE', ['Strike', 'Zatnij']]] : c.mode === 'reel' ? [['KeyE', ['Hold to reel in', 'Trzymaj: zwijaj']]] : [],
 };
 export const HELP = [
-  [['Left half', 'Lewa połowa'], ['Drag to walk, all the way to run', 'Przesuń, żeby iść, do końca, żeby biec']],
+  [['Left half', 'Lewa połowa'], ['Drag to walk, all the way to run or to ride a scooter faster', 'Przesuń, żeby iść, do końca, żeby biec albo szybciej jechać hulajnogą']],
   [['Right half', 'Prawa połowa'], ['Drag to look around', 'Przesuń, żeby się rozejrzeć']],
   [['Blue button', 'Niebieski przycisk'], ['Talk, read, use, take a scooter', 'Rozmawiaj, czytaj, użyj, weź hulajnogę']],
   [['Objective', 'Cel'], ['Tap for the phone: map, Böber, messages', 'Dotknij, żeby wyjąć telefon: mapa, Böber, wiadomości']],
