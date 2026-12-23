@@ -67,8 +67,11 @@ export class Pages {
 }
 
 export class Organ { // a little waltz of our own, louder as you come closer
-  constructor() { this.on = true; this.v = 0; const m = 'E4 G4 C5 B4 A4 G4 A4 C5 F5 E5 - D5 D5 F5 B5 A5 G5 F5 E5 G5 E5 C5 - - A4 C5 F5 E5 D5 C5 B4 D5 G5 F5 E5 D5 C5 E5 G5 D5 F5 B4 C5 - G4 C5 - -', b = 'C3 F3 F3 C3 G3 G3 C3 C3 F3 G3 G3 C3 C3 G3 C3 C3'; this.mel = m.split(' '); this.bass = b.split(' '); }
-  wake() { try { this.c ??= new (window.AudioContext || window.webkitAudioContext)(); this.c.resume?.(); if (!this.g) { this.g = this.c.createGain(); this.g.gain.value = 0; const f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(this.g); this.g.connect(this.c.destination); this.f = f; this.i = 0; this.t = 0; } } catch { this.c = null; } }
+  constructor() { this.on = true; this.v = 0; if (navigator.audioSession) document.addEventListener('visibilitychange', () => { if (this.c) document.hidden ? this.c.suspend().catch(() => { }) : this.wake(); }); /* or Safari would go on playing behind other apps */ const m = 'E4 G4 C5 B4 A4 G4 A4 C5 F5 E5 - D5 D5 F5 B5 A5 G5 F5 E5 G5 E5 C5 - - A4 C5 F5 E5 D5 C5 B4 D5 G5 F5 E5 D5 C5 E5 G5 D5 F5 B4 C5 - G4 C5 - -', b = 'C3 F3 F3 C3 G3 G3 C3 C3 F3 G3 G3 C3 C3 G3 C3 C3'; this.mel = m.split(' '); this.bass = b.split(' '); }
+  // On an iPhone the silent switch also mutes sounds made in code, unless the page says that it plays something to listen to. That stops the player's own music, so not while the sound is off.
+  session() { const a = navigator.audioSession; if (a) try { a.type = this.on ? 'playback' : 'ambient'; } catch { } }
+  // Called at every touch: a browser may refuse the first one, and a phone call or another app stops the sound again
+  wake() { this.session(); try { this.c ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.c.state !== 'running') this.c.resume().catch(() => { }); if (!this.g) { this.g = this.c.createGain(); this.g.gain.value = 0; const f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(this.g); this.g.connect(this.c.destination); this.f = f; this.i = 0; this.t = 0; } } catch { this.c = null; } }
   hz(n) { return 440 * 2 ** (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[n[0]] / 12 + (+n[1] - 4) - 9 / 12); }
   note(f, t, d, v, type) { const o = this.c.createOscillator(), g = this.c.createGain(); o.type = type; o.frequency.value = f * (1 + Math.sin(t * 9) * .003); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v, t + d * .8); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(this.f); o.start(t); o.stop(t + d + .02); }
   hiss(sec) { // the coffee machine

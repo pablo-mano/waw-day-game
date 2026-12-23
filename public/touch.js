@@ -70,6 +70,7 @@ export class Touch {
   constructor(g) {
     this.g = g; this.on = false; this.f = this.r = 0; this.stick = this.eye = null; this.down = new Set();
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { this.use(true); g.wake(); } else if (e.pointerType === 'mouse') this.use(false); }, true);
+    for (const n of ['touchend', 'click']) addEventListener(n, () => { if (this.on) g.wake(); }, { capture: true, passive: true }); // a phone lets sound start when the finger goes up, not when it goes down
     addEventListener('keydown', e => { if (e.isTrusted && !e.target.closest?.('input,textarea')) this.use(false); }, true);
     const v = $('view'); v.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // no made-up mouse, no magnifying glass
     v.addEventListener('pointerdown', e => this.start(e)); addEventListener('pointermove', e => this.move(e)); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => this.end(e, n === 'pointerup'));
