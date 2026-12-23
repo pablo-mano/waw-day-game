@@ -14,6 +14,7 @@ import { muzeum, palma, muzeumBlocks } from './muzeum.js';
 import { syrena, syrenaBlocks } from './syrena.js';
 import { campus, campusBlocks, campusSolids } from './campus.js';
 import { sejm, sejmBlocks } from './sejm.js';
+import { nozyk, nozykBlocks } from './nozyk.js';
 import { zacheta, filharmonia, artsBlocks } from './arts.js';
 import { walls, wallBlocks, barbakan } from './walls.js';
 import { prepareLibrary, library } from './buw.js';
@@ -40,6 +41,7 @@ const REPLACED = {
   muzeum: [661.1, 628.3, 14.2, 5],
   florian: [1074.6, -1587.9, 35, 45],
   museum: [-408.8, 490.1, 26, 10], cinema: [-449.5, 441.9, 26, 10], // the museum's model has its cinema tower too
+  nozyk: [-949.3, 160.5, 18, 5], nozykEast: [-931.1, 157.6, 17.8, 5],
   zacheta: [-241.1, -199.1, 10.9, 5], filharmonia: [-255, 344, 16.5, 10],
 };
 
@@ -69,6 +71,7 @@ export function prepareLandmarks(world) {
   world.buildings.push(...syrenaBlocks(world));
   world.buildings.push(...sejmBlocks(world));
   world.buildings.push(...artsBlocks(world));
+  world.buildings.push(...nozykBlocks(world));
   world.buildings.push(solid(world, COLUMN, 2.8, 20), solid(world, MARKET, .95, 5), solid(world, COPERNICUS, 1.7, 4), ...wallBlocks(world), ...squareBlocks(world));
 }
 // true if nothing stands between the middle of the house and the middle of the square
@@ -86,6 +89,7 @@ export function buildLandmarks(world) {
     ...(world.library ? { buw: library } : {}),
     florian,
     sejm,
+    nozyk,
     zbawiciel, mdmW: tenement('mdmW'), mdmE: tenement('mdmE'), politechnika,
     museum,
     syrena,
