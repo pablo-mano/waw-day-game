@@ -163,7 +163,7 @@ function menu(p, deep = p !== 'main') { // deep: the player has chosen something
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls' && touch.on) { const d = el('dl'); d.innerHTML = HELP.map(([k, v]) => `<dt>${t(k)}</dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls') { const d = el('dl'); d.innerHTML = [['W A S D', 'walk'], ['Shift', 'run'], ['Mouse', 'look'], ['E', 'use'], ['F', 'ride'], ['T', 'phone'], ['1', 'cMap'], ['2', 'cRide'], ['3', 'cChat'], ['Space', 'jump'], ['Esc', 'pause']].map(([k, v]) => `<dt><kbd>${k === 'Mouse' && lang ? 'Mysz' : k}</kbd></dt><dd>${T(v)}</dd>`).join(''); }
-  if (p === 'credits') { const d = el('dl', 'cr'); d.innerHTML = S.CREDITS.map(([k, v]) => `<dt>${t(k)}</dt><dd>${Array.isArray(v) ? t(v) : v}</dd>`).join(''); }
+  if (p === 'credits') { const d = el('dl', 'cr'); d.innerHTML = S.CREDITS.map(([k, v]) => `<dt>${t(k)}</dt><dd>${Array.isArray(v) ? t(v) : v}</dd>`).join(''); d.querySelector('.mail').onclick = e => { const a = document.createElement('a'), m = atob([...S.MAIL].reverse().join('')); a.textContent = m; a.href = 'mailto:' + m; e.target.replaceWith(a); a.focus({ preventScroll: true }); }; }
 }
 function told(s) { // a saved story in a few words
   if (!s) return T('saveNew'); const n = S.STEPS.findIndex(x => x.id === s.step), x = S.STEPS[Math.max(0, n)]; return `${T('ch' + chapter(n))}. ${t(x.say)}${x.pages ? ` (${s.pages.length} / ${S.PAGES.length})` : ''}`;

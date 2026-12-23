@@ -1,5 +1,6 @@
 // The story as data. Every text is [English, Polish].
 export const T = {
+  made: ['An experiment by Paweł Manowiecki, made with Claude Code (Opus 5.6), December 2026', 'Eksperyment Pawła Manowieckiego, utworzony z Claude Code (Opus 5.6), grudzień 2026'],
   story: ['Story', 'Fabuła'], cont: ['Continue', 'Kontynuuj'], options: ['Options', 'Opcje'], controls: ['Controls', 'Sterowanie'], credits: ['Credits', 'Twórcy'], back: ['Back', 'Wróć'], resume: ['Resume', 'Wróć do gry'], menu: ['Main menu', 'Menu główne'], paused: ['Paused', 'Pauza'],
   contD: ['Go on from your last objective.', 'Wróć do ostatniego zadania.'],
   skip: ['Skip', 'Pomiń'], loading: ['Building Warsaw', 'Budujemy Warszawę'], lang: ['Language', 'Język'], quality: ['Graphics', 'Grafika'], hours: ['Time of day', 'Pora dnia'], hoursGo: ['Passes', 'Płynie'], hoursDay: ['Day', 'Dzień'], hoursNight: ['Night', 'Noc'], low: ['Low', 'Niska'], mid: ['Medium', 'Średnia'], high: ['High', 'Wysoka'], sens: ['Mouse speed', 'Szybkość myszy'],
@@ -318,7 +319,9 @@ export const SPOTS9 = [
   { at: [806, -860], n: ['The bank of the Vistula', 'Brzeg Wisły'] }, { at: [208, -62], n: ['Copernicus', 'Pomnik Kopernika'] }, { at: [-2107, 592], n: ['Rondo Daszyńskiego', 'Rondo Daszyńskiego'] },
 ];
 
+export const MAIL = 't92Yu8mbh1WY0FGZA9GbiFGc'; // the author's address, backwards in base64, so that programs collecting addresses for spam do not find it. Keep it out of the page, the README and commits
 export const CREDITS = [
+  [['Author', 'Autor'], ['Paweł Manowiecki, <button class="mail">Show the email address</button><br>I made this game as an experiment, using Claude Code with Opus 5.6, in December 2026.', 'Paweł Manowiecki, <button class="mail">Pokaż adres e-mail</button><br>Grę utworzyłem jako eksperyment, używając Claude Code z modelem Opus 5.6, w grudniu 2026.']],
   [['Map and buildings', 'Mapa i budynki'], '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>), with building data licensed by Microsoft under the ODbL and by Esri Community Maps contributors (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), adapted for the game, through <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a>'],
   [['Terrain', 'Teren'], '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Tilezen). Produced using Copernicus data and information funded by the European Union, EU-DEM layers'],
   [['People', 'Postacie'], '<a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a> (<a href="./models/LICENSE-rocketbox.txt" target="_blank">MIT</a>)'],

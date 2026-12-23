@@ -4,6 +4,10 @@ A story game in a 3D Warsaw, in the browser. The story, *The Thirteenth Hour*, h
 
 Fourteen challenges can be played in any order from the menu or by walking up to whoever hands them out: a pierogi delivery by scooter before the bag goes cold, a photo hunt with riddles, the basilisk of the Old Town, the Golden Duck’s hundred ducats, Grandma’s shopping list by phone, a lost trip from Radom, the case of the last doughnut, a scooter race, a bench that forgot its tunes, kompot on a tray, an aria among pigeons, lost things that whistle, riddles about metro stations, and the catfish they call the President. Each gives up to three stars, kept in the browser and, for players who sign in, on their account.
 
+## Author
+
+Paweł Manowiecki. The email address is in the game, under Credits. The game was made as an experiment, using Claude Code with Opus 5.6, in December 2026.
+
 ## Run it
 
 It also runs in a headset, such as a Meta Quest: open the live site in the headset's own browser and choose "Play in VR". The controllers do what the keys do, and the menus appear on a board in front of you. `public/vr` holds all of that. `paint.js` draws the page's menus onto the board, so a new menu needs no work of its own as long as it is listed in `SCREENS` in `index.js`. Three challenges need a window and are left out in VR (`FLAT` in `public/challenges/index.js`). The headset starts at the middle one of three levels of detail and steps down by itself when it cannot keep up. WebXR needs https or localhost.
