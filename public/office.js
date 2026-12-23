@@ -20,6 +20,9 @@ function makePawel(src, topSrc, frame) {
   const q = new Person(src), one = V(1, 1, 1), bell = (v, m, w) => Math.exp(-(((v - m) / w) ** 2));
   const cloth = (part, side) => new THREE.MeshStandardMaterial({ map: texture(`./models/pawel_${part}.webp`), roughness: .8, side });
   q.root.updateMatrixWorld(true);
+  const neckline = a => 148.2 + 7 * ((1 - Math.cos(a)) / 2) ** .8; // its height at an angle from the front
+  // the height of the shoulders r cm from the middle of the neck
+  const SLOPE = [[0, 1.25, 45, 1], [45, 1, 75, .55], [75, .55, 90, .55], [90, .55, 180, 1.1]], slope = a => { a = Math.abs(a) * 180 / Math.PI; const [a0, k0, a1, k1] = SLOPE.find(s => a <= s[2]) ?? SLOPE[3]; return THREE.MathUtils.lerp(k0, k1, (a - a0) / (a1 - a0)); }, shoulder = (a, r) => neckline(a) - slope(a) * (r - 7.3);
   // a copy of a model's triangles for which keep(part, u, v, height) holds, reshaped. Coordinates are the model's own centimetres: x to the side, z up, -y to the front
   const pick = (mesh, part, keep) => {
     const from = mesh.geometry, mats = [mesh.material].flat(), at = from.attributes, no = i => from.index ? from.index.getX(i) : i, ids = []; for (const r of from.groups) if (mats[r.materialIndex].userData.part === part) for (let i = r.start; i < r.start + r.count; i += 3) { const [A, B, C] = [no(i), no(i + 1), no(i + 2)], mean = (a, k) => (a.getComponent(A, k) + a.getComponent(B, k) + a.getComponent(C, k)) / 3; if (keep(mean(at.uv, 0) * 1024, (1 - mean(at.uv, 1)) * 1024, mean(at.position, 2))) ids.push(A, B, C); }
@@ -34,6 +37,10 @@ function makePawel(src, topSrc, frame) {
         const slim = 1 - .1 * neck * (1 - smooth(z, 151, 160)); x *= slim; y *= slim; // so that the collar goes round the neck
       }
       else if (part === 'body' && z > 84 && Math.abs(x) < 25) { const t = bell(z, 106, 17) * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 17, 25)); x *= 1 + .12 * t; y = y < 0 ? y - 4.5 * t * bell(x, 0, 15) : y * (1 + .06 * t); } // round the middle
+      if (part === 'body' && z > 142) { // the folded collar of the shirt is pressed flat, because Paweł wears another one, turned up
+        const r = Math.hypot(x, y - .3), a = Math.atan2(x, .3 - y), k = slope(a), flat = shoulder(a, r) - .35, t = 1 - smooth(r, 12, 14);
+        if (r > 6 && z > flat && t > 0) { z += (flat - z) * t; const n = V(x / r * k, (y - .3) / r * k, 1).normalize().lerp(V(0, 0, 0).fromBufferAttribute(geo.attributes.normal, i), 1 - t).normalize(); geo.attributes.normal.setXYZ(i, n.x, n.y, n.z); }
+      }
       p.setXYZ(i, x, y, z);
     }
     return geo;
@@ -42,7 +49,18 @@ function makePawel(src, topSrc, frame) {
   const legs = (u, v, z) => z < 110 && v < 471 && (u < 311 || u > 713), add = (mesh, geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); base.parent.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(mesh.skeleton.bones.map(b => bones[b.name]), mesh.skeleton.boneInverses), mesh.bindMatrix); m.castShadow = true; m.frustumCulled = false; };
   add(base, pick(base, 'head', () => true), cloth('head', THREE.FrontSide));
   add(base, pick(base, 'body', (u, v, z) => legs(u, v, z) || z < 15), cloth('legs', THREE.DoubleSide)); // trousers and shoes
-  add(top, pick(top, 'body', (u, v, z) => !legs(u, v, z) && z > 20), cloth('top', THREE.DoubleSide)); base.removeFromParent();
+  add(top, pick(top, 'body', (u, v, z) => !legs(u, v, z) && z > 20 && !(v > 885 && z > 140)), cloth('top', THREE.DoubleSide)); base.removeFromParent();
+  // the collar is turned up: it rises from the neckline, leans outwards and leaves the front open, with a point on each side
+  const sheet = (N, W, at, color) => { // a cloth of N by W squares; at gives the place in the model's centimetres and the shade
+    const pos = [], col = [], idx = []; for (let i = 0; i <= N; i++) for (let k = 0; k <= W; k++) { const [x, y, z, c] = at(i / N, k); pos.push(...V(x, y, z).applyMatrix4(base.matrixWorld).toArray()); col.push(c, c, c); if (i < N && k < W) { const j = i * (W + 1) + k; idx.push(j, j + W + 1, j + 1, j + 1, j + W + 1, j + W + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; q.bones.Spine2.b.attach(m);
+  }, round = (a, r, z, c) => [Math.sin(a) * r, .3 - Math.cos(a) * r, z, c], { lerp: mix, smoothstep } = THREE.MathUtils;
+  sheet(56, 13, (u, k) => { // up the outside, over the edge and down the inside
+    const out = k < 7, t = (out ? k : 13 - k) / 6, open = mix(.12, .62, t), a = open + (Math.PI * 2 - open * 2) * u, back = (1 - Math.cos(a)) / 2;
+    return round(a, mix(mix(7.7, 7.1, back), mix(11.6, 9.4, back), t ** 1.3) - (out ? 0 : .3), neckline(a) - 1.2 + mix(8.8, 7.6, back) * t, out ? .87 : .7);
+  }, '#62b0e9');
+  sheet(56, 6, (u, k) => { const a = (u * 2 - 1) * Math.PI, r = 7 + k * mix(.38, .9, smoothstep(Math.abs(a), .15, 1)); return round(a, r, shoulder(a, r) - .7 * (k / 6) ** 3, 1); }, '#63b1ea'); // the cloth between the collar and the shoulders
   // The models stand at a slight angle to their own feet, so the face looks past the front of the figure. From here on x runs along the line of the eyes and z is where the face looks
   const at = n => q.bones[n].b.getWorldPosition(V(0, 0, 0)), L = at('LEye'), R = at('REye'), g = new THREE.Group(); g.position.copy(L).add(R).multiplyScalar(.5); g.rotation.y = Math.atan2(R.z - L.z, L.x - R.x); g.updateMatrixWorld(true);
   const cm = q.bones.Head.b.getWorldScale(one).x, move = (n, x, y, z) => { const e = q.bones[n]; if (!e) return; const w = at(n).add(V(x, y, z).multiplyScalar(cm).applyQuaternion(g.quaternion)); e.b.position.copy(e.b.parent.worldToLocal(w)); e.b.updateMatrixWorld(true); };
