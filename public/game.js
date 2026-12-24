@@ -28,7 +28,8 @@ import { Later } from './chapters.js';
 import { Voices } from './voices.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
-let lang = store.get('lang', /^pl/i.test(navigator.language) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
+const LANGS = ['English', 'Polski'], liked = (navigator.languages?.length ? navigator.languages : [navigator.language]).find(l => /^(pl|en)\b/i.test(l)); // of the languages set in the browser, the first one the game speaks
+let lang = store.get('lang', /^pl/i.test(liked) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
 const START = S.STEPS.flatMap((s, i) => s.ch ? [i] : []), CH2 = START[1], chapter = n => START.findLastIndex(i => n >= i) + 1; // the step at which each chapter starts
 Object.assign(S.T, X.T, VT);
 const hero = () => S.PEOPLE[store.get('who', null)] || S.PEOPLE[0], own = s => s.replace(/\{([^{}|]*)\|([^{}]*)\}/g, (_, f, m) => hero().f ? f : m); // Polish has a form for a woman and one for a man: {f|m}
@@ -136,7 +137,11 @@ const known = f => { if (store.get('who', null) !== null) return true; choose(f)
 
 // ---------- interface ----------
 const show = (id, on = true) => $(id).classList.toggle('on', on);
-function words() { document.documentElement.lang = ['en', 'pl'][lang]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); appRow($('dApps'), T, 'div'); named(); objective(); menu($('menu').dataset.p || 'main', $('menu').classList.contains('deep')); }
+function speak(i) { lang = i; store.set('lang', i); words(); }
+function langs() { // the buttons for the language, on the loading screen and in the menu; they stay the same ones, so the keyboard keeps its place
+  for (const d of document.querySelectorAll('.langs')) { if (!d.firstChild) d.append(...LANGS.map((n, i) => Object.assign(document.createElement('button'), { textContent: n, lang: ['en', 'pl'][i], onclick: () => speak(i) }))); [...d.children].forEach((b, i) => { b.className = i === lang ? 'sel' : ''; b.setAttribute('aria-pressed', i === lang); }); }
+}
+function words() { document.documentElement.lang = ['en', 'pl'][lang]; langs(); document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); appRow($('dApps'), T, 'div'); named(); objective(); menu($('menu').dataset.p || 'main', $('menu').classList.contains('deep')); }
 let sight = null; function named(name) { if (name) sight = name; if (sight) $('iP').textContent = $('where').textContent = t(sight); } // the place behind the menu
 let meter = null, vr, canVR = false; // the headset, if there is one
 function menu(p, deep = p !== 'main') { // deep: the player has chosen something; a narrow screen then shows only that, with a way back
@@ -159,7 +164,7 @@ function menu(p, deep = p !== 'main') { // deep: the player has chosen something
   if (p === 'save') savePanel(pane, saves, T, lang, told, () => { if ($('menu').dataset.p === 'save') menu('save'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', ['English', 'Polski'], lang, i => { lang = i; store.set('lang', i); words(); }); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', LANGS, lang, speak); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls' && touch.on) { const d = el('dl'); d.innerHTML = HELP.map(([k, v]) => `<dt>${t(k)}</dt><dd>${t(v)}</dd>`).join(''); }
