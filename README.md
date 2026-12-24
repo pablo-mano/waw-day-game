@@ -62,6 +62,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/story.js`: the characters (`WHO`), objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
+- `api/implemented.js`: the author's page that tells a player their report is implemented. `server/mail.js` sends the emails
 - `public/save.js`: the saved game: keeps this browser and the player's account in step, and draws the menu panel
 - `api/session.js`, `api/save.js`: signing in with Google, and the saves on the server. `server` has what the functions share
 - `public/privacy.html`: what is stored about players. Update it when that changes
@@ -80,6 +81,10 @@ To read them, open the database in Vercel and use its Query page:
 Nothing public can read them. Reports from preview deployments go to the same database with `env = 'preview'`. One address can send 5 an hour, and all players together 500 a day. The text comes from strangers, so treat it as plain text wherever you show it.
 
 Each new report is also emailed through Resend. That needs three environment variables in Vercel: `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`, which the Resend integration sets, and `REPORT_EMAIL_TO`, the address that gets the reports. Without them reports are only saved. The free Resend plan sends 100 emails a day; reports above that are still in the database.
+
+A player can leave an email address with a report, with a consent box, to be told when it is implemented. The address goes to `report_followups`, never into the email about the report. That email then has a link to `/api/implemented` with a secret code: open it once the change is live, add a note if you like, and press the button. The player gets one email in the language they played in, the report's `status` becomes `implemented`, and the address is deleted. It is also deleted when the player withdraws in the form, and after a year. If the text of the consent changes, change `CONSENT` in `api/reports.js` too. To find the links again:
+
+    SELECT r.id, r.title, r.message, 'https://day-in-warsaw.app/api/implemented?t=' || f.done AS link FROM report_followups f JOIN reports r ON r.id = f.report_id WHERE r.env = 'production';
 
 ## Saved games
 
