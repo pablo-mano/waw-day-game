@@ -49,11 +49,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd34d;outline-offset:2p
 #title{padding:clamp(20px,5vh,56px) clamp(18px,6vw,100px);isolation:isolate;overflow:auto}
 #title::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#071d42e0,#071d4294 40%,#071d4200 74%)}#title.pause::before{background:#071d42cc}
 #where{position:fixed;right:22px;bottom:22px;margin:0;background:var(--blue);border:2px solid #fff;border-radius:6px;padding:3px 14px 4px;font-weight:600}#title.pause #where{display:none}
+/* English or Polish: on the loading screen and next to the name of the game */
+#top{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}.langs{display:flex;gap:8px}.langs button{padding:8px 24px;border-radius:8px;border:2px solid #ffffffb3;background:#0a2b5ed9;font-size:20px;font-weight:600}.langs button:hover{border-color:#fff;background:var(--blue)}.langs .sel,.langs .sel:hover{background:#fff;border-color:#fff;color:var(--deep)}#load .langs button{min-width:140px;min-height:56px;font-size:23px}
+@media(max-width:480px){#title .langs{flex-direction:column;gap:6px}#top{gap:14px;flex-wrap:nowrap}#title .langs button{padding:4px 16px;font-size:18px}}
 #dip{position:fixed;inset:0;background:#050d1f;opacity:0;pointer-events:none}
 #intro{cursor:pointer}#intro::before,#intro::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}#intro::before{top:0}#intro::after{bottom:0}
 #iS{position:absolute;left:6vw;bottom:calc(7vh + 26px)}#iS b{font-size:clamp(34px,4.2vw,54px);font-variant-numeric:tabular-nums}#iG{position:absolute;right:26px;bottom:calc(3.5vh - 15px);z-index:1}
 #pane{transition:opacity .6s}#title.idle #pane{opacity:0}
-.enter .sign{position:relative;z-index:2}.enter::before,.enter #osm,.enter #where{animation:in .9s 1.7s backwards}.enter #nav button{animation:in .45s calc(1.9s + var(--i)*60ms) backwards,slide .45s calc(1.9s + var(--i)*60ms) backwards}.enter #pane{animation:in .5s 2.2s backwards}
+.enter .sign{position:relative;z-index:2}.enter .langs,.enter::before,.enter #osm,.enter #where{animation:in .9s 1.7s backwards}.enter #nav button{animation:in .45s calc(1.9s + var(--i)*60ms) backwards,slide .45s calc(1.9s + var(--i)*60ms) backwards}.enter #pane{animation:in .5s 2.2s backwards}
 @keyframes in{from{opacity:0}}@keyframes slide{from{transform:translateX(-26px)}}
 #menu{display:grid;grid-template-columns:230px minmax(0,clamp(460px,40vw,560px));gap:22px;margin-top:28px;align-items:start}
 #nav{display:grid;gap:4px}#nav button{text-align:left;font-size:21px;font-weight:600;padding:9px 18px;border-radius:7px;background:#0a2b5ed9}
@@ -123,7 +126,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 #pane{max-height:max(300px,calc(100vh - clamp(20px,5vh,56px) - 226px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}#pane .sum{color:#ffc93c;font-weight:600}
 #pads{left:50%;bottom:120px;transform:translateX(-50%);padding:10px 16px 14px;text-align:center}#pads>div:first-child{height:14px;margin-bottom:8px}#pads i{display:inline-block;width:10px;height:10px;margin:0 3px;border-radius:50%;background:#ffffff40}#pads i.on{background:#ffc93c}#pads>div:last-child{display:flex;gap:8px}#pads>div:last-child>div{width:62px;padding:8px 0 6px;border-radius:7px;border-bottom:6px solid var(--c);background:#ffffff1f;font-weight:600}#pads>div>div.on{background:var(--c);color:#16181c}#pads kbd{display:block;margin:0 auto 4px}
 .up{display:none}
-@media(max-width:760px) and (min-height:501px){.cr:not(.tick){grid-template-columns:minmax(0,1fr);gap:0}.cr:not(.tick) dd{margin-bottom:12px}#menu{grid-template-columns:minmax(0,1fr)}#menu:not(.deep) #pane{display:none}#title.pause #menu:not(.deep) #pane{display:block}#menu.deep #nav,#title.deep>.sign,#title.deep>#osm{display:none}#menu.deep{margin-top:0}#title.deep{padding-top:max(14px,env(safe-area-inset-top))}#title #pane,#title.idle #pane{max-height:none;overflow:visible;opacity:1}.up{display:block;position:sticky;top:0;z-index:1;width:100%;margin:-6px 0 14px;padding:6px 14px;border-radius:7px;text-align:left;box-shadow:0 -14px 0 14px #0a2b5e;background:#fff;color:var(--deep);font-size:18px;font-weight:600}#title.pause #menu:not(.deep) .up{display:none}#pane .row span{width:100%}#pane .row{margin-top:12px}#pane .row button{flex:1 0 auto}#sub{width:calc(100vw - 32px);bottom:430px}}
+@media(max-width:760px) and (min-height:501px){.cr:not(.tick){grid-template-columns:minmax(0,1fr);gap:0}.cr:not(.tick) dd{margin-bottom:12px}#menu{grid-template-columns:minmax(0,1fr)}#menu:not(.deep) #pane{display:none}#title.pause #menu:not(.deep) #pane{display:block}#menu.deep #nav,#title.deep>#top,#title.deep>#osm{display:none}#menu.deep{margin-top:0}#title.deep{padding-top:max(14px,env(safe-area-inset-top))}#title #pane,#title.idle #pane{max-height:none;overflow:visible;opacity:1}.up{display:block;position:sticky;top:0;z-index:1;width:100%;margin:-6px 0 14px;padding:6px 14px;border-radius:7px;text-align:left;box-shadow:0 -14px 0 14px #0a2b5e;background:#fff;color:var(--deep);font-size:18px;font-weight:600}#title.pause #menu:not(.deep) .up{display:none}#pane .row span{width:100%}#pane .row{margin-top:12px}#pane .row button{flex:1 0 auto}#sub{width:calc(100vw - 32px);bottom:430px}}
 .vr *{transition:none!important}#keysVR kbd{display:inline-block;margin:0 5px;padding:6px 16px;font-size:20px}
 /* playing by touch */
 #stick,.tb,.touch #where{display:none}
@@ -156,7 +159,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 <body>
 <canvas id="view" aria-label="3D Warsaw"></canvas>
 <div id="dip"></div>
-<section id="title" class="lay"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div id="menu"><nav id="nav"></nav><div id="pane"></div></div><p id="osm"><span data-t="made"></span> <span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a></span></p><p id="where"></p></section>
+<section id="title" class="lay"><div id="top"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div class="langs" role="group" aria-label="Language / Język"></div></div><div id="menu"><nav id="nav"></nav><div id="pane"></div></div><p id="osm"><span data-t="made"></span> <span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a></span></p><p id="where"></p></section>
 <section id="intro" class="lay"><div id="iS" class="sign"><b id="iH"></b><span id="iP"></span></div><div id="iG"><kbd>Space</kbd> <span data-t="skip"></span></div></section>
 <section id="film" class="lay"><div id="fT"><div class="sign"><b>Warszawa</b><span>16:20</span></div></div><div id="fS"><kbd>Space</kbd> <span data-t="skip"></span></div></section>
 <section id="hud" class="lay">
@@ -186,7 +189,7 @@ kbd{font:600 15px Barlow,sans-serif;background:#fff;color:var(--deep);border-rad
 <section id="metro" class="lay mid"><div id="mB"><h2 id="mT"></h2><div id="mL"></div><button id="mC" class="go" data-t="close"></button></div></section>
 <section id="phone" class="lay"><div id="dev"><div id="devC"></div><div id="scr" tabindex="-1"></div><nav id="tabs"></nav><button id="hC"><span data-t="close"></span> <kbd>T</kbd></button></div></section>
 <section id="black" class="lay"></section>
-<section id="load" class="lay on"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div id="track"><div id="bar"></div></div><div id="lT" data-t="loading"></div></section>
+<section id="load" class="lay on"><div class="sign"><b>Waw-Day</b><span>Warszawa</span></div><div class="langs" role="group" aria-label="Language / Język"></div><div id="track"><div id="bar"></div></div><div id="lT" data-t="loading"></div></section>
 <script type="module" src="./game.js"></script>
 <script>
 // Vercel Web Analytics on production hosts only (not localhost).
