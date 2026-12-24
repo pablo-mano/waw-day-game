@@ -62,6 +62,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/story.js`: the characters (`WHO`), objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
+- `server/issues.js`: makes a GitHub issue without personal data from a report
 - `public/save.js`: the saved game: keeps this browser and the player's account in step, and draws the menu panel
 - `api/session.js`, `api/save.js`: signing in with Google, and the saves on the server. `server` has what the functions share
 - `public/privacy.html`: what is stored about players. Update it when that changes
@@ -80,6 +81,10 @@ To read them, open the database in Vercel and use its Query page:
 Nothing public can read them. Reports from preview deployments go to the same database with `env = 'preview'`. One address can send 5 an hour, and all players together 500 a day. The text comes from strangers, so treat it as plain text wherever you show it.
 
 Each new report is also emailed through Resend. That needs three environment variables in Vercel: `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`, which the Resend integration sets, and `REPORT_EMAIL_TO`, the address that gets the reports. Without them reports are only saved. The free Resend plan sends 100 emails a day; reports above that are still in the database.
+
+Each report also becomes a public issue in this repository, labelled `bug` or `feature request`, and the player gets the link. The original text is never published. `server/issues.js` blacks out emails, links, handles and long numbers, asks Claude through Vercel AI Gateway (zero data retention) for an anonymous description with `[redacted]` in place of personal data, and has a second request check it. If any step fails or finds something, there is no issue, and the email about the report says why. At most 50 issues are made a day.
+
+This needs OIDC tokens turned on in the Vercel project (Settings, Security), AI Gateway credit in the team, and `GITHUB_ISSUES_TOKEN` in Vercel for production only: a fine-grained GitHub token of the repository's owner, for this repository, with only "Issues: read and write". Preview deployments have no token, so they publish nothing and send the draft, or the reason there is none, back to the browser in the answer to `/api/reports` instead.
 
 ## Saved games
 

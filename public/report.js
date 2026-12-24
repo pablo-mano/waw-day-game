@@ -1,10 +1,14 @@
 // The form for bug reports and mission ideas in the menu. What is typed stays until it is sent, also when the menu closes.
-const state = { kind: 'bug', title: '', text: '', status: '', busy: false };
+const state = { kind: 'bug', title: '', text: '', status: '', busy: false, link: '' };
+const KEY = 'waw.reports', LINK = /^https:\/\/github\.com\/[\w-]+\/[\w-]+\/issues\/(\d+)$/; // addresses of the issues made from this browser's reports
+const links = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a.filter(u => LINK.test(u)) : []; } catch { return []; } };
 
 export function reportForm(pane, T, lang, about, redraw) {
   const el = (n, props, to = pane) => { const e = Object.assign(document.createElement(n), props); to.append(e); return e; }, mission = state.kind === 'mission';
+  const link = (u, to) => el('a', { href: u, target: '_blank', rel: 'noopener', textContent: `${T('repIssue')} #${LINK.exec(u)[1]}` }, to);
   if (state.status === 'sent') {
-    el('p', { textContent: T('repSent') }).setAttribute('role', 'status'); el('button', { className: 'go', textContent: T('repMore'), onclick: () => { state.status = ''; redraw(); } }); return;
+    el('p', { textContent: T('repSent') }).setAttribute('role', 'status'); if (state.link) link(state.link, el('p', { textContent: T('repFollow') + ' ' }));
+    el('button', { className: 'go', textContent: T('repMore'), onclick: () => { state.status = ''; redraw(); } }); return;
   }
   const kinds = el('div', { className: 'row' });
   for (const [k, name] of [['bug', 'repBug'], ['mission', 'repMission']]) el('button', { type: 'button', textContent: T(name), className: k === state.kind ? 'sel' : '', disabled: state.busy, onclick: () => { state.kind = k; state.status = ''; redraw(); } }, kinds).setAttribute('aria-pressed', k === state.kind);
@@ -18,9 +22,11 @@ export function reportForm(pane, T, lang, about, redraw) {
   form.onsubmit = async e => {
     e.preventDefault(); if (state.busy) return; const website = trap.value; state.busy = true; state.status = ''; redraw();
     try {
-      const r = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ kind: state.kind, title: state.title, message: state.text, lang: lang ? 'pl' : 'en', website, context: about() }) });
-      if (r.ok) { state.status = 'sent'; state.title = state.text = ''; } else state.status = r.status === 429 ? 'repLimit' : r.status === 400 ? 'repShort' : 'repError';
+      const r = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(65000), body: JSON.stringify({ kind: state.kind, title: state.title, message: state.text, lang: lang ? 'pl' : 'en', website, context: about() }) });
+      if (r.ok) { const { issue } = await r.json().catch(() => ({})); state.link = LINK.test(issue) ? issue : ''; if (state.link) try { localStorage.setItem(KEY, JSON.stringify([state.link, ...links()].slice(0, 10))); } catch { }
+        state.status = 'sent'; state.title = state.text = ''; } else state.status = r.status === 429 ? 'repLimit' : r.status === 400 ? 'repShort' : 'repError';
     } catch { state.status = 'repError'; }
     state.busy = false; redraw();
   };
+  const mine = links(); if (mine.length) { const p = el('p', { className: 'cr', textContent: T('repMine') + ' ' }); p.style.marginTop = '18px'; mine.forEach((u, i) => { if (i) p.append(', '); link(u, p); }); }
 }
