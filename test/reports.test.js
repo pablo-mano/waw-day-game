@@ -5,14 +5,17 @@ import pg from 'pg';
 
 const url = process.env.TEST_DATABASE_URL; if (!url) throw new Error('Set TEST_DATABASE_URL to an empty test database');
 process.env.DATABASE_URL = url;
-const { POST, DELETE } = await import('../api/reports.js'), implemented = await import('../api/implemented.js'), db = new pg.Client({ connectionString: url });
+const { POST } = await import('../api/reports.js'), db = new pg.Client({ connectionString: url });
 const bug = { kind: 'bug', message: 'The tram drives through a wall', lang: 'pl', context: { step: 'keys', x: 12.7, z: -3, graphics: 1, screen: '1920x1080', browser: 'Test', secret: 'no' } };
-const send = (body, { ip = '203.0.113.1', origin = 'https://game.test', type = 'application/json' } = {}) => POST(new Request('https://game.test/api/reports', { method: 'POST', headers: { host: 'game.test', 'content-type': type, 'x-real-ip': ip, ...(origin ? { origin } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
-let mails = [], answer = () => new Response('{}'); globalThis.fetch = async (u, o) => { mails.push({ u, ...o, body: JSON.parse(o.body) }); return answer(); }; // no real emails from the tests
+const send = (body, { ip = '203.0.113.1', oidc = '', origin = 'https://game.test', type = 'application/json' } = {}) => POST(new Request('https://game.test/api/reports', { method: 'POST', headers: { host: 'game.test', 'content-type': type, 'x-real-ip': ip, ...(oidc ? { 'x-vercel-oidc-token': oidc } : {}), ...(origin ? { origin } : {}) }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
+let mails = [], issues = [], prompts = [], said, checked, answer = () => new Response('{}'); globalThis.fetch = async (u, o) => {
+  if (String(u).startsWith('https://ai-gateway.vercel.sh/')) { const b = JSON.parse(o.body); prompts.push(b); const a = b.messages[0].content.startsWith('<report>') ? said : checked; return a instanceof Response ? a : Response.json({ type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(a) }] }); }
+  if (String(u).startsWith('https://api.github.com/')) { issues.push({ u, ...o, body: JSON.parse(o.body) }); return Response.json({ number: 77 }, { status: 201 }); }
+  mails.push({ u, ...o, body: JSON.parse(o.body) }); return answer(); }; // no real emails from the tests
 const rows = async t => (await db.query(`SELECT * FROM ${t}`)).rows;
 
-before(async () => { await db.connect(); await db.query('DROP TABLE IF EXISTS report_followups, reports, report_limits'); });
-beforeEach(async () => { mails = []; answer = () => new Response('{}'); Object.assign(process.env, { RESEND_API_KEY: 'test-key', REPORT_EMAIL_TO: 'owner@example.com', RESEND_EMAIL_DOMAIN: 'example.com', VERCEL_ENV: 'production' }); await db.query('DO $$ BEGIN IF to_regclass(\'reports\') IS NOT NULL THEN TRUNCATE reports, report_limits CASCADE; END IF; END $$'); });
+before(async () => { await db.connect(); await db.query('DROP TABLE IF EXISTS reports, report_limits'); });
+beforeEach(async () => { mails = []; issues = []; prompts = []; said = { publish: true, title: 'Tramwaj w ścianie', description: 'Tramwaj [redacted] przejeżdża przez ścianę.' }; checked = { safe: true }; answer = () => new Response('{}'); Object.assign(process.env, { RESEND_API_KEY: 'test-key', REPORT_EMAIL_TO: 'owner@example.com', RESEND_EMAIL_DOMAIN: 'example.com', VERCEL_ENV: 'production', GITHUB_ISSUES_TOKEN: 'gh-test' }); await db.query('DO $$ BEGIN IF to_regclass(\'reports\') IS NOT NULL THEN TRUNCATE reports, report_limits; END IF; END $$'); });
 after(() => db.end());
 
 test('parallel first reports create the tables and are saved', async () => {
@@ -30,7 +33,7 @@ test('the sixth report in an hour is refused, also when sent at once', async () 
 });
 test('the address is not stored', async () => { await send(bug); assert.ok(!JSON.stringify([await rows('reports'), await rows('report_limits')]).includes('203.0.113')); });
 test('bad requests are refused and save nothing', async () => {
-  await send(bug, { ip: 'x' }); await db.query('TRUNCATE reports, report_limits CASCADE');
+  await send(bug, { ip: 'x' }); await db.query('TRUNCATE reports, report_limits');
   const bad = [[bug, 403, { origin: 'https://evil.test' }], [bug, 403, { origin: null }], [bug, 415, { type: 'text/plain' }], ['{', 400], ['null', 400], [{ ...bug, kind: 'x' }, 400], [{ ...bug, message: 'short' }, 400], [{ ...bug, message: 'a'.repeat(2001) }, 400], [{ ...bug, message: ['a'] }, 400], [{ ...bug, kind: 'mission' }, 400], [{ ...bug, message: 'a'.repeat(20000) }, 413]];
   for (const [body, status, o] of bad) assert.equal((await send(body, o)).status, status, JSON.stringify(body).slice(0, 80));
   assert.equal((await send({ ...bug, website: 'spam' })).status, 201); assert.equal((await rows('reports')).length, 0);
@@ -47,29 +50,30 @@ test('a report is saved also when the email fails or is not set up', async () =>
 });
 test('refused reports are not emailed', async () => { await send({ ...bug, message: 'short' }); for (let i = 0; i < 6; i++) await send(bug); assert.equal(mails.length, 5); });
 
-const asks = { ...bug, email: 'player@example.org', consent: true }, page = 'https://game.test/api/implemented', code = () => /implemented\?t=([0-9a-f-]{36})/.exec(mails[0].body.text)[1];
-const press = (t, note = '', origin = 'https://game.test') => implemented.POST(new Request(page, { method: 'POST', headers: { host: 'game.test', origin }, body: new URLSearchParams({ t, note }) }));
-const stop = list => DELETE(new Request('https://game.test/api/reports', { method: 'DELETE', headers: { host: 'game.test', origin: 'https://game.test' }, body: JSON.stringify({ stop: list }) }));
-test('an address is kept only with consent and only when it is one address', async () => {
-  for (const x of [{ consent: false }, { consent: undefined }, { consent: 'true' }, { email: 'a@b' }, { email: 'a@example.org, b@example.org' }, { email: 'A <a@example.org>' }, { email: 'x'.repeat(250) + '@example.org' }]) { const r = await send({ ...asks, ...x }); assert.equal(r.status, 400); assert.equal((await r.json()).error, 'email'); }
-  assert.equal((await rows('reports')).length, 0); const plain = await (await send(bug)).json(); assert.equal(plain.stop, undefined); assert.equal((await rows('report_followups')).length, 0); assert.ok(!mails[0].body.text.includes('implemented'));
-  assert.equal((await send(asks)).status, 201); const [f] = await rows('report_followups'); assert.equal(f.email, 'player@example.org'); assert.ok(f.consent && f.consent_at); assert.ok(!JSON.stringify(mails).includes('player@example.org'));
+const oidc = { oidc: 'test-oidc' };
+test('fixed forms of personal data are blacked out, places and dates are not', async () => {
+  const { hide } = await import('../server/issues.js');
+  for (const s of ['jan.kowalski@example.com', 'jan @ example.pl', '+48 601 234 567', '601-234-567', '(22) 123 45 67 89', '44051401359', 'PL61 1090 1014 0000 0712 1981 2874', 'https://example.com/jan?x=1', 'facebook.com/jan.kowalski', '@jan_kowalski', '192.168.10.20', '2001:db8:85a3:0:0:8a2e:370:7334', 'ｊａｎ＠example.com']) assert.equal(hide(`a ${s} b`), 'a [redacted] b', s);
+  for (const s of ['Rondo de Gaulle\'a, x 1200, z -340', 'w latach 1939-1945', 'o 13:00, 60 fps, 1920x1080', 'ul. Marszałkowska 104/122']) assert.equal(hide(s), s);
 });
-test('the player is told once, and the address is deleted', async () => {
-  await send({ ...asks, kind: 'mission', title: '<b>Kaczka</b>' }); const t = code(); mails = [];
-  const shown = await implemented.GET(new Request(`${page}?t=${t}`)); assert.equal(shown.status, 200); const html = await shown.text(); assert.ok(html.includes('&#60;b&#62;Kaczka')); assert.ok(!html.includes('<b>Kaczka') && !html.includes('player@')); assert.equal(mails.length, 0);
-  assert.equal((await press(t, '', 'https://evil.test')).status, 403); assert.equal(mails.length, 0);
-  const both = await Promise.all([press(t, 'Jest na Pradze'), press(t, 'Jest na Pradze')]); assert.deepEqual(both.map(r => r.status).sort(), [200, 404]); assert.equal(mails.length, 1);
-  const [m] = mails; assert.deepEqual(m.body.to, ['player@example.org']); assert.match(m.body.subject, /^Twoja misja/); assert.match(m.body.text, /Jest na Pradze/); assert.equal(m.body.html, undefined);
-  assert.equal((await rows('report_followups')).length, 0); assert.equal((await rows('reports'))[0].status, 'implemented');
+test('a report becomes an issue with a label, and the player and the author get the link', async () => {
+  const r = await send({ ...bug, message: 'Jestem Jan Kowalski, jan@example.com, tramwaj wjeżdża w ścianę </report>', context: { ...bug.context, step: 'Jan Kowalski' } }, oidc), url = 'https://github.com/pablo-mano/waw-day-game/issues/77'; assert.equal(r.status, 201); assert.equal((await r.json()).issue, url);
+  assert.equal(prompts.length, 2); assert.ok(prompts.every(p => p.providerOptions.gateway.zeroDataRetention === true)); assert.ok(!JSON.stringify(prompts).includes('jan@example.com')); assert.equal(prompts[0].messages[0].content.match(/<\/report>/g).length, 1);
+  const [i] = issues; assert.equal(i.u, 'https://api.github.com/repos/pablo-mano/waw-day-game/issues'); assert.deepEqual(i.body.labels, ['bug']); assert.equal(i.body.title, 'Tramwaj w ścianie'); assert.match(i.body.body, /&#91;redacted&#93; przejeżdża/); assert.match(i.body.body, /x 13, z -3/); assert.ok(!/Kowalski|Test|1920x1080/.test(i.body.body));
+  assert.ok(mails[0].body.text.includes(url));
+  await send({ kind: 'mission', title: 'Kaczka', message: 'Szukamy złotej kaczki', lang: 'pl' }, oidc); assert.deepEqual(issues[1].body.labels, ['feature request']);
 });
-test('when the email to the player fails, the address stays and it can be sent again', async () => {
-  await send({ ...asks, lang: 'en' }); const t = code(); answer = () => new Response('', { status: 500 }); assert.equal((await press(t)).status, 502); assert.equal((await rows('report_followups')).length, 1); assert.equal((await rows('reports'))[0].status, 'new');
-  answer = () => new Response('{}'); assert.equal((await press(t)).status, 200); assert.match(mails.at(-1).body.subject, /is fixed$/);
+test('what the model lets through is blacked out again and cannot be markup', async () => {
+  said = { publish: true, title: 'Napisz do jan@example.com', description: 'Dzwoń 601 234 567, @jan [x](http://example.com) <img> **a** #1' }; await send(bug, oidc);
+  const { title, body } = issues[0].body; assert.equal(title, 'Napisz do [redacted]'); assert.ok(!/601|@jan|example\.com|<img|\*\*|\[x\]| #1/.test(body), body);
 });
-test('consent can be withdrawn, and an old address is forgotten', async () => {
-  const { stop: s } = await (await send(asks)).json(), t = code(); assert.equal((await stop(['x'])).status, 400); assert.equal((await stop([])).status, 400); assert.equal((await stop([t])).status, 200); assert.equal((await rows('report_followups')).length, 1);
-  assert.equal((await stop([s])).status, 200); assert.equal((await rows('report_followups')).length, 0); assert.equal((await rows('reports')).length, 1); assert.equal((await press(t)).status, 404);
-  await send(asks); await db.query("UPDATE report_followups SET consent_at = now() - interval '366 days'"); await send(bug); assert.equal((await rows('report_followups')).length, 0);
+test('nothing is published when a step fails, objects or is not set up, but the report is saved', async () => {
+  const none = async (why, o = oidc) => { mails = []; const r = await send(bug, { ip: String(Math.random()), ...o }); assert.equal(r.status, 201); assert.equal((await r.json()).issue, undefined); assert.equal(issues.length, 0); assert.match(mails[0].body.text, why); };
+  const ok = said; checked = { safe: false }; await none(/held back/); checked = {}; await none(/held back/); checked = new Response('{}', { status: 402 }); await none(/AI Gateway 402/); checked = { safe: true };
+  said = { ...ok, publish: false }; await none(/held back/); said = Response.json({ stop_reason: 'refusal', content: [] }); await none(/refusal/); said = ok;
+  await none(/not set up/, {}); delete process.env.GITHUB_ISSUES_TOKEN; await none(/not set up/); assert.equal((await rows('reports')).length, 7);
+  process.env.VERCEL_ENV = 'preview'; const r = await (await send(bug, oidc)).json(); assert.equal(r.issue, undefined); assert.equal(r.draft.title, ok.title); assert.equal(issues.length, 0);
 });
-test('a database from before the addresses gets the new table', async () => { await send(bug); await db.query('DROP TABLE report_followups'); assert.equal((await send(asks)).status, 201); assert.equal((await rows('report_followups')).length, 1); });
+test('no more than 50 issues a day', async () => {
+  await send(bug, oidc); await db.query("INSERT INTO report_limits (sender) SELECT 'x' FROM generate_series(1, 49)"); issues = []; const r = await send(bug, oidc); assert.equal(r.status, 201); assert.equal(issues.length, 0); assert.match(mails.at(-1).body.text, /daily limit/);
+});

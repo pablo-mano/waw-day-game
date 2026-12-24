@@ -62,7 +62,7 @@ The live site is https://waw-day.vercel.app. Vercel serves `public` as it is and
 - `public/story.js`: the characters (`WHO`), objectives, dialogue, letters and credits, in English and Polish
 - `public/report.js`: the form for bug reports and mission ideas in the menu
 - `api/reports.js`: the Vercel Function that saves them in the database
-- `api/implemented.js`: the author's page that tells a player their report is implemented. `server/mail.js` sends the emails
+- `server/issues.js`: makes a GitHub issue without personal data from a report
 - `public/save.js`: the saved game: keeps this browser and the player's account in step, and draws the menu panel
 - `api/session.js`, `api/save.js`: signing in with Google, and the saves on the server. `server` has what the functions share
 - `public/privacy.html`: what is stored about players. Update it when that changes
@@ -82,9 +82,9 @@ Nothing public can read them. Reports from preview deployments go to the same da
 
 Each new report is also emailed through Resend. That needs three environment variables in Vercel: `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`, which the Resend integration sets, and `REPORT_EMAIL_TO`, the address that gets the reports. Without them reports are only saved. The free Resend plan sends 100 emails a day; reports above that are still in the database.
 
-A player can leave an email address with a report, with a consent box, to be told when it is implemented. The address goes to `report_followups`, never into the email about the report. That email then has a link to `/api/implemented` with a secret code: open it once the change is live, add a note if you like, and press the button. The player gets one email in the language they played in, the report's `status` becomes `implemented`, and the address is deleted. It is also deleted when the player withdraws in the form, and after a year. If the text of the consent changes, change `CONSENT` in `api/reports.js` too. To find the links again:
+Each report also becomes a public issue in this repository, labelled `bug` or `feature request`, and the player gets the link. The original text is never published. `server/issues.js` blacks out emails, links, handles and long numbers, asks Claude through Vercel AI Gateway (zero data retention) for an anonymous description with `[redacted]` in place of personal data, and has a second request check it. If any step fails or finds something, there is no issue, and the email about the report says why. At most 50 issues are made a day.
 
-    SELECT r.id, r.title, r.message, 'https://day-in-warsaw.app/api/implemented?t=' || f.done AS link FROM report_followups f JOIN reports r ON r.id = f.report_id WHERE r.env = 'production';
+This needs OIDC tokens turned on in the Vercel project (Settings, Security), AI Gateway credit in the team, and `GITHUB_ISSUES_TOKEN` in Vercel for production only: a fine-grained GitHub token of the repository's owner, for this repository, with only "Issues: read and write". Preview deployments have no token, so they publish nothing and send the draft, or the reason there is none, back to the browser in the answer to `/api/reports` instead.
 
 ## Saved games
 
