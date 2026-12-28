@@ -18,6 +18,7 @@ import { Daylight, NIGHT, DAWN, NOON, MOON, END, HOUR, SkyLight, FarShadow, beam
 import { Phone, appRow } from './phone.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 import { Touch, HANDY, WORDS, HELP, tapped } from './touch.js';
+import { Contact } from './contact.js';
 import { Lite } from './lite.js';
 import { River } from './river.js';
 import { Ads, EVENT } from './ads.js';
@@ -73,7 +74,7 @@ const sun = new THREE.DirectionalLight('#ffd9a8', 5.6), hemi = new THREE.Hemisph
 Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006;
 const day = new Daylight({ scene, sun, hemi, SUN });
 const world = new World(), room = new THREE.Group(); scene.add(world.group); room.visible = false; scene.add(room);
-let RANGE = 900, lite, dome;
+let RANGE = 900, lite, dome, contact;
 const NEAR = [55, 60, 70], FAR = [0, 380, 460], far = new FarShadow(sun, scene); // how far the sharp shadows of the sun reach, and the coarse ones, in metres
 const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); sun.shadow.normalBias = Math.min(.35, 3.4 * r / sun.shadow.mapSize.x); } }; // moved out by a dot and a half of the map, or walls get stripes
 function setQuality() {
@@ -167,7 +168,7 @@ function menu(p, deep = p !== 'main') { // deep: the player has chosen something
   if (p === 'save') savePanel(pane, saves, T, lang, told, () => { if ($('menu').dataset.p === 'save') menu('save'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', LANGS, lang, speak); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', LANGS, lang, speak); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); G.plain = G.eased = false; lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls' && touch.on) { const d = el('dl'); d.innerHTML = HELP.map(([k, v]) => `<dt>${t(k)}</dt><dd>${t(v)}</dd>`).join(''); }
@@ -587,11 +588,11 @@ export function frame(dt) {
   ads?.tick(); hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
   if (!G.in && !under?.w) dome?.tick(day.now, quality && !G.vr ? .08 : .4); // only now, because the film has hours of its own
   if (G.vr) return vr.render(dt);
-  touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
+  touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else if (quality && !HANDY && !HEADSET && !G.plain) (contact ||= new Contact(renderer)).render(scene, cam); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
 function loop(time, xr) {
   if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); meter?.before(); vr.before(dt, xr); frame(dt); return meter?.after(); } // the headset calls for its own frames
-  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ meter?.before(); frame(dt); meter?.after(); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
+  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ meter?.before(); frame(dt); meter?.after(); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.plain) { G.plain = true; slow = .03; contact?.dispose(); } /* first without the shade in corners */ else if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
 }
 
 async function boot() {
@@ -628,5 +629,5 @@ async function boot() {
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
 touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
-window.WAW = { get voices() { return voices; }, get meter() { return meter; }, saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, get dome() { return dome; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, get clocks() { return clocks; }, get tram() { return tram; }, get later() { return later; }, get workshop() { return workshop; }, get me() { return me; }, store, choose, wear, ending, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { get contact() { return contact; }, get voices() { return voices; }, get meter() { return meter; }, saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, get dome() { return dome; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, get clocks() { return clocks; }, get tram() { return tram; }, get later() { return later; }, get workshop() { return workshop; }, get me() { return me; }, store, choose, wear, ending, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 boot();
