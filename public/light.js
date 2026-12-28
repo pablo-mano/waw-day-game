@@ -5,6 +5,7 @@ export const NIGHT = { value: 0 }; // 1 in the dark: windows are lit and glass h
 export const DAWN = { value: 0 }; // 1 when the sun is near the horizon and the sky is pink
 export const NOON = { value: 0 }; // 1 when the sun is high and the haze has lost its gold
 export const MOON = new THREE.Vector3(0, -1, 0); // the direction to the moon
+export const SHINE = { value: new THREE.Vector3(0, 1, 0) }; // the direction to what lights the city now, the sun or the moon
 export const LAMPS = { value: 0 }; // 1 when the street lamps and the lights of the cars are on
 export const END = 16 + 1 / 3; // when the story starts
 export const HOUR = 60; // seconds that an hour of the day takes, so a day is 24 minutes
@@ -17,6 +18,9 @@ const RISE = 5.3, SET = 20.2, step = THREE.MathUtils.smoothstep, mix = THREE.Mat
   const map = i => `getShadow(directionalShadowMap[${i}],directionalLightShadows[${i}].shadowMapSize,directionalLightShadows[${i}].shadowIntensity,directionalLightShadows[${i}].shadowBias,directionalLightShadows[${i}].shadowRadius,vDirectionalShadowCoord[${i}])`;
   if (a < 0 || b < a) console.error('three.js has changed: no far shadows'); else C.lights_fragment_begin = s.slice(0, a) + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   getDirectionalLightInfo(directionalLights[0],directLight);
+  #ifdef RECESSED
+  directLight.color*=gSun;
+  #endif
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   if(receiveShadow&&dot(geometryNormal,directLight.direction)>0.){ float sunny=1.;
     #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -71,7 +75,7 @@ export class Daylight {
     this.SUN.set(Math.cos(el) * Math.cos(a), Math.sin(el), Math.cos(el) * Math.sin(a));
     const ml = up ? -.3 : .3 + .55 * Math.sin(Math.PI * n), ma = .5 + 2.2 * n; MOON.set(Math.cos(ml) * Math.cos(ma), Math.sin(ml), Math.cos(ml) * Math.sin(ma));
     const day = step(deg, -4, 13), low = 1 - step(deg, 5, 26), deep = 1 - step(deg, -16, -8); NIGHT.value = 1 - step(deg, -4, 8); DAWN.value = low * (1 - .7 * deep); LAMPS.value = 1 - step(deg, -1, 4); NOON.value = step(deg, 26, 40);
-    const lit = deg > -1; this.dir.copy(lit ? this.SUN : MOON); this.sun.intensity = this.power = lit ? b.power * step(deg, -.5, 14) : 1.5 * (1 - step(deg, -14, -5)); this.sun.color.copy(b.color).lerp(this.c.white, NOON.value * .7).lerp(this.c.red, low * .8); if (!lit) this.sun.color.copy(this.c.moon);
+    const lit = deg > -1; this.dir.copy(lit ? this.SUN : MOON); SHINE.value = this.dir; this.sun.intensity = this.power = lit ? b.power * step(deg, -.5, 14) : 1.5 * (1 - step(deg, -14, -5)); this.sun.color.copy(b.color).lerp(this.c.white, NOON.value * .7).lerp(this.c.red, low * .8); if (!lit) this.sun.color.copy(this.c.moon);
     this.hemi.intensity = this.sky = mix(.5 + .55 * deep, b.hemi, day); this.hemi.color.copy(this.c.blue).lerp(b.sky, day);
     this.scene.fog.color.copy(this.c.dark).lerp(this.c.pink, step(deg, -5, 5)).lerp(this.c.day.copy(b.fog).lerp(this.c.clear, NOON.value), 1 - low).multiplyScalar(1 - .75 * deep); this.scene.environmentIntensity = this.env = mix(.55, b.env, day) * (1 + .3 * DAWN.value * (1 - NIGHT.value)); this.room.intensity = 0;
   }
