@@ -9,6 +9,7 @@ import { Stream, light, small } from './stream.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
+import { surfaces, PICK, GRASS, ASPHALT, SETTS } from './ground.js';
 import { trims } from './trim.js';
 import { Zoo } from './zoo/index.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
@@ -241,7 +242,7 @@ export class World {
     g.lineCap = g.lineJoin = 'round';
     const col = ['#71804a', '#7a8a4d', '#5d6b3c', '#8a7c50', '#7d8f5a', '#c5b48e', '#b8afa1', '#8d857b', , '#4e6468'];
     for (const o of set.a) { g.fillStyle = col[o.k]; g.beginPath(); for (const r of o.p) P(r, true); g.fill('evenodd'); }
-    if (fine) { g.strokeStyle = 'rgba(40,34,28,.16)'; for (const w of [3.2, 1.6, .7]) { g.lineWidth = w * k; g.beginPath(); for (const o of set.b) if (!(o.m > 1)) P(o.r, true); g.stroke(); } }
+    if (fine) { g.strokeStyle = 'rgba(40,34,28,.05)'; for (const w of [1.4, .6]) { g.lineWidth = w * k; g.beginPath(); for (const o of set.b) if (!(o.m > 1)) P(o.r, true); g.stroke(); } }
     const R = c => set.r.filter(c);
     line(R(o => o.c === 21), '#6d655c', () => 4.4);
     line(R(o => o.c >= 2 && o.c <= 6), '#8f897f', o => RW[o.c] + 6.4);
@@ -302,15 +303,20 @@ export class World {
   groundMat(map) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: .93 });
     m.onBeforeCompile = s => {
-      lamplit(s); Object.assign(s.uniforms, { holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
+      lamplit(s); Object.assign(s.uniforms, { surfaces: this.surfaces ||= surfaces(), holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;${NOISE}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;uniform sampler2DArray surfaces;vec3 gSlope=vec3(0.);float gRough=0.;${NOISE}${PICK}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 d=vWp.xz-holeAt.xy; if(dot(d,d)<holeFar){ vec2 q=vec2(d.x*holeAt.z-d.y*holeAt.w,d.x*holeAt.w+d.y*holeAt.z); for(int i=0;i<${this.holes.list.value.length};i++){ vec4 h=holes[i]; if(q.x>h.x&&q.y>h.y&&q.x<h.z&&q.y<h.w) discard; } } } // the stairwells of the metro
-        { float d=length(vViewPosition), n=vn(vWp.xz*.35)*.5+vn(vWp.xz*1.7)*.3; float f=vn(vWp.xz*11.)*.6+vn(vWp.xz*31.)*.4;
-          float gr=smoothstep(.02,.09,diffuseColor.g-diffuseColor.r*.98);
-          diffuseColor.rgb*=.86+.26*n+(f-.5)*mix(.16,.75,gr)*exp(-d*.03);
-          float lum=diffuseColor.r; if(gr<.4&&lum>.33){ vec2 q=vWp.xz/.5; vec2 e=abs(fract(q)-.5); float w=fwidth(q.x)+fwidth(q.y); float l=smoothstep(.5-.03-w,.5-.01,max(e.x,e.y)); diffuseColor.rgb*=1.-.22*l*exp(-d*.05); diffuseColor.rgb*=1.+(hh(floor(q))-.5)*.1*exp(-d*.04);} }`);
+        { float d=length(vViewPosition), n=vn(vWp.xz*.35)*.5+vn(vWp.xz*1.7)*.3; vec2 oT=abs(vWp.xz-vec2(-180.,-1305.))-vec2(250.,265.);
+          float what=surface(diffuseColor.rgb,step(max(oT.x,oT.y),0.)), close=1.-smoothstep(70.,150.,d); vec4 t=texture(surfaces,vec3(vWp.xz*.5,what)); vec3 c=diffuseColor.rgb;
+          if(what==${GRASS}.){ vec4 t2=texture(surfaces,vec3(mat2(.31,.17,-.17,.31)*vWp.xz,what)); t=mix(t,t2,.4); t.r=mix(1.,t.r*2.,.95)*.5; float dry=smoothstep(.45,.8,vn(vWp.xz*.13)*.6+vn(vWp.xz*.6)*.4); c=mix(c,c*vec3(1.35,1.08,.75),dry*.45); c*=.8+.35*n; gRough=.02; }
+          else if(what==${ASPHALT}.&&c.r<.27){ float crack=(1.-smoothstep(0.,.012,abs(vn(vWp.xz*.45+vn(vWp.xz*2.3)*.35)-.5)))*step(.56,vn(vWp.xz*.05+7.)); c*=.84+.32*n; c*=1.-.5*crack*exp(-d*.045);
+            vec2 q=vWp.xz/9., i=floor(q), o=(fract(q)-.2-.6*vec2(hh(i),hh(i+4.7)))*9.; float r=length(o); if(hh(i+2.2)>.72&&r<.36&&d<90.&&c.b>.08&&c.r-c.g<.05){ float rim=smoothstep(.02,.0,abs(r-.33)), bars=step(.5,fract(o.x*9.))*step(.5,fract(o.y*9.)); c=vec3(.075)*(1.+.6*bars-.5*rim); t=vec4(.5,.5,.5,.5); gRough=-.45; } } // covers of the sewers
+          else { c*=.86+.26*n; float stain=smoothstep(.62,.85,vn(vWp.xz*.8+3.)*.7+vn(vWp.xz*5.)*.3); c*=1.-.14*stain; }
+          c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gSlope=vec3(t.g*2.-1.,0.,t.b*2.-1.)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gRough,.05,1.);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gSlope,0.)).xyz);');
     };
     return m;
   }
