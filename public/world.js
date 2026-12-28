@@ -320,7 +320,7 @@ export class World {
           c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gHigh=what==${GRASS}.?2.:t.a; gSlope=vec3(t.g*2.-1.004,0.,t.b*2.-1.004)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gRough,.05,1.);
         gOwn=1.; if(wet>.001){ vec3 w=vWp; float k=wet*openSky(w); vec2 q=w.xz; float low=vn(q*.17+3.)*.45+vn(q*.61)*.33+vn(q*2.3)*.1+(1.-min(gHigh,1.))*.12; bool lawn=gHigh>1.; // water gathers in the hollows, first between the stones
-          gPool=lawn?0.:smoothstep(.72-.12*k,.755-.12*k,low)*smoothstep(.25,.8,k)*(1.-smoothstep(60.,170.,length(vViewPosition))); gFilm=k*(lawn?.25:1.);
+          gPool=lawn?0.:smoothstep(.735-.12*k,.77-.12*k,low)*smoothstep(.25,.8,k)*(1.-smoothstep(60.,170.,length(vViewPosition))); gFilm=k*(lawn?.25:1.);
           diffuseColor.rgb*=1.-(lawn?.22:.46)*k-.22*gPool; roughnessFactor=mix(mix(roughnessFactor,lawn?.7:.36,k),.035,gPool); gSlope*=1.-.93*gPool; gSlope*=1.-k*(1.-.65*exp(-length(vViewPosition)*.05));
           if(rain>.01&&gPool>.05&&length(vViewPosition)<26.) for(int i=0;i<2;i++){ vec2 g=q*(2.6+float(i)*.9)+float(i)*7.3, c=floor(g); float a=hh(c+float(i)), f=fract(time*(1.1+.5*a)+a*9.); vec2 o=fract(g)-.3-.4*vec2(hh(c+3.1),hh(c+8.7)); float r=length(o), e=r-f*.42; gSlope.xz+=o/(r+.01)*sin(e*70.)*exp(-e*e*900.)*(1.-f)*.16*rain*step(a,.75)*gPool; } }`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gSlope,0.)).xyz);')

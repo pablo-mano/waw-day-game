@@ -590,7 +590,7 @@ export function frame(dt) {
   if (G.mode !== 'load') { const out = !front && !G.in && !G.up && !G.film && !under?.w && G.mode !== 'metro', q = G.mode === 'pause'; park?.tick(q ? 0 : dt, out && !G.car && !G.boat && !G.tram && !G.gaze && !chal.on ? G.pos : null); park?.hear(G.pos, G.yaw, out && !q); }
   ads?.tick(); hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
   { const front2 = G.mode === 'title' || G.mode === 'load' || !!G.film, up = !G.in && !G.up && !under?.w && !train?.g.visible; if (scene.fog.density) scene.fog.density = mist(); MIRROR.value = shaded() ? 1 : 0;
-    weather?.tick(dt, { mode: G.rain ?? rains, free: G.mode === 'play', dry: front2 || !!park?.on || step().id === 'shadow', out: up, eye: cam.position, at: G.pos, map: quality > 0 && !HANDY && !G.vr }); }
+    weather?.tick(dt, { mode: G.rain ?? rains, free: G.mode === 'play', dry: front2 || !!park?.on || step().id === 'shadow', out: up, eye: cam.position, at: G.pos, every: quality && !HANDY && !G.vr ? 1.5 : 12 }); }
   if (!G.in && !under?.w) dome?.tick(day.now + CLOUD.value * 2.4, quality && !G.vr ? .08 : .4); // only now, because the film has hours of its own
   if (G.vr) return vr.render(dt);
   touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else if (shaded()) (contact ||= new Contact(renderer)).render(scene, cam); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
