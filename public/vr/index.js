@@ -1,5 +1,6 @@
 // The game in a headset (WebXR). The game itself runs as always. This adds the eyes, the controllers and boards that show the page's menus.
 import * as THREE from '../lib/three.module.min.js';
+import { CLOUD } from '../light.js';
 import { paint } from './paint.js';
 import { Cab, SEAT } from './cab.js';
 
@@ -92,7 +93,7 @@ export class VR {
     const k = Object.assign(document.createElement('div'), { id: 'keysVR', className: 'pill' }); $('hud').append(k);
   }
   paintSky() { // when the light has changed, the picture is painted again, one of its six sides in each frame, and shown when it is finished
-    const D = this.dome, r = this.g.renderer; if (D.side > 5) { if (Math.abs(this.g.day.now - D.light) < .05) return; D.side = 0; D.light = this.g.day.now; }
+    const D = this.dome, r = this.g.renderer; if (D.side > 5) { const now = this.g.day.now + CLOUD.value * 2.4; if (Math.abs(now - D.light) < .05) return; D.side = 0; D.light = now; } // clouds change it, too
     const xr = r.xr.enabled, was = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(D.next, D.side); r.render(D.s, D.cc.children[D.side]); r.setRenderTarget(was); r.xr.enabled = xr;
     if (++D.side > 5) { [D.shown, D.next] = [D.next, D.shown]; this.cube = D.shown.texture; }
   }

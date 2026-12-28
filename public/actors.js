@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { FBXLoader } from './lib/FBXLoader.js';
 import { clone } from './lib/SkeletonUtils.js';
 import { merge, X0, Z0, W, D } from './world.js';
-import { people, shining, beam, LAMPS } from './light.js';
+import { shining, beam, LAMPS } from './light.js';
 
 const tl = new THREE.TextureLoader();
 export const texture = u => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -29,6 +29,7 @@ export async function loadPerson(id) {
   const mats = {}; for (const k of ['body', 'head', 'opacity']) mats[k] = Object.assign(new THREE.MeshStandardMaterial({ map: texture(`./models/${id}_${k}.webp`), roughness: .8, ...(k === 'opacity' ? { alphaTest: .4, side: THREE.DoubleSide } : {}) }), { userData: { part: k } });
   const drop = [];
   f.traverse(o => {
+    if (o.isLight) drop.push(o); // each file brings a lamp of its own, which would light the whole city
     if (!o.isMesh) return;
     const pick = m => mats[/opac/i.test(m.name) ? 'opacity' : /head/i.test(m.name) ? 'head' : 'body'];
     o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material); o.castShadow = true; o.frustumCulled = false;
@@ -56,7 +57,7 @@ const about = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
 const v = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), box = new THREE.Box3();
 export class Person {
   constructor(src) {
-    const b = clone(src); people(b); this.root = new THREE.Group(); this.body = new THREE.Group(); this.body.add(b); this.root.add(this.body);
+    const b = clone(src); this.root = new THREE.Group(); this.body = new THREE.Group(); this.body.add(b); this.root.add(this.body);
     b.updateMatrixWorld(true); this.bones = {};
     b.traverse(o => { if (o.isBone) { const n = o.name.replace(/[ _]/g, '').replace(/^Bip01/, ''); this.bones[n] ??= { b: o, rest: o.quaternion.clone() }; } });
     const y = n => this.bones[n].b.getWorldPosition(new THREE.Vector3());

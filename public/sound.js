@@ -14,7 +14,7 @@ export class Sounds {
     const c = this.c = this.o.c; this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(c.destination);
     const n = c.sampleRate * 4, soft = Math.round(c.sampleRate * .05), b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), raw = Float32Array.from({ length: n + soft }, () => Math.random() * 2 - 1);
     for (let i = 0; i < n; i++) { const k = i < soft ? i / soft : 1; d[i] = raw[i] * Math.sqrt(k) + (k < 1 ? raw[n + i] * Math.sqrt(1 - k) : 0); } // the end runs into the start without a click
-    this.city = this.rush('lowpass', 210, .5); this.wind = this.rush('bandpass', 900, .5); this.river = this.rush('bandpass', 480, .6);
+    this.city = this.rush('lowpass', 210, .5); this.wind = this.rush('bandpass', 900, .5); this.rain = this.rush('highpass', 2400, .4); this.drip = this.rush('bandpass', 1100, .7); this.river = this.rush('bandpass', 480, .6);
     this.cars = Array.from({ length: CARS }, () => ({ tyre: this.rush('bandpass', 700, .6), motor: this.hum('sawtooth', 50, 190), f: null, v: 0 }));
     this.tram = { roll: this.rush('lowpass', 260, .8), motor: this.hum('triangle', 160, 900) };
     this.kick = { motor: this.hum('triangle', 180, 1500), roll: this.rush('bandpass', 1100, .7) };
@@ -68,7 +68,7 @@ export class Sounds {
 
   // ---------- every frame ----------
   // s.place: 'city', 'bar', 'office', 'metro' or '' for silence; s.x, s.y, s.z, s.yaw: the ear; s.high: metres above the street
-  // s.kick: speed on the scooter; s.car: speed in the ordered car; s.boat: the boat's speed through the water and whether its motor pulls, else null; s.talk: somebody is speaking; s.old: metres to the Old Town's bell, s.bell: where it is
+  // s.kick: speed on the scooter; s.car: speed in the ordered car; s.boat: the boat's speed through the water and whether its motor pulls, else null; s.talk: somebody is speaking; s.rain: how much it rains outside; s.old: metres to the Old Town's bell, s.bell: where it is
   tick(dt, s) {
     if (!this.c) { if (!this.o.c) return; this.build(); } if ((this.at += dt) < .05) return; dt = this.at; this.at = 0;
     const c = this.c, on = this.o.on && s.place && !document.hidden; this.out.gain.setTargetAtTime(on ? LOUD * (s.talk ? .55 : 1) : 0, c.currentTime, on ? .25 : .06); if (!on) return;
@@ -76,9 +76,10 @@ export class Sounds {
     if (!deep && !((this.look = (this.look || 0) - dt) > 0)) { this.look = .5; this.air = this.w.surroundings(s.x, s.z); }
     const a = this.air, t = c.currentTime, up = near(s.high, 45), gust = .65 + .35 * Math.sin(t * .37) * Math.sin(t * .23 + 1);
     this.set(this.city, (.035 + .075 * near(a.road, 45)) * wall * (.4 + .6 * up), out ? 320 : 200); this.set(this.wind, (.006 + .028 * a.trees + .02 * (1 - up)) * gust * wall, 700 + 500 * gust); this.set(this.river, .055 * near(a.river, 40) * wall * (.8 + .2 * Math.sin(t * .9)), 480);
+    { const r = deep ? 0 : s.rain || 0; this.set(this.rain, r * .034 * (.35 + .65 * wall) * (.85 + .15 * Math.sin(t * .6)), out ? 2400 : 1300); this.set(this.drip, r * .05 * (.4 + .6 * wall)); }
     this.traffic(s, wall); this.vehicles(s); this.metro(dt, s); if (s.below) this.station(s.below); if (s.place === 'bar' && s.lit) this.ticking(t);
     if (out && s.car === null) {
-      if ((this.bird -= dt * (.12 + a.trees)) < 0) { this.bird = .8 + Math.random() * 2.6; if (NIGHT.value < .8) this.sparrow((.012 + .02 * a.trees) * up); }
+      if ((this.bird -= dt * (.12 + a.trees) * (1 - .85 * (s.rain || 0))) < 0) { this.bird = .8 + Math.random() * 2.6; if (NIGHT.value < .8) this.sparrow((.012 + .02 * a.trees) * up); }
       if (s.old < 330 && NIGHT.value < .8 && (this.coo -= dt) < 0) { this.coo = 5 + Math.random() * 9; this.pigeon(.035); }
     }
     if ((this.bell -= dt) < 0 && s.old < 650 && !deep) { this.bell = 95 + Math.random() * 50; this.toll(.075 * near(s.old, 230) * wall, this.pan(s, s.bell)); }

@@ -14,10 +14,12 @@ import { Saves, savePanel, closePanel } from './save.js';
 import { Challenges, words as X } from './challenges/index.js';
 import { Intro, SPOTS } from './intro.js';
 import { Fountains } from './fountains.js';
-import { Daylight, NIGHT, DAWN, MOON, END, HOUR, filled, beam } from './light.js';
+import { Daylight, NIGHT, DAWN, NOON, MOON, END, HOUR, CLOUD, RAIN, MIRROR, SkyLight, FarShadow, beam } from './light.js';
 import { Phone, appRow } from './phone.js';
 import { VR, HEADSET, TEXT as VT } from './vr/index.js';
 import { Touch, HANDY, WORDS, HELP, tapped } from './touch.js';
+import { Weather } from './weather.js';
+import { Contact } from './contact.js';
 import { Lite } from './lite.js';
 import { River } from './river.js';
 import { Ads, EVENT } from './ads.js';
@@ -29,7 +31,7 @@ import { Voices } from './voices.js';
 
 const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('waw.' + k)) ?? d; } catch { return d; } }, put(k, v) { try { localStorage.setItem('waw.' + k, JSON.stringify(v)); } catch { } }, drop(k) { try { localStorage.removeItem('waw.' + k); } catch { } }, set(k, v) { store.put(k, v); store.changed?.(k); } };
 const LANGS = ['English', 'Polski'], liked = (navigator.languages?.length ? navigator.languages : [navigator.language]).find(l => /^(pl|en)\b/i.test(l)); // of the languages set in the browser, the first one the game speaks
-let lang = store.get('lang', /^pl/i.test(liked) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0); // hours: 0 they pass, 1 always day, 2 always night
+let lang = store.get('lang', /^pl/i.test(liked) ? 1 : 0), quality = store.get('q', HEADSET || HANDY ? 0 : 1), sens = store.get('sens', 5), hours = store.get('hours', 0), rains = store.get('rains', 0); // hours: 0 they pass, 1 always day, 2 always night
 const START = S.STEPS.flatMap((s, i) => s.ch ? [i] : []), CH2 = START[1], chapter = n => START.findLastIndex(i => n >= i) + 1; // the step at which each chapter starts
 Object.assign(S.T, X.T, VT);
 const hero = () => S.PEOPLE[store.get('who', null)] || S.PEOPLE[0], own = s => s.replace(/\{([^{}|]*)\|([^{}]*)\}/g, (_, f, m) => hero().f ? f : m); // Polish has a form for a woman and one for a man: {f|m}
@@ -42,41 +44,46 @@ const saves = new Saves({ store, steps: S.STEPS.map(s => s.id), playing: () => G
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 9000), haze = new THREE.Color('#dcc7a6');
-scene.fog = new THREE.FogExp2(haze, .00034);
+scene.fog = new THREE.FogExp2(haze, .00034); const mist = () => .00034 * (1 + 2.4 * CLOUD.value);
 // Before each picture three.js works out where every object stands, also the hidden ones, and most people and landmarks are hidden. Here
 // what is hidden waits until it is shown again.
 { const P = THREE.Object3D.prototype, all = P.updateMatrixWorld; let drawing = false; P.updateMatrixWorld = function (force) { if (drawing && !this.visible) this.matrixWorldNeedsUpdate = true; else all.call(this, force); }; scene.updateMatrixWorld = force => { drawing = true; all.call(scene, force); drawing = false; }; }
 const SUN = new THREE.Vector3(-.70, .55, .50).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 20), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN, moon: { value: MOON } },
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { cloud: CLOUD, sun: { value: SUN }, t: { value: 0 }, night: NIGHT, dawn: DAWN, moon: { value: MOON }, high: NOON, probe: { value: 0 } }, // probe: 1 when it is painted for the light it gives
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
-  fragmentShader: `varying vec3 d;uniform vec3 sun,moon;uniform float t,night,dawn;
+  fragmentShader: `varying vec3 d;uniform vec3 sun,moon;uniform float t,night,dawn,high,probe,cloud;
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
-    vec3 c=mix(vec3(.80,.64,.45),vec3(.36,.52,.70),smoothstep(0.,.42,y));c=mix(c,vec3(.17,.33,.58),smoothstep(.3,1.,y));
+    vec3 c=mix(mix(vec3(.80,.64,.45),vec3(.62,.72,.82),high),mix(vec3(.36,.52,.70),vec3(.27,.46,.74),high),smoothstep(0.,.42,y));c=mix(c,vec3(.17,.33,.58),smoothstep(.3,1.,y));
     { float e=pow(s*.5+.5,2.); vec3 q=mix(mix(vec3(.62,.36,.36),vec3(1.1,.50,.26),e),mix(vec3(.24,.30,.50),vec3(.52,.42,.50),e),smoothstep(0.,.3,y)); q=mix(q,vec3(.10,.18,.42),smoothstep(.2,.9,y)); c=mix(c,q,dawn); c=mix(c,vec3(.012,.022,.06)+q*vec3(.16,.17,.24),night*.92); }
     float m=dot(v,moon);if(night>.01&&moon.y>-.05){c+=vec3(.10,.13,.20)*(pow(max(m,0.),40.)*.5+pow(max(m,0.),900.))*night;vec3 e=normalize(cross(vec3(0.,1.,0.),moon));vec2 g=vec2(dot(v,e),dot(v,cross(moon,e)))*62.;c+=vec3(1.5,1.42,1.2)*(.72+.4*n(g*2.6+4.))*smoothstep(1.,.93,length(g))*step(0.,m)*night;}
     c+=vec3(1.,.62,.28)*(pow(s,6.)*.28+pow(s,60.)*.5)*(1.-.8*night);
     if(v.y>.015){vec2 p=v.xz/(v.y+.12)*1.5+t*.004;float q=fb(p),e=fb(p+sun.xz*.22);float a=smoothstep(.5,.78,q)*smoothstep(.015,.16,v.y);vec3 cl=mix(vec3(.60,.53,.52),vec3(1.12,.98,.82),clamp(.55+(q-e)*2.6,0.,1.));cl=mix(cl,cl*vec3(1.05,.66,.6),dawn)*(1.-.88*night);c=mix(c,cl,a*.85);}
     if(night>.01&&v.y>.05){vec2 g=vec2(atan(v.z,v.x)*70.,v.y*90.),i=floor(g);c+=vec3(.8,.85,1.)*night*night*step(.985,h(i))*smoothstep(.16,.0,length(fract(g)-.5))*smoothstep(.05,.3,v.y);}
-    c+=vec3(14.,10.,6.)*smoothstep(.99985,.99995,s)*smoothstep(-.02,.0,v.y);
+    if(cloud>.001){vec2 p=v.xz/(max(v.y,0.)+.16)*1.1+t*.012;float q=fb(p)*.65+fb(p*2.7+3.)*.35;vec3 g=mix(vec3(.50,.54,.58),vec3(.34,.37,.41),smoothstep(.3,.75,q)*smoothstep(0.,.2,v.y));g=mix(g,g*vec3(.62,.55,.60),dawn);g=mix(g,vec3(.060,.052,.056)*(.7+.6*q)+vec3(.05,.03,.015)*smoothstep(.35,.0,y),night);c=mix(c,g,cloud);}
+    if(probe>.5){ // the ground sends some of the light back up; the sun itself has its own light
+      vec3 g=mix(vec3(.34,.30,.24),vec3(.22,.17,.17),dawn)*(1.-night)+c*.25*night; gl_FragColor=vec4(mix(g,c,smoothstep(-.06,.02,v.y)),1.); return; }
+    c+=(1.-cloud)*vec3(14.,10.,6.)*smoothstep(.99985,.99995,s)*smoothstep(-.02,.0,v.y);
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }` }));
 scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffd9a8', 5.6), hemi = new THREE.HemisphereLight('#b9cde6', '#8b7a62', .22); sun.castShadow = true; scene.add(sun, sun.target, hemi);
-Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006; sun.shadow.normalBias = .035;
+Object.assign(sun.shadow.camera, { near: 1, far: 700 }); sun.shadow.bias = -.00006;
 const day = new Daylight({ scene, sun, hemi, SUN });
 const world = new World(), room = new THREE.Group(); scene.add(world.group); room.visible = false; scene.add(room);
-let RANGE = 900, lite;
-const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); } };
+let RANGE = 900, lite, dome, contact, weather;
+const NEAR = [55, 60, 70], FAR = [0, 380, 460], far = new FarShadow(sun, scene); // how far the sharp shadows of the sun reach, and the coarse ones, in metres
+const shade = r => { const c = sun.shadow.camera; if (c.right !== r) { Object.assign(c, { left: -r, right: r, top: r, bottom: -r }); c.updateProjectionMatrix(); sun.shadow.normalBias = Math.min(.35, 3.4 * r / sun.shadow.mapSize.x); } }; // moved out by a dot and a half of the map, or walls get stripes
 function setQuality() {
   const q = quality, l = HANDY && !q ? lite.now : null; renderer.setPixelRatio(Math.min(devicePixelRatio, l ? l.dots : [.8, 1.25, 2][q])); RANGE = l ? l.range : [420, 900, 1500][q];
-  const m = [1024, 2048, 4096][q], r = [55, 85, 110][q]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); resize();
+  const m = [1024, 2048, 4096][q], r = NEAR[q]; if (q) far.size(m, FAR[q]); sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.camera.right = 0; shade(r); resize();
 }
+const shaded = () => quality > 0 && !HANDY && !HEADSET && !G.plain && !G.vr; // the picture gets its shade in corners and its mirrors in puddles afterwards
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 $('view').addEventListener('webglcontextrestored', () => location.reload()); // most meshes have no copy outside the graphics card; the place in the game is saved
@@ -164,7 +171,7 @@ function menu(p, deep = p !== 'main') { // deep: the player has chosen something
   if (p === 'save') savePanel(pane, saves, T, lang, told, () => { if ($('menu').dataset.p === 'save') menu('save'); });
   if (p === 'options') {
     const row = (k, opts, cur, set) => { const d = el('div', 'row'); const l = document.createElement('span'); l.textContent = T(k); d.append(l); opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-pressed', i === cur); b.onclick = () => { set(i); }; d.append(b); }); };
-    row('lang', LANGS, lang, speak); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
+    row('lang', LANGS, lang, speak); if (!vr?.on) row('quality', [T('low'), T('mid'), T('high')], quality, i => { quality = i; store.set('q', i); G.plain = G.eased = false; lite.again(); setQuality(); menu('options'); }); row('sound', [T('onn'), T('off')], sound ? 0 : 1, i => { sound = i ? 0 : 1; store.set('sound', sound); organ.on = !!sound; organ.session(); menu('options'); }); row('voice', [T('onn'), T('off')], voices.on ? 0 : 1, i => { voices.on = !i; store.set('voice', i ? 0 : 1); menu('options'); }); row('hours', [T('hoursGo'), T('hoursDay'), T('hoursNight')], hours, i => { hours = i; store.set('hours', i); menu('options'); }); row('rains', [T('rainsGo'), T('rainsNo'), T('rainsYes')], rains, i => { rains = i; store.set('rains', i); menu('options'); }); row('sens', ['1', '2', '3', '4', '5'], Math.round(sens / 2) - 1 < 0 ? 0 : Math.min(4, Math.round(sens / 2) - 1), i => { sens = (i + 1) * 2; store.set('sens', sens); menu('options'); });
   }
   if (p === 'controls' && vr?.on) { const d = el('dl'); d.innerHTML = vr.help.map(([k, v]) => `<dt><kbd>${t(k)}</kbd></dt><dd>${t(v)}</dd>`).join(''); }
   else if (p === 'controls' && touch.on) { const d = el('dl'); d.innerHTML = HELP.map(([k, v]) => `<dt>${t(k)}</dt><dd>${t(v)}</dd>`).join(''); }
@@ -255,7 +262,7 @@ function pads(list, dots = []) { // the coloured keys of the musical bench, and 
 function endFilm() { G.film = null; world.stream.ahead = []; show('film', false); show('hud'); play(); hint('hWalk'); setTimeout(() => G.mode === 'play' && hint('hRun'), 9000); }
 function stage(on) { // the city, the workshop or the metro carriage: only one is shown
   chal?.lower(); if (under?.w) { under.drop(); show('hint', false); } daylight(); if (on) under?.hide();
-  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : .00034; G.in = !!on; passing(0);
+  world.group.visible = sky.visible = !on; room.visible = on === 'room'; train.g.visible = on === 'train'; sun.visible = hemi.visible = !on; G.up = false; if (office) office.g.visible = false; scene.fog.density = on ? 0 : mist(); G.in = !!on; passing(0);
 }
 function goUp() { dismount(); stage(''); G.up = true; G.side = G.sought = false; office.reset(); office.g.visible = true; G.pos.copy(office.world(office.lift)); G.yaw = G.face = office.yaw(-.45); G.pitch = .1; G.vy = G.v = 0; G.route = []; scooter.visible = false; G.can = null; objective(); }
 function goOut() { show('sub', false); leave(place.office); G.yaw = G.face = place.officeYaw; objective(); }
@@ -403,7 +410,7 @@ function hear(dt) { // tells the sounds where the player is and what is around
   const film = G.mode === 'title' || !!G.film, e = film ? cam.position : G.in ? place.bar : G.pos, quiet = ['title', 'pause'].includes(G.mode), moving = ['play', 'talk', 'phone'].includes(G.mode);
   voices.tick(dt, $('sub').classList.contains('on'), ['title', 'pause'].includes(G.mode));
   sounds.tick(dt, { place: quiet ? '' : train.g.visible ? 'metro' : G.in ? 'bar' : G.up ? 'office' : under.w ? 'station' : 'city', below: under.w ? under.heard() : null, x: e.x, y: e.y, z: e.z, yaw: G.yaw, high: Math.max(0, e.y - world.land(e.x, e.z)), traffic, ride, train, lit: G.lit, talk: !!G.talk,
-    kick: G.ride ? moving ? G.v : 0 : null, car: G.car ? ride.v * ride.boost : null, tram: G.tram ? tram.heard : null, boat: G.boat ? { v: Math.abs(river.v), gas: moving ? Math.abs(river.gas) : 0 } : null, walk: !film && !G.in && !G.up && !G.car && !G.boat && !G.tram, old: Math.hypot(e.x - BELL.x, e.z - BELL.z), bell: BELL });
+    kick: G.ride ? moving ? G.v : 0 : null, car: G.car ? ride.v * ride.boost : null, tram: G.tram ? tram.heard : null, boat: G.boat ? { v: Math.abs(river.v), gas: moving ? Math.abs(river.gas) : 0 } : null, rain: RAIN.value || (G.in || G.up || under.w ? CLOUD.value : 0), walk: !film && !G.in && !G.up && !G.car && !G.boat && !G.tram, old: Math.hypot(e.x - BELL.x, e.z - BELL.z), bell: BELL });
 }
 const wish = V(0, 0, 0), eye = V(0, 0, 0), look = V(0, 0, 0), tmp = V(0, 0, 0);
 const wheel = () => [(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + (vr?.f || 0) + touch.f, (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (vr?.r || 0) + touch.r]; // forwards and to the right, by keys, stick or finger
@@ -458,19 +465,19 @@ function below(px, pz) { // on the stairs and under the ground; also keeps the p
   const q = under.walk(G.pos, px, pz, chal.solo); if (!q) return; if (q === 'in') { if (G.ride) { const x = G.pos.x, z = G.pos.z; G.pos.x = px; G.pos.z = pz; dismount(); G.pos.x = x; G.pos.z = z; G.v = Math.min(G.v, 1.9); } G.route = []; if (!G.toldBelow) { G.toldBelow = true; hint('hBelow', 11000); } } else { G.can = null; G.routeAt = 0; }
 }
 function daylight() { // undoes what lamps() does
-  if (!G.lamps) return; G.lamps = false; day.set(day.now); scene.environment = place.sky; world.group.visible = sky.visible = true; const r = [55, 85, 110][quality]; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix();
+  if (!G.lamps) return; G.lamps = false; day.set(day.now); scene.environment = place.sky; world.group.visible = sky.visible = true; shade(NEAR[quality]);
 }
 function lamps() { // the sun fades on the way down, and the same light then shines from the ceiling
-  if (!under.w) { if (G.lamps) { daylight(); scene.fog.density = .00034; } return; }
-  const d = under.depth, up = 1 - THREE.MathUtils.smoothstep(d, 2.4, 4), on = THREE.MathUtils.smoothstep(d, 4, 5.6), was = G.lamps; G.lamps = true; day.set(day.now); sun.intensity = day.power * up + 1.7 * on; if (!up) sun.color.set('#fff3e2'); hemi.intensity = day.sky * up + .42 * (1 - up); hemi.color.lerp(day.base.sky, 1 - up); filled(day.fill * up + 1 - up); scene.environment = up > 0 ? place.sky : under.env; scene.environmentIntensity = up > 0 ? day.env * up + .5 * (1 - up) : .85; world.group.visible = sky.visible = !under.deep; scene.fog.density = up > 0 ? .00034 : 0;
-  const r = up > 0 ? [55, 85, 110][quality] : 20; if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
+  if (!under.w) { if (G.lamps) { daylight(); scene.fog.density = mist(); } return; }
+  const d = under.depth, up = 1 - THREE.MathUtils.smoothstep(d, 2.4, 4), on = THREE.MathUtils.smoothstep(d, 4, 5.6), was = G.lamps; G.lamps = true; day.set(day.now); sun.intensity = day.power * up + 1.7 * on; if (!up) sun.color.set('#fff3e2'); hemi.intensity = day.sky * up + .42 * (1 - up); hemi.color.lerp(day.base.sky, 1 - up); day.room.intensity = 1.3 * (1 - up); scene.environment = up > 0 ? place.sky : under.env; scene.environmentIntensity = up > 0 ? day.env * up + .5 * (1 - up) : .85; world.group.visible = sky.visible = !under.deep; scene.fog.density = up > 0 ? mist() : 0;
+  shade(up > 0 ? NEAR[quality] : 20);
   if (!up) { sun.target.position.copy(G.pos); sun.position.set(G.pos.x + 9, G.pos.y + 60, G.pos.z + 6); }
 }
 const hour = () => G.test ?? (step().night && G.started && G.mode !== 'title' ? 22.4 : [G.hour, END, 23][hours]), oclock = h => { const m = Math.floor(h * 60 + .01) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function passing(dt) { // the hours go by while somebody plays, and the light with them
   if (!hours && !['load', 'title', 'pause'].includes(G.mode) && !G.film && !park?.on) G.hour = (G.hour + dt / HOUR) % 24;
   const h = G.film ? END : hour(); if (Math.abs(h - (G.told ?? -9)) > 1 / 60) { G.told = h; const s = oclock(Math.floor(h * 12 + .01) / 12), k = $('scr').querySelector('.clk'); if ($('clock').textContent !== s) $('clock').textContent = s; $('devC').textContent = oclock(h); if (k) k.textContent = oclock(h); }
-  day.set(park ? park.sky(h) : h); if (G.in) { scene.environmentIntensity = .12; filled(1); room.userData.outside(NIGHT.value); } else if (G.up) { scene.environmentIntensity = day.env * 1.4 + .14; filled(.45 + .55 * day.fill); }
+  day.set(park ? park.sky(h) : h); if (G.in) { scene.environmentIntensity = .12; day.room.intensity = .2; room.userData.outside(NIGHT.value); } else if (G.up) { scene.environmentIntensity = .42; day.room.intensity = 1.5 - .6 * NIGHT.value; }
   if (G.mode !== 'pause') return; sun.position.copy(sun.target.position).addScaledVector(day.dir, 330); if (!G.in && !G.up) lamps(); // so that a change in the options shows behind the menu
 }
 function driving() { // in the cab of the tram
@@ -550,7 +557,7 @@ function trimmed() { // drops the part already walked
 const clock = new THREE.Clock(); let slow = 0;
 export function frame(dt) {
   G.time += dt; const c = $('view');
-  const front = G.mode === 'title' && !G.vr; if (intro?.on && !front) { intro.leave(); shade([55, 85, 110][quality]); }
+  const front = G.mode === 'title' && !G.vr; if (intro?.on && !front) { intro.leave(); shade(NEAR[quality]); }
   if (!front) passing(dt);
   if (front) { if (!intro.on) intro.start(false); intro.tick(dt, G.time, { x: innerWidth, y: innerHeight, left: aside() }, RANGE); shade(intro.wide); world.tick(G.time, cam.position.x, cam.position.z, RANGE); }
   else if (G.film) {
@@ -575,19 +582,22 @@ export function frame(dt) {
     organ.tick(G.mode === 'title' || G.film || G.talk || under.w ? 1e3 : kd);
     pages.show(step().pages && !under.w && G.mode !== 'title' && !G.film); if (step().pages && !under.w && G.mode === 'play') { const got = pages.tick(dt, G.time, G.pos, !G.ride); if (got) { sounds.play('page'); store.set('pages', pages.saved()); objective(); hint(got.x, 12000); voices.read([[nameOf(S.SMS.letter[0][0]), own(got.x[lang])]], () => $('hint').classList.contains('on') && $('hint').textContent === t(got.x)); if (pages.count === S.PAGES.length) next(); } }
     const r = sun.shadow.camera.right, tx = 2 * r / sun.shadow.mapSize.x; tmp.set(-Math.sin(G.yaw) * -r * .45, 0, Math.cos(G.yaw) * r * .45); const cx = p.x + (G.mode === 'title' || G.film ? 0 : tmp.x), cz = p.z + (G.mode === 'title' || G.film ? 0 : tmp.z);
-    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, front ? p.y : G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(day.dir, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time + (intro?.clouds || 0); if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
+    sun.target.position.set(Math.round(cx / tx / 8) * tx * 8, front ? p.y : G.mode === 'title' || G.film ? 40 : G.pos.y, Math.round(cz / tx / 8) * tx * 8); sun.position.copy(sun.target.position).addScaledVector(day.dir, 330); sky.position.copy(cam.position); sky.material.uniforms.t.value = G.time + (intro?.clouds || 0); far.tick(quality > 0 && !G.vr, day.dir, p, world.stream.built, !!under.w); if (!G.up) { under.tick(dt, p.x, p.z, G.mode === 'title' || !!G.film); lamps(); }
   }
   if (!G.in && !G.up && !under?.w && !G.film && !['title', 'pause'].includes(G.mode)) chal.tick(dt, G.pos, G.mode === 'play' && !G.busy && !G.car && !G.boat && !G.tram && !G.gaze);
   workshop?.tick(G.time, day.now);
   const due = tel.eta(); if ($('telE').textContent !== due) $('telE').textContent = due;
   if (G.mode !== 'load') { const out = !front && !G.in && !G.up && !G.film && !under?.w && G.mode !== 'metro', q = G.mode === 'pause'; park?.tick(q ? 0 : dt, out && !G.car && !G.boat && !G.tram && !G.gaze && !chal.on ? G.pos : null); park?.hear(G.pos, G.yaw, out && !q); }
   ads?.tick(); hear(dt); if (!front && G.mode !== 'load') { tel.tick(dt); $('dock').classList.toggle('off', G.mode !== 'play'); $('dApps').classList.toggle('off', chal.on?.id === 'bench'); }
+  { const front2 = G.mode === 'title' || G.mode === 'load' || !!G.film, up = !G.in && !G.up && !under?.w && !train?.g.visible; if (scene.fog.density) scene.fog.density = mist(); MIRROR.value = shaded() ? 1 : 0;
+    weather?.tick(dt, { mode: G.rain ?? rains, free: G.mode === 'play', dry: front2 || !!park?.on || step().id === 'shadow', out: up, eye: cam.position, at: G.pos, every: quality && !HANDY && !G.vr ? 1.5 : 12 }); }
+  if (!G.in && !under?.w) dome?.tick(day.now + CLOUD.value * 2.4, quality && !G.vr ? .08 : .4); // only now, because the film has hours of its own
   if (G.vr) return vr.render(dt);
-  touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
+  touch.tick(); if (HANDY && !quality && !front && !G.film) lite.render(dt); else if (shaded()) (contact ||= new Contact(renderer)).render(scene, cam); else renderer.render(scene, cam); if (G.mode === 'play') chal?.drawn(renderer.domElement);
 }
 function loop(time, xr) {
   if (G.vr) { if (!xr) return; const dt = Math.max(.001, Math.min(.06, clock.getDelta())); meter?.before(); vr.before(dt, xr); frame(dt); return meter?.after(); } // the headset calls for its own frames
-  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ meter?.before(); frame(dt); meter?.after(); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
+  const dt = Math.min(intro?.film ? .25 : .06, clock.getDelta()); /* on a slow computer the film skips pictures and keeps its length */ meter?.before(); frame(dt); meter?.after(); if (G.mode === 'play') { slow += (dt - slow) * .02; if (slow > .045 && quality > 0 && G.time > 40 && !G.plain) { G.plain = true; slow = .03; contact?.dispose(); } /* first without the shade in corners */ else if (slow > .045 && quality > 0 && G.time > 40 && !G.eased) { G.eased = true; renderer.setPixelRatio(Math.min(1, devicePixelRatio)); resize(); } } if (!G.hold) requestAnimationFrame(loop);
 }
 
 async function boot() {
@@ -595,7 +605,7 @@ async function boot() {
   try {
     const mine = hero().model, people = Promise.all([mine, 'm013', 'm002', 'm024', 'f001', 'f005'].map((id, i, all) => all.indexOf(id) === i ? loadPerson(id) : null)), fonts = Promise.race([Promise.all(['600 italic 40px Barlow', '500 40px Barlow', '600 40px Barlow'].map(f => document.fonts.load(f, 'Łódź'))).catch(() => { }), new Promise(r => setTimeout(r, 3500))]);
     await world.load(v => bar(v * .9), SPOTS); const p = await people; await fonts; src = { m013: p[1] || p[0], m002: p[2], m024: p[3], f001: p[4], f005: p[5], [mine]: p[0] }; worn = mine;
-    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); scene.environment = place.sky = pm.fromScene(es, 0, 1, 9000).texture; scene.environmentIntensity = .2;
+    dome = new SkyLight(renderer, sky); weather = new Weather({ renderer, scene, world, drops: HANDY || HEADSET ? 1400 : 4200 }); scene.environment = place.sky = dome.texture;
     scooter = makeScooter(); scooter.visible = false; scooter.add(new THREE.Mesh(...beam(10, 1.7))); scene.add(scooter); me = new Person(src[mine]); scene.add(me.root); workshop = new Workshop({ world, room, place, neon: neonText, G }); stall();
     const [sx, sz] = openSpot(S.PLACES.start, 2); place.start = V(sx, world.height(sx, sz), sz); const r = world.route(sx, sz, place.halina.x, place.halina.z), q = r[Math.min(6, r.length - 1)] || [sx + 1, sz]; place.startYaw = Math.atan2(q[0] - sx, q[1] - sz); G.face = G.yaw = place.startYaw;
     pin = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, fog: false, toneMapped: false, map: canvasTex(128, 160, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 62, 54, .7, Math.PI - .7, true); g.lineTo(64, 154); g.closePath(); g.fill(); g.fillStyle = '#d42027'; g.beginPath(); g.arc(64, 62, 45, .72, Math.PI - .72, true); g.lineTo(64, 140); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 60, 17, 0, 7); g.fill(); }) })); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
@@ -624,5 +634,5 @@ async function boot() {
 }
 lite = new Lite({ renderer, scene, cam, sun, G, store }, setQuality);
 touch = new Touch({ G, pause, chal: () => chal, lang: () => lang, wake: () => organ?.wake(), turn: (x, y) => turn(x * 2.6, y * 2.6) /* a finger has less room than a mouse */, changed() { if (G.mode !== 'load') words(); } });
-window.WAW = { get voices() { return voices; }, get meter() { return meter; }, saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, get clocks() { return clocks; }, get tram() { return tram; }, get later() { return later; }, get workshop() { return workshop; }, get me() { return me; }, store, choose, wear, ending, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
+window.WAW = { get contact() { return contact; }, get weather() { return weather; }, get voices() { return voices; }, get meter() { return meter; }, saves, get park() { return park; }, get ads() { return ads; }, get intro() { return intro; }, get dome() { return dome; }, day, passing, get vr() { return vr; }, touch, lite, get scooters() { return scooters; }, get pages() { return pages; }, get metro() { return metro; }, get ride() { return ride; }, get under() { return under; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get guests() { return guests; }, get horn() { return horn; }, get sounds() { return sounds; }, get organ() { return organ; }, get train() { return train; }, get office() { return office; }, get chal() { return chal; }, get river() { return river; }, get clocks() { return clocks; }, get tram() { return tram; }, get later() { return later; }, get workshop() { return workshop; }, get me() { return me; }, store, choose, wear, ending, beginChallenge, beginSide, goUp, goOut, stand, say, quest, objective, tel, G, world, place, cam, renderer, scene, begin, endFilm, frame, ACT, S, menu, enter, leave, room, keys };
 boot();
