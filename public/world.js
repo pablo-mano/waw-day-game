@@ -10,6 +10,7 @@ import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
 import { surfaces, PICK, GRASS, ASPHALT, SETTS } from './ground.js';
+import { forest, KINDS } from './trees.js';
 import { trims } from './trim.js';
 import { Zoo } from './zoo/index.js';
 import { prepareLandmarks, buildLandmarks, tickLandmarks } from './landmarks/index.js';
@@ -310,11 +311,12 @@ export class World {
         { vec2 d=vWp.xz-holeAt.xy; if(dot(d,d)<holeFar){ vec2 q=vec2(d.x*holeAt.z-d.y*holeAt.w,d.x*holeAt.w+d.y*holeAt.z); for(int i=0;i<${this.holes.list.value.length};i++){ vec4 h=holes[i]; if(q.x>h.x&&q.y>h.y&&q.x<h.z&&q.y<h.w) discard; } } } // the stairwells of the metro
         { float d=length(vViewPosition), n=vn(vWp.xz*.35)*.5+vn(vWp.xz*1.7)*.3; vec2 oT=abs(vWp.xz-vec2(-180.,-1305.))-vec2(250.,265.);
           float what=surface(diffuseColor.rgb,step(max(oT.x,oT.y),0.)), close=1.-smoothstep(70.,150.,d); vec4 t=texture(surfaces,vec3(vWp.xz*.5,what)); vec3 c=diffuseColor.rgb;
-          if(what==${GRASS}.){ vec4 t2=texture(surfaces,vec3(mat2(.31,.17,-.17,.31)*vWp.xz,what)); t=mix(t,t2,.4); t.r=mix(1.,t.r*2.,.95)*.5; float dry=smoothstep(.45,.8,vn(vWp.xz*.13)*.6+vn(vWp.xz*.6)*.4); c=mix(c,c*vec3(1.35,1.08,.75),dry*.45); c*=.8+.35*n; gRough=.02; }
+          if(c.b>c.g&&c.g>c.r+.03){ t=vec4(.5,.5,.5,1.); gRough=-.8; } // ponds are painted too
+          else if(what==${GRASS}.){ vec4 t2=texture(surfaces,vec3(mat2(.31,.17,-.17,.31)*vWp.xz,what)); t=mix(t,t2,.4); t.r=mix(1.,t.r*2.,.95)*.5; float dry=smoothstep(.45,.8,vn(vWp.xz*.13)*.6+vn(vWp.xz*.6)*.4); c=mix(c,c*vec3(1.35,1.08,.75),dry*.45); c*=.8+.35*n; gRough=.02; }
           else if(what==${ASPHALT}.&&c.r<.27){ float crack=(1.-smoothstep(0.,.012,abs(vn(vWp.xz*.45+vn(vWp.xz*2.3)*.35)-.5)))*step(.56,vn(vWp.xz*.05+7.)); c*=.84+.32*n; c*=1.-.5*crack*exp(-d*.045);
             vec2 q=vWp.xz/9., i=floor(q), o=(fract(q)-.2-.6*vec2(hh(i),hh(i+4.7)))*9.; float r=length(o); if(hh(i+2.2)>.72&&r<.36&&d<90.&&c.b>.08&&c.r-c.g<.05){ float rim=smoothstep(.02,.0,abs(r-.33)), bars=step(.5,fract(o.x*9.))*step(.5,fract(o.y*9.)); c=vec3(.075)*(1.+.6*bars-.5*rim); t=vec4(.5,.5,.5,.5); gRough=-.45; } } // covers of the sewers
           else { c*=.86+.26*n; float stain=smoothstep(.62,.85,vn(vWp.xz*.8+3.)*.7+vn(vWp.xz*5.)*.3); c*=1.-.14*stain; }
-          c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gSlope=vec3(t.g*2.-1.,0.,t.b*2.-1.)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
+          c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gSlope=vec3(t.g*2.-1.004,0.,t.b*2.-1.004)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gRough,.05,1.);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gSlope,0.)).xyz);');
     };
@@ -536,6 +538,7 @@ export class World {
       // light both faces of a leaf card alike
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
     const trunkG = new THREE.CylinderGeometry(.11, .19, 1, 6); trunkG.translate(0, .5, 0);
+    this.forest = forest(this.uniforms.time);
     this.kit = { near: geo(38, 1), far: geo(12, 1), leaf, trunkG, trunkM: new THREE.MeshStandardMaterial({ color: '#5d4e40', roughness: 1 }) };
     const pole = new THREE.CylinderGeometry(.06, .1, 7, 6); pole.translate(0, 3.5, 0); const head = new THREE.BoxGeometry(.9, .12, .3); head.translate(.35, 7, 0);
     this.kit.lampG = merge([pole, head], ['#3e4443', '#d9d2c0']); this.kit.lampM = shining(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'c.r>.5?vec3(3.,2.2,1.3):vec3(0.)'); this.moreLamps();
@@ -560,6 +563,11 @@ export class World {
     }
   }
   *lampsNear(x, z, r) { for (const l of this.lamps) if (Math.abs(l[0] - x) < r && Math.abs(l[2] - z) < r) yield l; }
+  // which tree stands here: whole rows and groves are of one kind, with a stranger here and there. Poplars only where a tall tree may stand
+  kind(x, z) {
+    const v = (a, b) => { const i = Math.floor(a), j = Math.floor(b); return rnd(i * 12.9 + j * 78.2 + 4); }, k = rnd(x * .37 + z) < .22 ? rnd(z * .7 + x) : v(x / 70, z / 70), kd = k < .46 ? 0 : k < .74 ? 1 : k < .9 ? 2 : 3;
+    return kd === 3 && rnd(x + z * 3) < .35 ? 0 : kd;
+  }
   grow(x, z, range) {
     let made = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -570,13 +578,16 @@ export class World {
       if (!lv) continue; made++;
       const c = this.chunks[k], g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), T = c.tree || [], n = T.length / 2, col = new THREE.Color();
       if (n) {
-        const a = new THREE.InstancedMesh(lv === 2 ? this.kit.near : this.kit.far, this.kit.leaf, n), b = lv === 2 ? new THREE.InstancedMesh(this.kit.trunkG, this.kit.trunkM, n) : null;
-        for (let e = 0; e < n; e++) {
-          const tx = T[e * 2], tz = T[e * 2 + 1], y = this.land(tx, tz), r = rnd(tx + tz * 3), s = 2 + r * 1.9, hh = s * .85 + 2;
-          q.setFromAxisAngle(up, r * 40); M.compose(new THREE.Vector3(tx, y + hh + s * .55, tz), q, new THREE.Vector3(s, s * 1.2, s)); a.setMatrixAt(e, M); a.setColorAt(e, col.setHSL(.24 + r * .05, .3, .36 + rnd(tx) * .17));
-          if (b) { M.compose(new THREE.Vector3(tx, y - .2, tz), q, new THREE.Vector3(s * .5, hh + s * .3, s * .5)); b.setMatrixAt(e, M); }
-        }
-        a.castShadow = lv === 2; a.receiveShadow = lv === 2; g.add(a); if (b) { b.castShadow = true; g.add(b); }
+        // near: a mesh for each kind of tree; far: one for all, in the shape of a linden made slimmer or broader
+        const sets = [[], [], [], []]; for (let e = 0; e < n; e++) sets[lv === 2 ? this.kind(T[e * 2], T[e * 2 + 1]) : 0].push(e);
+        sets.forEach((set, s) => {
+          if (!set.length) return; const a = new THREE.InstancedMesh(this.forest[lv === 2 ? 'near' : 'far'][s], this.forest.mat, set.length);
+          set.forEach((e, at) => {
+            const tx = T[e * 2], tz = T[e * 2 + 1], kd = this.kind(tx, tz), K = KINDS[kd], r = rnd(tx + tz * 3), H = (7.4 + r * 5.1) * [1, .97, 1.08, 1.45][kd], w = H * (.92 + .16 * rnd(tx * 1.7)) * (lv === 2 ? 1 : K.wide / KINDS[0].wide), [h, sa, l] = K.tint;
+            q.setFromAxisAngle(up, r * 40); M.compose(new THREE.Vector3(tx, this.land(tx, tz), tz), q, new THREE.Vector3(w, H, w)); a.setMatrixAt(at, M); a.setColorAt(at, col.setHSL(h + (r - .5) * .035, sa, l + (rnd(tx) - .5) * .14));
+          });
+          a.castShadow = a.receiveShadow = lv === 2; g.add(a);
+        });
       }
       const L = c.lamp || []; if (lv === 2 && L.length) {
         const a = new THREE.InstancedMesh(this.kit.lampG, this.kit.lampM, L.length / 2);
