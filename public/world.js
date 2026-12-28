@@ -9,6 +9,7 @@ import { Stream, light, small } from './stream.js';
 import { prepareBridges, buildCrossings } from './landmarks/bridges.js';
 import { preparePoniatowski, buildPoniatowski } from './landmarks/poniatowski.js';
 import { prepareSrednicowy, buildSrednicowy } from './landmarks/srednicowy.js';
+import { MIRROR, lampUniforms } from './light.js';
 import { surfaces, PICK, GRASS, ASPHALT, SETTS } from './ground.js';
 import { forest, KINDS } from './trees.js';
 import { trims } from './trim.js';
@@ -304,9 +305,9 @@ export class World {
   groundMat(map) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: .93 });
     m.onBeforeCompile = s => {
-      lamplit(s); Object.assign(s.uniforms, { surfaces: this.surfaces ||= surfaces(), holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
+      lamplit(s); Object.assign(s.uniforms, { surfaces: this.surfaces ||= surfaces(), time: this.uniforms.time, mirror: MIRROR, holes: this.holes.list, holeAt: this.holes.at, holeFar: this.holes.far });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;uniform sampler2DArray surfaces;vec3 gSlope=vec3(0.);float gRough=0.;${NOISE}${PICK}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;uniform vec4 holes[${this.holes.list.value.length}];uniform vec4 holeAt;uniform float holeFar;uniform sampler2DArray surfaces;uniform float time,mirror;float gHigh=.5,gPool=0.,gFilm=0.;vec3 gSlope=vec3(0.);float gRough=0.;${NOISE}${PICK}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 d=vWp.xz-holeAt.xy; if(dot(d,d)<holeFar){ vec2 q=vec2(d.x*holeAt.z-d.y*holeAt.w,d.x*holeAt.w+d.y*holeAt.z); for(int i=0;i<${this.holes.list.value.length};i++){ vec4 h=holes[i]; if(q.x>h.x&&q.y>h.y&&q.x<h.z&&q.y<h.w) discard; } } } // the stairwells of the metro
         { float d=length(vViewPosition), n=vn(vWp.xz*.35)*.5+vn(vWp.xz*1.7)*.3; vec2 oT=abs(vWp.xz-vec2(-180.,-1305.))-vec2(250.,265.);
@@ -316,9 +317,18 @@ export class World {
           else if(what==${ASPHALT}.&&c.r<.27){ float crack=(1.-smoothstep(0.,.012,abs(vn(vWp.xz*.45+vn(vWp.xz*2.3)*.35)-.5)))*step(.56,vn(vWp.xz*.05+7.)); c*=.84+.32*n; c*=1.-.5*crack*exp(-d*.045);
             vec2 q=vWp.xz/9., i=floor(q), o=(fract(q)-.2-.6*vec2(hh(i),hh(i+4.7)))*9.; float r=length(o); if(hh(i+2.2)>.72&&r<.36&&d<90.&&c.b>.08&&c.r-c.g<.05){ float rim=smoothstep(.02,.0,abs(r-.33)), bars=step(.5,fract(o.x*9.))*step(.5,fract(o.y*9.)); c=vec3(.075)*(1.+.6*bars-.5*rim); t=vec4(.5,.5,.5,.5); gRough=-.45; } } // covers of the sewers
           else { c*=.86+.26*n; float stain=smoothstep(.62,.85,vn(vWp.xz*.8+3.)*.7+vn(vWp.xz*5.)*.3); c*=1.-.14*stain; }
-          c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gSlope=vec3(t.g*2.-1.004,0.,t.b*2.-1.004)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gRough,.05,1.);')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gSlope,0.)).xyz);');
+          c*=mix(1.,t.r*2.,.35+.65*close); diffuseColor.rgb=c; gHigh=what==${GRASS}.?2.:t.a; gSlope=vec3(t.g*2.-1.004,0.,t.b*2.-1.004)*close*(what==${GRASS}.?.5:what==${SETTS}.?.9:.6); }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gRough,.05,1.);
+        gOwn=1.; if(wet>.001){ vec3 w=vWp; float k=wet*openSky(w); vec2 q=w.xz; float low=vn(q*.17+3.)*.45+vn(q*.61)*.33+vn(q*2.3)*.1+(1.-min(gHigh,1.))*.12; bool lawn=gHigh>1.; // water gathers in the hollows, first between the stones
+          gPool=lawn?0.:smoothstep(.72-.12*k,.755-.12*k,low)*smoothstep(.25,.8,k)*(1.-smoothstep(60.,170.,length(vViewPosition))); gFilm=k*(lawn?.25:1.);
+          diffuseColor.rgb*=1.-(lawn?.22:.46)*k-.22*gPool; roughnessFactor=mix(mix(roughnessFactor,lawn?.7:.36,k),.035,gPool); gSlope*=1.-.93*gPool; gSlope*=1.-k*(1.-.65*exp(-length(vViewPosition)*.05));
+          if(rain>.01&&gPool>.05&&length(vViewPosition)<26.) for(int i=0;i<2;i++){ vec2 g=q*(2.6+float(i)*.9)+float(i)*7.3, c=floor(g); float a=hh(c+float(i)), f=fract(time*(1.1+.5*a)+a*9.); vec2 o=fract(g)-.3-.4*vec2(hh(c+3.1),hh(c+8.7)); float r=length(o), e=r-f*.42; gSlope.xz+=o/(r+.01)*sin(e*70.)*exp(-e*e*900.)*(1.-f)*.16*rain*step(a,.75)*gPool; } }`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gSlope,0.)).xyz);')
+        // what the lamps draw on wet stone: the look is thrown back by it and followed up to the height of the lamps
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if(gFilm>.01&&lampsOn>.01){ vec3 n=normalize((vec4(normal,0.)*viewMatrix).xyz), e=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz), r=reflect(e,n); if(r.y>.02){ float fr=.03+.97*pow(1.-max(0.,-dot(e,n)),4.), s=0.; for(int i=0;i<5;i++){ float h=mix(3.2+float(i)*1.7,6.4+float(i)*.25,gPool); vec2 at=(vWp.xz+r.xz*(h/r.y)-lampAt)/${lampUniforms.wide.toFixed(1)}+.5; if(at.x>0.&&at.y>0.&&at.x<1.&&at.y<1.) s+=smoothstep(mix(.36,.5,gPool),.6,texture2D(lampGlow,at).r); }
+          reflectedLight.directSpecular+=vec3(1.,.66,.34)*lampsOn*s*fr*mix(.3*gFilm,1.2,gPool); } }`)
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=1.-mirror*max(gPool,gFilm*.3);');
     };
     return m;
   }
@@ -568,6 +578,7 @@ export class World {
     const v = (a, b) => { const i = Math.floor(a), j = Math.floor(b); return rnd(i * 12.9 + j * 78.2 + 4); }, k = rnd(x * .37 + z) < .22 ? rnd(z * .7 + x) : v(x / 70, z / 70), kd = k < .46 ? 0 : k < .74 ? 1 : k < .9 ? 2 : 3;
     return kd === 3 && rnd(x + z * 3) < .35 ? 0 : kd;
   }
+  leaves() { return [...this.pl.values()].map(p => p.g); } // trees and lamps, which are no roofs
   grow(x, z, range) {
     let made = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {

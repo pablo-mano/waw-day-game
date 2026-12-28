@@ -6,6 +6,9 @@ export const DAWN = { value: 0 }; // 1 when the sun is near the horizon and the 
 export const NOON = { value: 0 }; // 1 when the sun is high and the haze has lost its gold
 export const MOON = new THREE.Vector3(0, -1, 0); // the direction to the moon
 export const SHINE = { value: new THREE.Vector3(0, 1, 0) }; // the direction to what lights the city now, the sun or the moon
+export const CLOUD = { value: 0 }, RAIN = { value: 0 }, WET = { value: 0 }; // how grey the sky is, how much rain falls, how wet the city is
+export const ROOFS = { map: { value: null }, at: { value: new THREE.Vector4() } }, SPAN = 64, DEEP = 160; // a picture from above, SPAN metres wide, that tells what lies under a roof; at: its middle, its height, and 1 when there is one
+export const MIRROR = { value: 0 }; // 1 when contact.js will draw what the puddles mirror
 export const LAMPS = { value: 0 }; // 1 when the street lamps and the lights of the cars are on
 export const END = 16 + 1 / 3; // when the story starts
 export const HOUR = 60; // seconds that an hour of the day takes, so a day is 24 minutes
@@ -67,7 +70,7 @@ export class Daylight {
     Object.assign(this, { scene, sun, hemi, SUN }); this.base = { color: sun.color.clone(), power: sun.intensity, hemi: hemi.intensity, sky: hemi.color.clone(), fog: scene.fog.color.clone(), env: 1 };
     this.room = new THREE.AmbientLight('#fff', 0); scene.add(this.room); // for rooms and stations, where there is no sky
     this.high = Math.asin(SUN.y) / Math.sin(Math.PI * (END - RISE) / (SET - RISE)); this.turn = Math.atan2(SUN.z, SUN.x); this.dir = SUN.clone(); // dir: where the light comes from, the sun or the moon
-    this.c = Object.fromEntries(Object.entries({ red: '#ff7f45', blue: '#4a68a8', dark: '#26365a', pink: '#dba08c', moon: '#9fb6ee', white: '#fff4e4', clear: '#b9c9d6' }).map(([k, v]) => [k, new THREE.Color(v)])); this.c.day = new THREE.Color(); this.set(END);
+    this.c = Object.fromEntries(Object.entries({ red: '#ff7f45', blue: '#4a68a8', dark: '#26365a', pink: '#dba08c', moon: '#9fb6ee', white: '#fff4e4', clear: '#b9c9d6' }).map(([k, v]) => [k, new THREE.Color(v)])); this.c.day = new THREE.Color(); this.c.grey = new THREE.Color(); this.set(END);
   }
   set(h) {
     this.now = h; h = ((h - RISE) % 24 + 24) % 24; const b = this.base, long = SET - RISE, up = h < long, n = (h - long) / (24 - long); // n: how much of the night has gone
@@ -78,6 +81,8 @@ export class Daylight {
     const lit = deg > -1; this.dir.copy(lit ? this.SUN : MOON); SHINE.value = this.dir; this.sun.intensity = this.power = lit ? b.power * step(deg, -.5, 14) : 1.5 * (1 - step(deg, -14, -5)); this.sun.color.copy(b.color).lerp(this.c.white, NOON.value * .7).lerp(this.c.red, low * .8); if (!lit) this.sun.color.copy(this.c.moon);
     this.hemi.intensity = this.sky = mix(.5 + .55 * deep, b.hemi, day); this.hemi.color.copy(this.c.blue).lerp(b.sky, day);
     this.scene.fog.color.copy(this.c.dark).lerp(this.c.pink, step(deg, -5, 5)).lerp(this.c.day.copy(b.fog).lerp(this.c.clear, NOON.value), 1 - low).multiplyScalar(1 - .75 * deep); this.scene.environmentIntensity = this.env = mix(.55, b.env, day) * (1 + .3 * DAWN.value * (1 - NIGHT.value)); this.room.intensity = 0;
+    const c = CLOUD.value; if (c) { // grey: the sun hides, and the light comes evenly from the whole sky
+      this.sun.intensity = this.power *= 1 - mix(.75, .9, day) * c; this.hemi.intensity = this.sky *= 1 + .75 * c * (1 - day); this.scene.environmentIntensity = this.env *= 1 + .15 * c * day; this.scene.fog.color.lerp(this.c.grey.set('#8d959c').multiplyScalar(mix(.1, 1, day) * (1 - .35 * low * day)), c * .9); }
   }
   reset() { this.set(END); }
 }
@@ -87,10 +92,13 @@ export class Daylight {
 // from above (how bright, and how high the ground is), and every material looks up there how much light falls on it.
 const N = 384, CELL = 1.4, WIDE = N * CELL, REACH = 17, LOW = -15, HIGH = 65;
 const spots = new Uint8Array(N * N * 4), glow = new THREE.DataTexture(spots, N, N); glow.magFilter = glow.minFilter = THREE.LinearFilter;
-const uniforms = { lampsOn: LAMPS, lampGlow: { value: glow }, lampAt: { value: new THREE.Vector2(1e6, 1e6) } };
+const uniforms = { lampsOn: LAMPS, lampGlow: { value: glow }, lampAt: { value: new THREE.Vector2(1e6, 1e6) }, wet: WET, rain: RAIN, roofs: ROOFS.map, roofAt: ROOFS.at };
+export const lampUniforms = { lampsOn: uniforms.lampsOn, lampGlow: uniforms.lampGlow, lampAt: uniforms.lampAt, wide: WIDE };
+const OPEN = `float openSky(vec3 w){ if(roofAt.w<.5) return 1.; vec2 q=(w.xz-roofAt.xy)/${SPAN}.; float e=max(abs(q.x),abs(q.y)); if(e>.49) return 1.; return max(smoothstep(.44,.49,e),1.-smoothstep(2.,2.5,roofAt.z-texture2D(roofs,vec2(q.x+.5,.5-q.y)).x*${DEEP}.-w.y)); }`;
 export function lamplit(s) { // added to the shader of every standard material; one with a shader of its own calls this in it
   Object.assign(s.uniforms, uniforms);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float lampsOn;uniform sampler2D lampGlow;uniform vec2 lampAt;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float lampsOn,wet,rain;uniform sampler2D lampGlow;uniform vec2 lampAt;uniform highp sampler2D roofs;uniform vec4 roofAt;float gOwn=0.;${OPEN}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    if(wet>.001&&gOwn<.5){ vec3 lW=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition; float up=(vec4(normal,0.)*viewMatrix).y, k=wet*(.3+.7*smoothstep(.2,.9,up)); if(up>-.3&&k>.01){ k*=openSky(lW); diffuseColor.rgb*=1.-.36*k*smoothstep(.3,.7,roughnessFactor); roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.5),k*.8); } } // rain on roofs, walls, cars and clothes
     if(lampsOn>.001){ vec3 lW=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition; vec2 lq=(lW.xz-lampAt)/${WIDE.toFixed(1)}+.5, le=min(lq,1.-lq); if(min(le.x,le.y)>0.){
       vec4 lt=texture2D(lampGlow,lq); float lh=lW.y-(lt.g*${(HIGH - LOW).toFixed(1)}+${LOW.toFixed(1)}), lu=(vec4(normal,0.)*viewMatrix).y;
       totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.70,.40)*lampsOn*1.25*lt.r*(.62+.38*lu)*smoothstep(-2.6,-1.2,lh)*(1.-smoothstep(5.5,13.,lh))*smoothstep(0.,.06,min(le.x,le.y)); } }`);
