@@ -16,7 +16,7 @@ export function small(geo) { // normals in four bytes instead of twelve, and sho
 }
 
 export class Stream {
-  constructor(world) { this.w = world; this.items = []; this.ahead = []; this.scale = 1; this.wait = 0; this.now = null; }
+  constructor(world) { this.w = world; this.items = []; this.ahead = []; this.scale = 1; this.wait = 0; this.now = null; this.built = 0; }
   // box: [x0, z0, x1, z1]; far: from how far away it is worth building; make(): builds it into world.group, all at once or, as a generator,
   // in steps; plain: the mass that stands there before; tall: seen from everywhere, so its mass is never hidden by the haze
   add(o) { const q = { far: 700, plain: null, tall: false, on: false, run: null, g: null, props: [], ...o }; this.items.push(q); return q; }
@@ -31,10 +31,10 @@ export class Stream {
     finally { w.group = group; }
     o.props.push(...w.props.splice(n)); if (!end) return false;
     o.run = null; if (o.failed) { this.clear(o); return true; }
-    o.on = true; group.add(o.g); w.props.push(...o.props); w.cf = null; if (o.plain) o.plain.visible = false; return true;
+    o.on = true; this.built++; group.add(o.g); w.props.push(...o.props); w.cf = null; if (o.plain) o.plain.visible = false; return true;
   }
   clear(o) {
-    const keep = this.w.kit || {}; o.run?.return?.(); o.run = null;
+    this.built++;     const keep = this.w.kit || {}; o.run?.return?.(); o.run = null;
     o.g?.traverse(m => {
       if (m.isInstancedMesh) m.dispose(); if (m.geometry && !Object.values(keep).includes(m.geometry)) m.geometry.dispose();
       for (const t of [m.material].flat()) if (t && !t.vertexColors && !Object.values(keep).includes(t)) for (const k of ['map', 'emissiveMap', 'bumpMap']) t[k]?.dispose(); // pictures come back by themselves if something else still uses them

@@ -438,9 +438,12 @@ export class World {
   // ---------- river and bridges ----------
   water() {
     const n = 256, c = Object.assign(document.createElement('canvas'), { width: n, height: n }), g = c.getContext('2d'), im = g.createImageData(n, n), H = (x, y) => { let v = 0; for (const [a, b, p, w] of [[2, 3, 0, 1], [5, -3, 1, .7], [-4, 7, 2, .5], [9, 5, 4, .35], [-11, 8, 3, .28], [13, -14, 5, .2]]) v += Math.sin((x * a + y * b) / n * Math.PI * 2 + p) * w; return v; };
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; im.data[o] = 128 + (H(x + 1, y) - H(x - 1, y)) * 90; im.data[o + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * 90; im.data[o + 2] = 255; im.data[o + 3] = 255; }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; im.data[o] = 128 + (H(x + 1, y) - H(x - 1, y)) * 130; im.data[o + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * 130; im.data[o + 2] = 255; im.data[o + 3] = 255; }
     g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(480, 480); this.waves = t;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: '#46565a', roughness: .16, metalness: .25, normalMap: t, normalScale: new THREE.Vector2(.35, .35) }));
+    const mat = new THREE.MeshStandardMaterial({ color: '#33443f', roughness: .1, normalMap: t }), m = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), mat);
+    // three sizes of waves that run across each other; far away they are too small to be seen one by one and make the water rougher instead
+    mat.onBeforeCompile = s => { lamplit(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 a=vNormalMapUv, d=(texture2D(normalMap,a*1.7).xy+texture2D(normalMap,a.yx*4.3+a*.4).xy+texture2D(normalMap,a*.31-a.yx*.12).xy)*2.-3.; normal=normalize(tbn*vec3(d*.075*exp(-length(vViewPosition)*.0035),1.)); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness+.22*(1.-exp(-length(vViewPosition)*.004));'); };
     m.rotation.x = -Math.PI / 2; m.position.y = -.2; this.group.add(m);
     // land beyond the edge of the data, so that the city does not end in the river
     const far = new THREE.MeshStandardMaterial({ color: '#7d8168', roughness: 1 });
